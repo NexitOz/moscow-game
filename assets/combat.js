@@ -21,7 +21,7 @@ const Combat = (() => {
   head:{...targets.head,mark:[49,17]},
   eyes:{...targets.eyes,mark:[50,20]}
  };
- const targetList=e=>typeof Contacts31!=='undefined'&&Contacts31.machine(e?.id)?Contacts31.machineTargets(targets):['lev','roadraider','stationmerc','sokraider41','sokgang41'].includes(e?.id)?humanTargets:e?.id==='watcher'&&typeof Boss24!=='undefined'?Boss24.targets:targets;
+ const targetList=e=>typeof Contacts31!=='undefined'&&Contacts31.machine(e?.id)?Contacts31.machineTargets(targets):['lev','roadraider','stationmerc','eastcopper43','sokraider41','sokgang41'].includes(e?.id)?humanTargets:e?.id==='watcher'&&typeof Boss24!=='undefined'?Boss24.targets:targets;
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const level=Progression.level;
  const maxHP=s=>26+3*(level(s.xp)-1)+Attributes.health(s)+(Progression.has(s,'hardy')?4:0);
@@ -32,6 +32,7 @@ const Combat = (() => {
   const w={...(weapons[s.hand]||weapons.fists)}, t=targetList(s.enemy)[zone];
   if(!t)return null;
   if(aimed&&w.burst){w.lo=7;w.hi=10;}
+  if(typeof Gear49!=='undefined')Object.assign(w,Gear49.weapon(s,w));
   if(master){w.acc+=7;w.lo++;w.hi++;}
   if(modded){w.label='Складной нож · усиленный';w.lo++;w.hi+=2;}
   const survival=typeof Survival47==='undefined'?null:Survival47.status(s);
@@ -41,7 +42,7 @@ const Combat = (() => {
   const beastArmor=typeof Apex33!=='undefined'&&Apex33.spec(s.enemy?.id)?Apex33.armor(s.enemy,zone):s.enemy?.id==='watcher'&&typeof Boss24!=='undefined'?Boss24.armor(s.enemy,zone):typeof Fauna22==='undefined'?0:(Fauna22.armor(s.enemy?.id,zone)||0);
   const clothing=(typeof Loot27==='undefined'?0:Loot27.armor(s.enemy,zone))+(typeof Contacts31==='undefined'?0:Contacts31.armor(s.enemy,zone));
   const dmg=(n,c)=>Math.max(1,Math.round(n*t.scale*(c?1.65:1))-t.armor-beastArmor-clothing);
-  return {t,w,chance,crit:clamp(t.critical+Attributes.critical(s)+(Progression.has(s,'critical')?12:0),1,95),min:dmg(w.lo,false),max:dmg(w.hi,false),ap:w.ap+Number(aimed),dmg};
+  return {t,w,chance,crit:clamp(t.critical+Attributes.critical(s)+(Progression.has(s,'critical')?12:0)+(w.critBonus||0),1,95),min:dmg(w.lo,false),max:dmg(w.hi,false),ap:w.ap+Number(aimed),dmg};
  }
  function strike(s,zone,aimed,rng=Math.random,line=null){
   const a=describe(s,zone,aimed,line);

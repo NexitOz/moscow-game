@@ -1,10 +1,10 @@
 'use strict';
 const LootUI=(()=>{
  const pressed=(txt,act,on,off=false,cls='')=>'<button data-do="'+act+'" type="button" class="'+cls+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+txt+'</button>';
- function stock(title,s,d,id,pick,items){
+ function stock(title,s,d,id,pick,items,preview){
   const stash=s.caches[id],left=stash?.stock||{},pairs=Object.entries(left),entry=items[pick],n=left[pick]||0;
-  const body=typeof Loot27==='undefined'?null:Loot27.definition(s,id);
-  const rows=pairs.map(([k,count])=>pressed(FieldKit.icon(k)+'<span><b>'+items[k].name+'</b><small>В рюкзаке: '+(s.inventory[k]||0)+(body?.weapon===k?' · Заряжено: '+body.loaded:'')+'</small></span><i>×'+count+'</i>','lootpick:'+k,pick===k,false,'loot-row')).join('');
+  const body=d.weapon?d:typeof Loot27==='undefined'?null:Loot27.definition(s,id);
+  const rows=pairs.map(([k,count])=>pressed(FieldKit.icon(k)+'<span><b>'+items[k].name+'</b><small>В рюкзаке: '+(s.inventory[k]||0)+(body?.weapon===k?' · Заряжено: '+body.loaded:'')+'</small>'+(preview&&typeof GearUI49!=='undefined'?GearUI49.marker(preview(k)):'')+'</span><i>×'+count+'</i>','lootpick:'+k,pick===k,false,'loot-row')).join('');
   const equip=entry?.slot;
   const tally=Cache.sum(left);
   return '<header class="loot-title"><div><div class="tag">ОСМОТР / М-00</div><h3>'+title+'</h3></div><b>'+tally+' шт.</b></header>'+
@@ -17,7 +17,8 @@ const LootUI=(()=>{
     '<div class="loot-foot">'+pressed(tally?'Оставить остальное':'Закрыть','lootclose',false)+
      (tally?pressed('Забрать всё','loottake:all',false,false,'primary'):'')+'</div>';
  }
- function compare(k,s,items,inLine,allowWear){
+ function compare(k,s,items,inLine,allowWear,copy){
+  if(typeof GearUI49!=='undefined')return GearUI49.compare(k,s,items,inLine,allowWear,copy);
   const candidate=items[k];
   if(!candidate?.slot)return '';
   const slot=candidate.slot,hand=slot==='hand',cur=s[slot],same=cur===k;

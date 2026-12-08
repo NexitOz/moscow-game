@@ -139,7 +139,7 @@ const Sokol41=(()=>{
  }
  function registerCache(s,e,loc,slot,kind,stock){
   const a='sok-cache-'+e.ticket+'-'+slot, v=m(s).loot;
-  if(!v[a])v[a]={id:a,zone:s.zone,x:loc.x,y:loc.y,title:cacheNames[kind],hint:'Снаряжение осталось на месте. Можно брать по одному или всё сразу.',stock,kind,skin:loc.skin||'bodycoat'};
+  if(!v[a])v[a]={id:a,zone:s.zone,x:loc.x,y:loc.y,title:cacheNames[kind],hint:'Снаряжение осталось на месте. Можно брать по одному или всё сразу.',stock,kind,skin:loc.skin||'bodycoat',...(loc.loadout?{weapon:loc.loadout.weapon,loaded:loc.loadout.loaded,gear49:loc.loadout.gear49,clothing:loc.loadout.clothing}:{})};
   return a;
  }
  function cache(s,id){return /^sok-cache-\d+-\d+$/.test(id||'')?m(s).loot?.[id]||null:null;}
@@ -172,7 +172,8 @@ const Sokol41=(()=>{
   return positions.map((p,i)=>{
    const dog=e.kind==='dogs', hp=(dog?13:e.kind==='gang'?16:20)+((i+e.variant)%3)*3;
    const name=dog?['Старый кобель','Мутировавшая собака','Сторожевой пёс'][i]:e.kind==='gang'?['Заводила','Боец у бочки','Тот, кто сторожил тропу'][i]:['Налётчик','Подручный','Налётчик с дальней стороны'][i];
-   return {...p,id:cardInfo[e.kind].foe,name,hp,max:hp,conditions:{},round:1,ticket41:e.ticket,slot41:i,skin:dog?'sokdog':e.kind==='gang'?(i%2?'bodycoat':'medrival31'):(i%2?'stationmerc':'roadraider')};
+   const foe={...p,id:cardInfo[e.kind].foe,name,hp,max:hp,conditions:{},round:1,ticket41:e.ticket,slot41:i,skin:dog?'sokdog':e.kind==='gang'?(i%2?'bodycoat':'medrival31'):(i%2?'stationmerc':'roadraider')};
+   return typeof Loot27!=='undefined'&&typeof Gear49!=='undefined'?Loot27.seed(s,foe):foe;
   });
  }
  function focus(s,k){
@@ -191,7 +192,9 @@ const Sokol41=(()=>{
   e.foes[foe.slot41]=foe;
   if(e.kind!=='dogs'){
    const med=(e.variant+foe.slot41)%3===0;
-   registerCache(s,e,foe,foe.slot41+1,e.kind==='gang'?2:1,{pistol:1,[foe.slot41%2?'coat':'raiderjacket']:1,...(med?{rag:1}:{rounds:2})});
+   if(typeof Loot27!=='undefined'&&typeof Gear49!=='undefined')Loot27.seed(s,foe);
+   const l=foe.loadout, ammo=l&&Arsenal22.get(l.weapon).ammo;
+   registerCache(s,e,foe,foe.slot41+1,e.kind==='gang'?2:1,{[l?.weapon||'pistol']:1,[l?.clothing||(foe.slot41%2?'coat':'raiderjacket')]:1,...(l?.reserve?{[ammo]:l.reserve}:{...(!l&&!med?{rounds:2}:{})}),...(med?{rag:1}:{})});
   }
   const next=e.foes.find(x=>x.hp>0);
   if(next){next.round=foe.round;return {next,log:'Один противник повержен. В схватке ещё '+e.foes.filter(x=>x.hp>0).length+'.'};}

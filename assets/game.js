@@ -47,17 +47,20 @@ const items={
  pistol:{name:'Пистолет «Кордон»',desc:'Дальний бой · 4 ОД · запас расходуется за каждый выстрел',act:'В руку',slot:'hand'},
  rounds:{name:'Патроны «Кордон»',desc:'Расходуются при перезарядке',stock:true},
  ...Arsenal22.items,
- raiderjacket:{name:'Потёртая кожаная куртка',desc:'Корпус · поглощает 1 урон',act:'Надеть',slot:'body',armor:1},
- vest:{name:'Бронежилет обходчика',desc:'Корпус · поглощает 2 урона',act:'Надеть',slot:'body',armor:2},
+ raiderjacket:{name:'Кожаная куртка',desc:'Толстая кожа с усиленными швами. Поглощает 2 урона без бонусов.',act:'Надеть',slot:'body',armor:2},
+ vest:{name:'Бронежилет обходчика',desc:'Базовая защита 3. Прикрывает корпус.',act:'Надеть',slot:'body',armor:3},
+ rig49:{name:'Разведкомплект «Дозор»',desc:'Защита 4 без модификаторов. Разгрузка и лёгкие накладки.',act:'Надеть',slot:'body',armor:4},
+ plate49:{name:'Штурмовой комплект «Заслон»',desc:'Защита 5 без модификаторов. Тяжёлые щитки, подсумки и защитный шлем.',act:'Надеть',slot:'body',armor:5},
  coat:{armor:1,name:'Рабочая куртка',desc:'Корпус · поглощает 1 урон',act:'Надеть',slot:'body'}
 };
 const defaults=()=>({zone:'square',hp:26,hunger:2,thirst:3,inventory:{},hand:null,body:null,flags:{},caches:{},minute:372,seen:{square:true},onMap:false,run:false,journey:null,x:2,y:4,ap:6,enemy:null,ending:null,xp:0,log:['Ты приходишь в себя у площади трёх вокзалов. Коснись киоска или караулки, чтобы подойти и обыскать.']});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||defaults()}catch{S=defaults()}
-function migrate(){Economy43.migrate(S);Hub34.migrate(S);Red40.migrate(S);Sokol41.migrate(S);East43.migrate(S);Cherk44.migrate(S);Rok45.migrate(S);Film42.migrate(S);Dispatch32.migrate(S);Moscow29.migrate(S);Loot27.arm(S.enemy);Loot27.restoreOld(S);Cache.migrate(S);Arsenal22.migrate(S);Campaign24.fromLegacy(S);if(S.enemy?.id==='watcher')S.enemy=Boss24.migrate(S.enemy);if(Apex33.spec(S.enemy?.id))S.enemy=Apex33.migrate(S.enemy);S.attributes=S.attributes?Attributes.clean(S.attributes):null;S.attrSpent??=0;S.skillEarned??=Progression.bank(S);S.origin??=null;S.perks??=[];S.parts??=0;S.salvaged??={};S.knifeUpgrade??=false;S.minute??=372;S.seen??={square:true,[S.zone]:true};S.onMap??=false;S.run??=false;S.journey??=null;S.mag=Math.max(0,Math.min(3,Number(S.mag)||0));S.stance=S.stance==='crouch'?'crouch':'stand';S.zoom=S.zoom===true?1:S.zoom===2?2:S.zoom===1?1:0;}
+function migrate(){Economy43.migrate(S);Hub34.migrate(S);Red40.migrate(S);Sokol41.migrate(S);East43.migrate(S);Cherk44.migrate(S);Rok45.migrate(S);Film42.migrate(S);Dispatch32.migrate(S);Moscow29.migrate(S);Loot27.arm(S.enemy);Loot27.restoreOld(S);Cache.migrate(S);Arsenal22.migrate(S);Gear49.migrate(S);if(S.enemy)Loot27.seed(S,S.enemy);Campaign24.fromLegacy(S);if(S.enemy?.id==='watcher')S.enemy=Boss24.migrate(S.enemy);if(Apex33.spec(S.enemy?.id))S.enemy=Apex33.migrate(S.enemy);S.attributes=S.attributes?Attributes.clean(S.attributes):null;S.attrSpent??=0;S.skillEarned??=Progression.bank(S);S.origin??=null;S.perks??=[];S.parts??=0;S.salvaged??={};S.knifeUpgrade??=false;S.minute??=372;S.seen??={square:true,[S.zone]:true};S.onMap??=false;S.run??=false;S.journey??=null;S.mag=Math.max(0,Math.min(3,Number(S.mag)||0));S.stance=S.stance==='crouch'?'crouch':'stand';S.zoom=S.zoom===true?1:S.zoom===2?2:S.zoom===1?1:0;}
 const handItem=k=>items[k]?.slot==='hand';
 function readyState(){
  if(!('reserveHand' in S))S.reserveHand=['knife',...Object.keys(Arsenal22.guns)].find(k=>S.inventory[k]>0&&S.hand!==k)||null;
  if(!handItem(S.reserveHand)||!S.inventory[S.reserveHand]||S.reserveHand===S.hand)S.reserveHand=null;
+ if(!S.inventory[S.body])S.body=null;if(!S.inventory[S.hand])S.hand=null;
 }
 migrate();readyState();
 for(const k of Object.keys(Progression.skills))S[k]??=0;
@@ -69,6 +72,7 @@ let camera={z:1,x:0,y:0},panFocus=null,drag=null,drawerOpen=false,hudLog=false,l
 const view={w:1040,h:620,d:1};
 let cameraTime=0,cameraZone='',cameraMoving=false;
 let survey=false,hoverWorld=null,footfalls=[],pendingMotion=null,pendingStash=null,useScene=null,heroLineUntil=0;
+let gearChoice49=null;
 let selectedPerk='critical',statDetail='strength',legacyDraft=null,talkNode='intro',talkReply='',talkVoice='',npcReply='',levBark=0,levBarked=false;
 const el=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
 const actors={}, plates={}, propArt={}; 
@@ -79,7 +83,7 @@ const propKeys=['suitcase','puddle','sign','crates','valve','radiobox','dispatch
 for(const k of propKeys){const i=propArt[k]=new Image();i.onload=()=>draw();i.src='art/prop'+k+'.webp';}
 function detailItems(){return (Dressing[S.zone]||[]).filter(d=>d.id);}
 function visualPoints(){
- return [...d48points(),...rationPoints47(),...StartLocal46.points(S),...Rok45.points(S),...Cherk44.points(S),...East43.points(S),...Sokol41.points(S),...Red40.points(S),...Hub34.points(S),...POI[S.zone].filter(p=>p.a!=='roadtrade'||roadTrader()),...World.gates[S.zone],...Loot27.points(S),...cashBodyPoints43(),...Dispatch32.points(S),...detailItems().map(d=>({a:'detail:'+d.id,n:d.label,x:d.tx,y:d.ty,sx:d.x,sy:d.y-(d.mount||0)-d.h*.48,d,kind:'detail'}))];
+ return [...d48points(),...Depots49.points(S),...rationPoints47(),...StartLocal46.points(S),...Rok45.points(S),...Cherk44.points(S),...East43.points(S),...Sokol41.points(S),...Red40.points(S),...Hub34.points(S),...POI[S.zone].filter(p=>p.a!=='roadtrade'||roadTrader()),...World.gates[S.zone],...Loot27.points(S),...cashBodyPoints43(),...Dispatch32.points(S),...detailItems().map(d=>({a:'detail:'+d.id,n:d.label,x:d.tx,y:d.ty,sx:d.x,sy:d.y-(d.mount||0)-d.h*.48,d,kind:'detail'}))];
 }
 const POI={
  ...Object.fromEntries([...Hub34.ids,...Red40.ids,...Sokol41.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids].map(z=>[z,[]])),
@@ -121,7 +125,7 @@ const point=(x,y,p)=>p&&x===p.x&&y===p.y;
 const roadOn=()=>RoadScene25.arena(S.zone)&&S.road25?.arena===S.zone&&!S.road25.resolved;
 const roadTrader=()=>roadOn()&&S.road25.type==='trader';
 const roadEnemy=e=>['roadraider','roadbeast'].includes(e?.id)||!!Apex33.spec(e?.id);
-const humanEnemy=e=>!!Loot27.spec(e?.id);
+const humanEnemy=e=>!!Loot27.specFor(e);
 const roadTitle=r=>r?.fromCity30?'Пешком по Москве':r?.site28?SiteScene28.info(r.site28).label:r?.fromExplore28?'Свободный маршрут':r?.kind==='surface'?(World.nodes[r.to]?.label||'Дальше по дороге'):(zones[r?.to]?.name||'Следующая станция');
 const roadBack33=()=>roadOn()&&S.road25.fromCity30&&!!Apex33.spec(S.enemy?.id);
 const roadGate=(back=false)=>roadOn()?World.gates[S.zone].find(p=>p.a===(back?'roadback33':'roadexit')&&(!back||roadBack33())):null;
@@ -151,7 +155,7 @@ function idleThreats(includeInFight=false){
  const list=S.zone==='botanic'?[{...Boss24.definition,x:10,y:5,flag:'watcher'}]:S.zone==='depot'?depotThreats:(World.threats[S.zone]?[World.threats[S.zone]]:[]);
  return list.filter(t=>!S.flags[t.flag]&&S.enemy?.id!==t.id);
 }
-const bodyArmor=()=>items[S.body]?.armor||0;
+const bodyArmor=()=>Gear49.armor(S);
 const idleThreat=()=>idleThreats().sort((a,b)=>dist(S,a)-dist(S,b))[0]||null;
 const gun=(k=S.hand)=>Arsenal22.get(k),mag=(k=S.hand)=>Arsenal22.count(S,k),stock=(k=S.hand)=>Arsenal22.reserve(S,k),reachGun=(k=S.hand)=>gun(k)?.range||Tactics.range;
 function posDiscover(x,y,walking=false){
@@ -211,7 +215,7 @@ function moveToPOI(o){
   return;
  }
  if(o.corpse&&point(S.x,S.y,o)){tapAction(o.a);render();return;}
- if(d48owns(o.a)||rationAt47(o.a)||StartLocal46.owns(o.a)||Rok45.at(S,o.a)?.sprite||Cherk44.at(S,o.a)?.sprite||East43.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.event41||Red40.at(S,o.a)?.sprite||o.a.startsWith('hub34-')||o.corpse||['ira','vera','denis','lev','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact'].includes(o.a)||o.a.startsWith('body-')||gateAt(o.x,o.y)){
+ if(o.a.startsWith('depot49-')||d48owns(o.a)||rationAt47(o.a)||StartLocal46.owns(o.a)||Rok45.at(S,o.a)?.sprite||Cherk44.at(S,o.a)?.sprite||East43.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.event41||Red40.at(S,o.a)?.sprite||o.a.startsWith('hub34-')||o.corpse||['ira','vera','denis','lev','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact'].includes(o.a)||o.a.startsWith('body-')||gateAt(o.x,o.y)){
   const paths=dirs.map(([dx,dy])=>({x:o.x+dx,y:o.y+dy})).filter(p=>isTile(p.x,p.y)&&!gateAt(p.x,p.y)).map(p=>({...p,path:route(S,p,idleThreat(),true)})).filter(p=>p.path).sort((a,b)=>a.path.length-b.path.length);
   if(paths.length)moveFree(paths[0].x,paths[0].y,o.a);
  }else moveFree(o.x,o.y,o.a);
@@ -250,6 +254,12 @@ const gardenIDs=new Set(['gardencontact','gardenprep','gardenpanel']);
 const vdnhIDs=new Set(['vdnhcontact','vdnhrecord','vdnhpanel']), depotIDs=new Set(['depotcontact','depotrecord','depotpanel']);
 function sceneAction(id){
  if(!S.hp||S.enemy)return;
+ if(id.startsWith('depot49-')){
+  const p=Depots49.points(S).find(v=>v.a===id);if(!p||dist(S,p)>1||motion)return;
+  if(p.kind==='cache'){openStash(id);return;}
+  const r=Depots49.inspect(S,id);if(!r)return;
+  if(r.log)say(r.log);inTalk=id;drawerOpen=false;tab='story';q('#panel').scrollTop=0;sceneCue(id,'inspect');return;
+ }
  if(d48owns(id)){interactD48(id);return;}
  const supply=rationAt47(id);
  if(supply){if(!rationNear47(supply))return;inTalk=id;drawerOpen=false;tab='story';q('#panel').scrollTop=0;sceneCue(id,'inspect');return;}
@@ -378,7 +388,8 @@ function smoothXY(){
    const threat=idleThreats().sort((a,b)=>dist(S,a)-dist(S,b)).find(e=>{
     const f=Fauna22.entries[e.id];
     const radius=f?Fauna22.aggression(e.id,m.length<100):e.id==='watcher'?Boss24.definition.sight:(m.length<100||S.zone==='yard'&&S.yardAlerted?3:2);
-    return dist(S,e)<=radius&&(e.id!=='watcher'||S.flags.gardenBrief)&&(!f&&e.id!=='watcher'||!Tactics.tile(S,e,terrain()).blocked);
+    const notice=Math.max(1,radius-(m.length>=100?Math.max(-2,Math.min(2,Gear49.bonus(S,'stealth'))):0));
+    return dist(S,e)<=notice&&(e.id!=='watcher'||S.flags.gardenBrief)&&(!f&&e.id!=='watcher'||!Tactics.tile(S,e,terrain()).blocked);
    });
    if(threat&&!(intent==='engage'&&queuedFoe?.id===threat.id)){
      stopMove();queuedFoe=null;beginBattle('enemy',threat);queueMicrotask(render);return [S.x,S.y];
@@ -396,15 +407,17 @@ function smoothXY(){
  return m.draw=[prev[0]+(dest[0]-prev[0])*t,prev[1]+(dest[1]-prev[1])*t];
 }
 
-function save(){if(!Front.playing())return;syncLife47();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function save(){if(!Front.playing())return;Gear49.sync(S);syncLife47();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 function say(x){S.log.unshift(x);S.log=S.log.slice(0,27)}
 function get(k,n=1){S.inventory[k]=(S.inventory[k]||0)+n}
-function wear(k){
- const I=items[k];if(!S.inventory[k]||!I.slot||!S.hp)return;
+function wear(k,copy=null){
+ const I=items[k];if(!S.inventory[k]||!I?.slot||!S.hp)return;
+ if(copy&&!Gear49.list(S,k).some(i=>i.id===copy))return;
  if(S.enemy&&S.ap<2)return say('Для смены экипировки нужны 2 ОД.');
  if(S.enemy){S.ap-=2;aim=false;}
- const old=S[I.slot],next=old===k?null:k;
- S[I.slot]=next;
+ const old=S[I.slot], prior=Gear49.current(S,k)?.id, next=old===k&&(!copy||copy===prior)?null:k;
+ if(copy&&next){Gear49.select(S,k,copy);if(gun(k))Arsenal22.set(S,k,Gear49.getLoaded(S,k));}
+ S[I.slot]=next;S.hp=Math.min(S.hp,Combat.maxHP(S));if(S.enemy)S.ap=Math.min(S.ap,Combat.maxAP(S));
  if(I.slot==='hand'&&(S.reserveHand===next||!S.reserveHand)&&old!==next)S.reserveHand=old||null;
  readyState();
  sceneCue(k,'wear',{item:k,label:next?'Экипировано':'Снято'});say(next?'Экипировано: '+I.name+'.':'Снято: '+I.name+'.');
@@ -643,7 +656,7 @@ function engage(choice=null){
 }
 function beginBattle(initiator,choice=null){
  const t=choice||idleThreat();if(!t||!S.hp||S.flags[t.flag]||t.id==='watcher'&&!S.flags.gardenBrief)return;S.stance='stand';
- stopMove();NpcVoice.endScene();compareKey=null;tab='story';inTalk=false;S.enemy=t.id==='watcher'?Boss24.create(t.x,t.y):Apex33.spec(t.id)?Apex33.create(t.id,t.x,t.y):{id:t.id,name:t.name,x:t.x,y:t.y,hp:t.hp,max:t.hp,conditions:{},round:1};if(Sokol41.enemy(t))S.enemy=t;Contacts31.init(S.enemy,t);Loot27.arm(S.enemy);S.ap=Combat.maxAP(S);aim=false;
+ stopMove();NpcVoice.endScene();compareKey=null;tab='story';inTalk=false;S.enemy=t.id==='watcher'?Boss24.create(t.x,t.y):Apex33.spec(t.id)?Apex33.create(t.id,t.x,t.y):{id:t.id,name:t.name,x:t.x,y:t.y,hp:t.hp,max:t.hp,conditions:{},round:1};if(Sokol41.enemy(t))S.enemy=t;Contacts31.init(S.enemy,t);Loot27.seed(S,S.enemy);S.ap=Combat.maxAP(S);aim=false;
  if(initiator==='enemy'){say(t.name+' нападает!');if(Attributes.initiative(S))say('Интуиция: ты замечаешь выпад и действуешь первым.');else enemyTurn(true);}
  else if(initiator==='sokol')say('В бою несколько целей. Коснись противника или выбери его в журнале.');
  else if(initiator==='east')say('Пошаговая схватка. Начинаешь ты.');
@@ -661,8 +674,8 @@ const cashAvailable43=id=>Cache.available(S,id)||Cache.accessible(S,id)&&cashPil
 function questMoney43(id,n){const q=Economy43.award(S,id,n);if(q)say('Награда: '+Economy43.money(q)+'.');}
 const lootAt=()=>typeof inTalk==='string'&&inTalk.startsWith('loot:')?inTalk.slice(5):null;
 function inCacheRange(id){
- const p=POI[S.zone].find(o=>o.a===id)||Sokol41.at(S,id)||Loot27.points(S).find(o=>o.a===id)||cashBodyPoints43().find(o=>o.a===id);
- return !!p&&(point(S.x,S.y,p)||p.corpse&&dist(S,p)===1)&&!motion;
+ const p=POI[S.zone].find(o=>o.a===id)||Sokol41.at(S,id)||Depots49.points(S).find(o=>o.a===id)||Loot27.points(S).find(o=>o.a===id)||cashBodyPoints43().find(o=>o.a===id);
+ return !!p&&(point(S.x,S.y,p)||(p.corpse||id.startsWith('depot49-'))&&dist(S,p)===1)&&!motion;
 }
 function openStash(id){
  if(pendingStash?.id===id||!inCacheRange(id))return;
@@ -687,12 +700,19 @@ function takeStash(key,whole=false){
  let rub=0;if(key==='cash43'||key==='all')rub=Economy43.take(S,id,Loot27.definition(S,id));
  if(rub)say('В кошелёк: '+Economy43.money(rub)+'.');
  if(key==='cash43')return;
+ const before={...S.caches[id]?.stock};
  const r=Cache.take(S,id,key,whole);
  if(r?.drained&&id.startsWith('stash28-'))Secrets28.claim(S.secrets28,id.slice(8),{defeated:S.road25?.cleared?['roadraider']:[]});
  if(!r)return;
  for(const [k,n] of Object.entries(r.got)){
-  Loot27.receive(S,Loot27.definition(S,id),k);
-  get(k,n);
+  if(!Gear49.isGear(k)){get(k,n);continue;}
+  Gear49.sync(S);
+  for(let i=0;i<n;i++){
+   const roll=sourceGear49(id,k,before[k]||n,i);
+   get(k,1);
+   if(!Gear49.receive(S,k,roll))S.inventory[k]--;
+   if(gun(k))Arsenal22.set(S,k,Gear49.getLoaded(S,k));
+  }
  }
  if(r.xp)xp(r.xp);
  if(!S.caches[id].stock[lootPick])lootPick=Object.keys(S.caches[id].stock)[0]||null;
@@ -769,7 +789,7 @@ function chooseYard(k){
  if(r.outcome==='retreat'){inTalk=false;drawerOpen=false;return;}
  if(r.outcome==='fight'){
   stopMove();NpcVoice.endScene();inTalk=false;drawerOpen=false;aim=false;tab='story';S.stance='stand';
-  S.enemy=Loot27.arm({id:'lev',name:'Дозорный Лев',x:6,y:2,hp:21,max:21,conditions:{},round:1,stance:'stand'});
+  S.enemy=Loot27.seed(S,{id:'lev',name:'Дозорный Лев',x:6,y:2,hp:21,max:21,conditions:{},round:1,stance:'stand'});
   S.ap=Combat.maxAP(S);
   Soundscape.emit('alert',.78);say('Начался пошаговый бой. Дозорный использует дистанцию и укрытия.');return;
  }
@@ -874,7 +894,7 @@ function attack(zone='body',aimed=false){
 }
 function finishBattle(e){
  if(!e.hp){S.enemy=null;S.stance='stand';
-  if(Sokol41.enemy(e)){const r=Sokol41.defeat(S,e);if(r){if(r.next)S.enemy=r.next;if(r.xp)xp(r.xp);say(r.log);}return;}
+  if(Sokol41.enemy(e)){const r=Sokol41.defeat(S,e);if(r){if(r.next)S.enemy=Loot27.seed(S,r.next);if(r.xp)xp(r.xp);say(r.log);}return;}
   if(e.id==='redtower40'){
    const v=Red40.victory(S,e);if(v){Campaign24.recordBoss(S,v.boss);xp(v.xp);say(v.log);}return;
   }
@@ -912,7 +932,8 @@ function enemyTurn(opening=false){
  else if(Contacts31.entry(e.id))nearContactTurn31(e,guard,off);
  else if(human){
   const label=e.id==='roadraider'?'Мародёр':e.id==='lev'?'Лев':e.name;
-  const w=Arsenal22.get(Loot27.arm(e).loadout.weapon),empty=!e.loadout.loaded&&!e.loadout.reserve,reach=empty?1:w.range;
+  Loot27.seed(S,e);const profile=e.loadout.gear49?.[e.loadout.weapon];
+  const w=Arsenal22.get(e.loadout.weapon),empty=!e.loadout.loaded&&!e.loadout.reserve,reach=empty?1:w.range;
   const before=Tactics.tile(e,S,terrain()),options=dirs.map(([dx,dy])=>({x:e.x+dx,y:e.y+dy})).filter(p=>isTile(p.x,p.y)&&!point(p.x,p.y,S));
   const next=(!before.blocked&&before.distance<=reach&&(!before.cover&&before.distance>1||e.conditions.limp||off))?null:Tactics.chooseStep(e,S,options,terrain());
   const at=performance.now();
@@ -920,14 +941,14 @@ function enemyTurn(opening=false){
    enemyAnim={from:[e.x,e.y],steps:[[next.x,next.y]],at};e.x=next.x;e.y=next.y;
    say(label+' меняет позицию'+(before.blocked?': мешает преграда.':'.'));
   }
-  const line=Tactics.tile(e,S,terrain()),accuracy=Arsenal22.shot(76-guard*3-Attributes.dodge(S)-(off?20:0)-(e.conditions.blind?30:0)+Daylight47.ranged(S,line.distance),line,e.stance,S.stance,reach);
+  const line=Tactics.tile(e,S,terrain()),accuracy=Arsenal22.shot(76-guard*3-Attributes.dodge(S)-(off?20:0)+(profile?.accuracy||0)-(e.conditions.blind?30:0)+Daylight47.ranged(S,line.distance),line,e.stance,S.stance,reach);
   if(Loot27.reload(e))say(label+' тратит ход на перезарядку.');
   else if(empty&&line.distance===1){
    const dmg=Math.max(1,3-bodyArmor());S.hp=Math.max(0,S.hp-dmg);
    say(label+' бьёт прикладом: −'+dmg+' ОЗ.');
    Visuals.battle('rat',at,e,S,{hit:true,damage:dmg,dead:!S.hp},next?115:0);requestPaint();
   }else if(accuracy&&Loot27.fire(e)){
-   const hit=Math.random()*100<accuracy, damage=hit?Math.max(1,(e.id==='roadraider'?6:5)-bodyArmor()-(e.conditions.maul?2:0)):0;
+   const hit=Math.random()*100<accuracy, damage=hit?Math.max(1,(e.id==='roadraider'?6:5)+Math.max(-1,Math.min(profile?.damage||0,3))-bodyArmor()-(e.conditions.maul?2:0)):0;
    S.hp=Math.max(0,S.hp-damage);
    say(hit?label+' попадает: −'+damage+' ОЗ.':line.cover?label+' промахивается. Укрытие снижает точность.':'Выстрел проходит мимо.');
    Visuals.battle('rat',at,e,S,{hit,damage,dead:!S.hp,ranged:true},next?115:0);requestPaint();
@@ -1132,9 +1153,9 @@ function detailButtons(){
  if(S.enemy||!S.hp)return '';
  return '<div class="detail-links">'+detailItems().map(d=>B((S.notes?.[d.id]?'◇ ':'◆ ')+d.label,'inspect:'+d.id,'detail-link')).join('')+'</div>';
 }
-const heroLook=()=>bodyArmor()?'coated':'wanderer';
+const heroLook=()=>S.body==='coat'?'coated':'wanderer';
 const photo=()=>Creator.portrait(S.profile);
-const sheetBody=()=>Creator.bodyArt(S.profile,!!bodyArmor());
+const sheetBody=()=>Creator.bodyArt(S.profile,S.body==='coat');
 const mapTabs=()=>'<nav class="map-switch">'+[['maps','Локальная'],['region','Район'],['moscow','Москва'],['metro','Метро'],['campaign','Бункер']].map(([k,t])=>'<button data-tab="'+k+'" class="'+(tab===k?'active':'')+'">'+t+'</button>').join('')+'</nav>';
 const white=(x,y)=>'<circle class="minime" cx="'+x+'" cy="'+y+'" r="13" fill="#e1edaf" stroke="#293c1c" stroke-width="4"/>';
 function localDiagram(small=false){
@@ -1218,21 +1239,21 @@ function attributeSheet(){
  const guide='<div class="training-road"><b>До уровня '+perksNext+': '+Math.max(0,Progression.threshold(perksNext)-S.xp)+' опыта</b><span>+3 ОЗ · +'+Attributes.skillRate(S)+' очк. навыков · +1 жетон'+(perksNext%2===0?' · +1 характеристика':'')+'</span><span>Характеристики: уровни 2, 4, 6 и далее. Интеллект влияет только на будущие награды.</span></div>';
  const list=Attributes.keys.map(k=>{
   const n=Attributes.value(state,k);
-  return '<div class="attr-line '+(statDetail===k?'focused':'')+'">'+B(Attributes.defs[k].name,'focusstat:'+k,'attr-name')+(legacy?B('−','trainstat:'+k+',-1','attr-step',!!S.enemy||n<=Attributes.initialMin):'<span></span>')+'<strong>'+n+'</strong>'+B('+','trainstat:'+k+',1','attr-step',!!S.enemy||!remain||n>=(legacy?Attributes.initialMax:Attributes.max))+'</div>';
+  return '<div class="attr-line '+(statDetail===k?'focused':'')+'">'+B(Attributes.defs[k].name,'focusstat:'+k,'attr-name')+(legacy?B('−','trainstat:'+k+',-1','attr-step',!!S.enemy||n<=Attributes.initialMin):'<span></span>')+'<strong>'+n+(Gear49.bonus(state,k)?'<small class="gear-attr49">'+Attributes.signed(Gear49.bonus(state,k))+'</small>':'')+'</strong>'+B('+','trainstat:'+k+',1','attr-step',!!S.enemy||!remain||n>=(legacy?Attributes.initialMax:Attributes.max))+'</div>';
  }).join('');
  const compare=!legacy&&v<Attributes.max?'<div class="attr-compare"><span>ОЗ <b>'+diff(Combat.maxHP(state),Combat.maxHP(newState))+'</b></span><span>ОД <b>'+diff(Combat.maxAP(state),Combat.maxAP(newState))+'</b></span><span>Меткость <b>'+diff(now.chance,nxt.chance)+'%</b></span><span>Крит <b>'+diff(now.crit,nxt.crit)+'%</b></span></div>':'';
  return characterTabs()+'<div class="plate-label">'+(legacy?'СТАРТОВАЯ НАСТРОЙКА':'ХАРАКТЕРИСТИКИ')+' <b data-growth-left>'+remain+'</b></div>'+(legacy?'<p>Старое сохранение: один раз распредели 5 стартовых очков. Уровень и прокачка не изменятся.</p>':'')+'<div class="growth-grid"><div class="attr-list">'+list+'</div><div>'+details+compare+(legacy?A([B('Сохранить стартовые характеристики','commitstats','primary',remain!==0||!!S.enemy)]):'')+guide+'</div></div>';
 }
 function fieldSheet(){
  const lv=Combat.level(S.xp), free=Combat.unspent(S), w=Combat.describe(S);
- const vals=[['Уровень',lv],['Опыт',S.xp+' / '+Progression.threshold(lv+1)],['Здоровье',S.hp+' / '+Combat.maxHP(S)],['ОД за ход',Combat.maxAP(S)],['Защита',bodyArmor()+Progression.value(S,'grit')],['Шанс удара',w.chance+'%'],['Крит',w.crit+'%'],['Уклонение',Attributes.signed(Attributes.dodge(S))+' п.п.'],['Голод',S.hunger+'/9'],['Жажда',S.thirst+'/9']];
+ const vals=[['Уровень',lv],['Опыт',S.xp+' / '+Progression.threshold(lv+1)],['Здоровье',S.hp+' / '+Combat.maxHP(S)],['ОД за ход',Combat.maxAP(S)],['Защита',bodyArmor()+Progression.value(S,'grit')],['Шанс удара',w.chance+'%'],['Крит',w.crit+'%'],['Уклонение',Attributes.signed(Attributes.dodge(S))+' п.п.'],['Скрытность',Attributes.signed(Gear49.bonus(S,'stealth'))],['Голод',S.hunger+'/9'],['Жажда',S.thirst+'/9']];
  return characterTabs()+'<div class="character-sheet"><img class="character-img" src="art/'+photo()+'.webp" alt=""><div><div class="tag">ЛИЧНОЕ ДЕЛО / М-00</div><h3>'+(S.profile?Creator.cleanName(S.profile.name):'Полевой профиль')+'</h3><div class="character-metrics">'+vals.map(([k,v])=>'<span>'+k+' <b>'+v+'</b></span>').join('')+'</div><div class="xpbar"><i style="width:'+(S.xp-Progression.threshold(lv))/(Progression.threshold(lv+1)-Progression.threshold(lv))*100+'%"></i></div></div></div><p>Очки навыков: <b>'+free+'</b> · жетоны перков: <b>'+Progression.tokens(S)+'</b> · характеристики: <b>'+Progression.attributePoints(S)+'</b>'+(S.origin?' · '+Progression.origins[S.origin].name:' · происхождение не выбрано')+'</p>'+(S.profile?.tags?.length?'<p class="main-traits">Основные: '+S.profile.tags.map(k=>Progression.skills[k]?.name||'').filter(Boolean).join(' · ')+'</p>':'')+'<div class="skills">'+Object.entries(Progression.skills).map(([k,v])=>'<div class="item"><div><b>'+v.name+' · '+Progression.value(S,k)+'</b><small>'+v.hint+'</small></div>'+B('+1','skill:'+k,'',!Progression.canTrain(S,k)||!!S.enemy)+'</div>').join('')+'</div>';
 }
 function selectTab(k){
  if(k==='moscow'&&Moscow29.has(S)&&CityUI29.canOpen())return CityUI29.open();
  if(S.onMap)return;
  pendingStash=null;compareKey=null;
- if(k==='pack'&&tab!=='pack'){packPick=null;packFilter='all';}
+ if(k==='pack'&&tab!=='pack'){packPick=null;packFilter='all';gearChoice49=null;}
  if(k==='stats'||k==='attributes')S.levelNotice=null;
  if(drawerOpen&&tab===k&&!inTalk&&!aim){drawerOpen=false;}
  else{drawerOpen=true;tab=k;inTalk=false;aim=false;}
@@ -1300,19 +1321,35 @@ function roadPanel(){
   (r.cleared?'Опасность позади. Дойди до зеленой полосы, чтобы продолжить путь.':RoadScene25.types[r.type].intro)+'</p>'+
   A([...(roadTrader()?[B('Поговорить с Зоей','act:roadtrade','primary')]:[]),...[...Loot27.points(S),...cashBodyPoints43()].map(o=>B('Осмотреть · '+o.n,'act:'+o.a,'primary')),B('К проходу','roadexit',roadTrader()?'':'primary')]);
 }
+function sourceGear49(id,k,remaining=S.caches[id]?.stock[k],offset=0){
+ if(!Gear49.isGear(k))return null;
+ const d=Cache.definition(S,id);if(!d)return null;
+ const i=Math.max(0,(d.stock[k]||0)-(remaining||0))+offset;
+ const real=i===0&&d.gear49?.[k];
+ const tier=id==='depot49-yard'?'rare':id.startsWith('depot49-')?'elite':null;
+ const roll=real||Gear49.roll(S,k,id,i,tier||undefined);
+ const cap=gun(k)?.capacity||0;
+ return {...roll,loaded:Math.min(cap,d.weapon===k?(d.loaded||0):cap)};
+}
+function chosenGear49(base){
+ return Gear49.list(S,base).find(i=>gearChoice49?.base===base&&gearChoice49.id===i.id)||Gear49.current(S,base);
+}
 function panel(){
  if(S.onMap)return pulseMap47?pulsePanel47():worldPanel()+pulseButton47();
  if(tab==='survival'&&S.hp)return pulsePanel47();
  if(!S.enemy&&S.hp&&(d48at(inTalk)||['d48journal','l48entry','l48scene'].includes(inTalk)))return d48panel(inTalk);
+ if(typeof inTalk==='string'&&inTalk.startsWith('depot49-')){
+  const r=Depots49.inspect(S,inTalk);if(r)return '<div class="tag">БЕЛЫЙ СТЕЖОК / ПУТЕВАЯ СМЕНА</div><h3>'+r.title+'</h3><p>'+r.text+'</p>'+B('Убрать запись','lootclose');
+ }
  if(rationAt47(inTalk))return rationPanel47(inTalk);
  if(typeof inTalk==='string'&&inTalk.startsWith('off47/')&&!S.enemy&&S.hp)return sleepPanel47(inTalk.slice(6));
  const stash=lootAt();
- if(compareKey&&S.hp&&(stash||tab==='pack'))return LootUI.compare(compareKey,S,items,lineTo(S.enemy),!stash);
+ if(compareKey&&S.hp&&(stash||tab==='pack'))return LootUI.compare(compareKey,S,items,lineTo(S.enemy),!stash,stash?sourceGear49(stash,compareKey):chosenGear49(compareKey));
  const stashDef=stash&&Cache.definition(S,stash);
  if(stashDef&&S.hp&&!S.enemy){
   const n=cashPile43(stash), cash=n?'<section class="loot-hint"><b>Наличные · '+Economy43.money(n)+'</b> '+B('Забрать монеты','loottake:cash43','primary')+'</section>':'';
   if(n&&!Cache.sum(S.caches[stash]?.stock))return '<h3>'+stashDef.title+'</h3>'+cash+A([B('Закрыть','lootclose')]);
-  return cash+LootUI.stock(stashDef.title,S,stashDef,stash,lootPick,items);
+  return cash+LootUI.stock(stashDef.title,S,stashDef,stash,lootPick,items,k=>sourceGear49(stash,k));
  }
  if(tab==='bestiary'){
   const cards=Object.values(Fauna22.entries).map(c=>'<div class="depot-fauna"><img src="art/'+c.skin+'.webp" alt=""><div><h3>'+c.name+'</h3><p>'+c.tells+'</p></div></div>').join('');
@@ -1333,7 +1370,7 @@ function panel(){
  if(tab==='origin')return originSheet();
  if(tab==='perks')return perkSheet();
  if(tab==='crew')return crewSheet();
- if(tab==='pack')return '<p class="loot-hint"><b>Кошелёк · '+Economy43.money(Economy43.wallet(S))+'</b></p>'+FieldKit.armory(S,{items,figure:sheetBody(),weapon:Combat.describe(S).w.label,armor:bodyArmor()?'−'+bodyArmor()+' урон':'0',max:Combat.maxHP(S),stocks:S.inventory,heal:Progression.healing(S,'rag')},packPick,packFilter);
+ if(tab==='pack')return '<p class="loot-hint"><b>Кошелёк · '+Economy43.money(Economy43.wallet(S))+'</b></p>'+FieldKit.armory(S,{items,figure:sheetBody(),weapon:Combat.describe(S).w.label,armor:bodyArmor()?'−'+bodyArmor()+' урон':'0',max:Combat.maxHP(S),stocks:S.inventory,heal:Progression.healing(S,'rag'),chosen:chosenGear49},packPick,packFilter);
  if(!S.hp)return '<h3 class="warn">Ты не выжил</h3><p>Запас воды и экипировка помогают выдержать схватку. Начни заново, чтобы попробовать другой путь.</p>'+A([B('Начать заново','restart','primary')]);
  if(S.enemy)return combatPanel();
  if(inTalk==='start46-journal'&&StartRoute46.local(S.zone))return startJournal46();
@@ -1392,7 +1429,7 @@ function panel(){
   return '<span class="chapter-stamp">ГЛАВА 1 / ДВА ОГНЯ</span><h3>Один источник, две линии</h3><p>Выбери, что будет работать этой ночью. Резервный блок может убрать ограничение.</p><div class="choice-lines">'+Object.entries(Chapter.choices).map(([k,c])=>B(c.name+'<small>'+c.hint+'</small>','power:'+k,k==='both'&&Chapter.pair(S)?'primary':'',k==='both'&&!Chapter.pair(S))).join('')+B('Вернуться к поискам','act:dismiss')+'</div>';
  }
  const z=zones[S.zone], extra32=Dispatch32.points(S), actions=Rok45.active(S.zone)?Rok45.points(S).map(p=>[p.a,p.n]):Cherk44.active(S.zone)?Cherk44.points(S).map(p=>[p.a,p.n]):East43.active(S.zone)?East43.points(S).map(p=>[p.a,p.n]):Sokol41.active(S.zone)?Sokol41.points(S).map(p=>[p.a,p.n]):Red40.active(S.zone)?Red40.points(S).map(p=>[p.a,p.n]):Hub34.active(S.zone)?Hub34.primary(S).map(p=>[p.a,p.n]):S.zone==='sukha'?Sukha33.visibleLocs(S).map(p=>[p.a,p.n]):z.actions;
- let xs=[...story42(),...(mirZones48(S.zone)?[B('Соседние дворы','d48journal','primary')]:[]),...d48points().map(p=>B(p.n,'act:'+p.a,p.a==='mir48-event'?'primary':'')),...rationPoints47().map(p=>B(p.n,'act:'+p.a)),...(StartRoute46.local(S.zone)?[B('Первые поручения','start46journal','primary'),...StartLocal46.points(S).map(p=>B(p.n,'act:'+p.a,p.startEvent46?'primary':''))]:[]),...(Rok45.active(S.zone)?[B('Поручения района','r45board','primary')]:[]),...[...Loot27.points(S),...cashBodyPoints43()].map(o=>B('Осмотреть · '+o.n,'act:'+o.a,'primary'))].concat(actions.map(([k,label])=>B(k==='pump'&&S.flags.rat?'Открыть вентиль':label,'act:'+k,k==='pump'?'primary':'',!eligible({a:k}))));
+ let xs=[...story42(),...(mirZones48(S.zone)?[B('Соседние дворы','d48journal','primary')]:[]),...d48points().map(p=>B(p.n,'act:'+p.a,p.a==='mir48-event'?'primary':'')),...Depots49.points(S).filter(p=>p.kind==='cache'||dist(S,p)<=5).map(p=>B(p.n,'act:'+p.a,p.kind==='cache'?'primary':'')),...rationPoints47().map(p=>B(p.n,'act:'+p.a)),...(StartRoute46.local(S.zone)?[B('Первые поручения','start46journal','primary'),...StartLocal46.points(S).map(p=>B(p.n,'act:'+p.a,p.startEvent46?'primary':''))]:[]),...(Rok45.active(S.zone)?[B('Поручения района','r45board','primary')]:[]),...[...Loot27.points(S),...cashBodyPoints43()].map(o=>B('Осмотреть · '+o.n,'act:'+o.a,'primary'))].concat(actions.map(([k,label])=>B(k==='pump'&&S.flags.rat?'Открыть вентиль':label,'act:'+k,k==='pump'?'primary':'',!eligible({a:k}))));
  for(const p of extra32)xs.push(B(p.a==='dispatch32'?'Доска вылазок · '+Dispatch32.claim(S).energy+'/'+Dispatch32.max+' энергии':p.n,'act:'+p.a,p.a==='dispatch32'?'':'primary'));
  if(S.dispatch32?.active&&!S.onMap){const j=Dispatch32.jobs.find(j=>j.id===S.dispatch32.active.id);if(j)xs.push('<p class="dispatch-thread32"><b>Вылазка · '+j.title+'</b><br>'+(S.dispatch32.active.found?'Отнеси находку на Рижскую.':'Цель: '+j.site+'.')+'</p>');}
  if(S.zone==='service'&&Cache.available(S,'ratwater'))xs.push(B('Осмотреть находку у насоса','act:ratwater'));
@@ -1493,7 +1530,7 @@ function chapterMeters(){
  return '<span class="power-read" title="Питание лазарета">Лазарет <i class="'+(r!=='air'?'powered':'')+'"></i></span><span class="power-read" title="Питание связи">Связь <i class="'+(r!=='warm'?'powered':'')+'"></i></span>';
 }
 function render(){
- syncLife47();
+ Gear49.sync(S);readyState();syncLife47();
  if(S.enemy)S.ap=Math.min(S.ap,Combat.maxAP(S));
  cherkClock44();rokClock45();
  if(Front.playing()&&!Dance35.active()&&!Dream41.active()&&!Film42.active()&&!Encounters42.active())Soundscape.world(S.zone,S.onMap,!!S.enemy);
@@ -1566,6 +1603,7 @@ function render(){
  q('#spots').innerHTML=S.onMap?'<span class="route-status">ВНЕШНИЙ КОНТУР <b>'+clockLabel()+'</b></span>':(B(!life.canRun?'Бег недоступен':S.run?'Бег · включён':'Шаг · включён','pace',S.run?'active':'',!life.canRun)+World.gates[S.zone].map(p=>B(p.n,p.a,'exit-'+p.kind,!eligible(p))).join(''));
  document.querySelectorAll('.console [data-tab]').forEach(x=>x.classList.toggle('active',panelShown&&(x.dataset.tab===tab||(x.closest('.console')&&x.dataset.tab==='stats'&&['perks','origin','crew','attributes'].includes(tab))||(x.dataset.tab==='maps'&&['metro','region','campaign','moscow'].includes(tab)))));
  q('#panel').innerHTML=panel();
+ if(panelShown&&tab==='pack'&&!compareKey&&!lootAt())paintGearPreview49();
  if((S.enemy&&!useScene&&!heroLineUntil)||S.onMap||!S.hp)NpcVoice.endScene();
  else NpcVoice.sync(panelShown?q('#panel [data-speech]')?.dataset.speech:'');
  if(tab==='metro'&&!S.onMap){q('#station-search').value=filter;q('#line').value=lineFilter}
@@ -1667,7 +1705,7 @@ document.addEventListener('click',ev=>{
  if(type==='enc42'&&k==='journal'&&!S.enemy&&!S.onMap)return Encounters42.show(S);
  if(type==='film42'&&k==='archive'&&!S.enemy&&!S.onMap)return Film42.gallery(S);
  if(type==='sokretreat'){if(Sokol41.retreat(S)){turnAnim=null;enemyAnim=null;aim=false;say('За ближайшим поворотом ты оторвался.');}return render();}
- if(type==='soktarget'){if(Sokol41.focus(S,k)){aim=false;enemyAnim=null;}return render();}
+ if(type==='soktarget'){if(Sokol41.focus(S,k)){Loot27.seed(S,S.enemy);aim=false;enemyAnim=null;}return render();}
  if(type==='p47')return handlePulse47(k);
  if(['d48journal','l48entry','l48','mirresolve','mirlead48','mirEvent48','market48'].includes(type))return handleDistrict48(type,k);
  if(type==='ration47'){takeRation47(inTalk,k);return render();}
@@ -1743,8 +1781,8 @@ document.addEventListener('click',ev=>{
  if(type==='compare'){chooseComparison(k);return render();}
  if(type==='compareback'){compareKey=null;return render();}
  if(type==='comparewear'){
-  if(!lootAt()&&compareKey===k&&items[k]?.slot&&S.inventory[k]&&S[items[k].slot]!==k&&S.hp&&(!S.enemy||S.ap>=2)){
-   wear(k);compareKey=null;
+  if(!lootAt()&&compareKey===k&&items[k]?.slot&&S.inventory[k]&&(S[items[k].slot]!==k||chosenGear49(k)?.id!==Gear49.current(S,k)?.id)&&S.hp&&(!S.enemy||S.ap>=2)){
+   wear(k,chosenGear49(k)?.id);compareKey=null;
   }
   return render();
  }
@@ -1753,8 +1791,12 @@ document.addEventListener('click',ev=>{
   else if(k==='swap')readySwap();
   return render();
  }
- if(type==='packfilter'){compareKey=null;packFilter=k;packPick=null;return render();}
- if(type==='packitem'){if(S.inventory[k]>0)packPick=k;return render();}
+ if(type==='packfilter'){compareKey=null;packFilter=k;packPick=null;gearChoice49=null;return render();}
+ if(type==='packitem'){if(S.inventory[k]>0){packPick=k;gearChoice49=null;}return render();}
+ if(type==='gearcopy'){const [base,id]=k.split('~');if(tab==='pack'&&!lootAt()&&Gear49.list(S,base).some(i=>i.id===id)){packPick=base;gearChoice49={base,id};}return render();}
+ if(type==='gearwear'){const [base,id]=k.split('~');if(tab==='pack'&&!lootAt()&&items[base]?.slot){wear(base,id);compareKey=null;}return render();}
+ if(type==='gearreserve'){const [base,id]=k.split('~');if(tab==='pack'&&!lootAt()&&!S.enemy&&base!==S.hand&&handItem(base)&&Gear49.select(S,base,id)){setReserve(base);if(gun(base))Arsenal22.set(S,base,Gear49.getLoaded(S,base));}return render();}
+
  if(type==='reserve'){setReserve(k);return render();}
 
  if(type==='voices'){NpcVoice.setEnabled(!NpcVoice.enabled());return render();}
@@ -1771,7 +1813,7 @@ document.addEventListener('keydown',e=>{if(!Front.playing())return;if((e.key==='
 document.addEventListener('input',e=>{if(e.target.id!=='station-search')return;filter=e.target.value;q('#stations').innerHTML=listStations()});
 document.addEventListener('change',e=>{if(e.target.id!=='line')return;lineFilter=e.target.value;q('#route-map').innerHTML=diagram();q('#stations').innerHTML=listStations()});
 const iso=(x,y)=>Depot22.point(S.zone,x,y);
-function eligible(p){if(d48owns(p.a))return !!d48at(p.a);if(p.a.startsWith('ration-'))return !!rationAt47(p.a);if(StartLocal46.owns(p.a))return !!StartLocal46.find(S,p.a);if(Rok45.active(S.zone)&&(p.a.startsWith('r45-')||p.a==='rok45-event'))return !!Rok45.at(S,p.a);if(Cherk44.active(S.zone)&&(p.a.startsWith('ch44-')||p.a==='east43-encounter'))return !!Cherk44.at(S,p.a);if(East43.active(S.zone)&&p.a.startsWith('east43-'))return !!East43.at(S,p.a);if(Sokol41.active(S.zone)&&p.a.startsWith('sok-'))return !!Sokol41.at(S,p.a);if(Red40.active(S.zone)&&Red40.knows(p.a))return !!Red40.at(S,p.a);if(Hub34.active(S.zone)&&p.a.startsWith('hub34-'))return !!Hub34.person(S,p.a);if(p.a==='roadback33')return !!roadBack33();if(S.zone==='sukha'&&Sukha33.ids.includes(p.a))return Sukha33.visibleLocs(S).some(q=>q.a===p.a);if(p.a==='roadexit')return roadOn();if(p.a==='roadtrade')return roadTrader();if(p.a.startsWith('go:'))return gateOpen(p.a.slice(3));if(p.a==='lev')return meetLev()&&S.yardDeal!=='won';
+function eligible(p){if(p.a.startsWith('depot49-'))return true;if(d48owns(p.a))return !!d48at(p.a);if(p.a.startsWith('ration-'))return !!rationAt47(p.a);if(StartLocal46.owns(p.a))return !!StartLocal46.find(S,p.a);if(Rok45.active(S.zone)&&(p.a.startsWith('r45-')||p.a==='rok45-event'))return !!Rok45.at(S,p.a);if(Cherk44.active(S.zone)&&(p.a.startsWith('ch44-')||p.a==='east43-encounter'))return !!Cherk44.at(S,p.a);if(East43.active(S.zone)&&p.a.startsWith('east43-'))return !!East43.at(S,p.a);if(Sokol41.active(S.zone)&&p.a.startsWith('sok-'))return !!Sokol41.at(S,p.a);if(Red40.active(S.zone)&&Red40.knows(p.a))return !!Red40.at(S,p.a);if(Hub34.active(S.zone)&&p.a.startsWith('hub34-'))return !!Hub34.person(S,p.a);if(p.a==='roadback33')return !!roadBack33();if(S.zone==='sukha'&&Sukha33.ids.includes(p.a))return Sukha33.visibleLocs(S).some(q=>q.a===p.a);if(p.a==='roadexit')return roadOn();if(p.a==='roadtrade')return roadTrader();if(p.a.startsWith('go:'))return gateOpen(p.a.slice(3));if(p.a==='lev')return meetLev()&&S.yardDeal!=='won';
  if(Cache.definition(S,p.a))return cashAvailable43(p.a);
  if(['ira','vera','denis','switchgear'].includes(p.a))return true;return !(S.flags[p.a]||(p.a==='pump'&&S.flags.valve))}
 const castNames=new Set(['ira','vera','denis','lev','cat','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact']);
@@ -1785,6 +1827,7 @@ function marker(p){
   x:d.x,y:d.y-(d.mount||0)-d.h*.46,w:Math.max(14,w*.48),h:Math.max(13,d.h*.52),floor:d.y,shape:'prop'};
  }
  const [gx,gy]=iso(p.x,p.y);
+ if(p.a.startsWith('depot49-'))return {x:gx,y:gy-p.h*.44,w:22,h:p.h*.48,floor:gy,shape:'set'};
  if(p.sokBody)return {x:gx,y:gy-16,w:49,h:20,floor:gy,shape:'body'};
  if(p.a.startsWith('body-')){
   const id=p.a.slice(5),pose=Corpse27.bodies(S).find(r=>r.id===id),dir=pose?.dir||(id==='lev'?-1:1);
@@ -1862,7 +1905,7 @@ C.addEventListener('pointerup',e=>{if(drag?.moved){drag=null;lastTap=null;return
  const pick=hitPoint(x,y);if(pick){moveToPOI(pick);return;}}
  if(Sokol41.enemy(S.enemy)){
   const f=Sokol41.other(S).find(v=>{const [u,w]=iso(v.x,v.y);return Math.hypot(u-x,w-y-(v.id==='sokdog41'?22:52))<35;});
-  if(f&&Sokol41.focus(S,f.slot41)){aim=false;enemyAnim=null;render();return;}
+  if(f&&Sokol41.focus(S,f.slot41)){Loot27.seed(S,S.enemy);aim=false;enemyAnim=null;render();return;}
  }
  if(S.enemy){let [ex,ey]=iso(S.enemy.x,S.enemy.y);if(Math.hypot(ex-x,ey-(S.enemy.id==='lev'?48:23)-y)<(S.enemy.id==='lev'?50:36)){toggleAim();render();return}}
  const [tx,ty]=Depot22.tile(S.zone,x,y);
@@ -1919,6 +1962,7 @@ function sprite(k,x,y,h,fallback,flip=false,widthScale=1,pose={}){
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';
  g.drawImage(i,-w/2+(pose.ax||0),-h,w,h);
  g.restore();
+ if(pose.gear49)GearLook49.draw(g,{x,y,h,w,key:k,pose,dir:flip?-1:1,...pose.gear49});
 }
 function paintFocus(p,active=false){
  const m=marker(p),x=m.x,y=m.y,sx=x*camera.z+camera.x,sy=y*camera.z+camera.y;
@@ -1971,7 +2015,7 @@ function drawNPC(k,tx,ty,height,tint,hero,fx,now){
  const [x,y]=iso(tx,ty),dir=Math.sign(hero[0]-x)||1,active=fx?.actor===k;
  const gest=Visuals.reduced.matches?0:active?Math.sin(fx.p*Math.PI):NpcVoice.speaking(k)?(.16+.13*Math.sin(now/190)):0;
  const talking=active||inTalk===k||k==='nadya'&&NpcVoice.speaking('nadya'),breath=ambientOn?Math.sin(now/585+tx)*.008:0;
- sprite(k,x,y,height,()=>person(x,y,tint,false),talking&&dir<0,1,{dx:dir*gest*4,angle:dir*gest*.07,ys:1+breath+gest*.022,ink:talking?'#a1c88a38':null});
+ sprite(k,x,y,height,()=>person(x,y,tint,false),talking&&dir<0,1,{dx:dir*gest*4,angle:dir*gest*.07,ys:1+breath+gest*.022,ink:talking?'#a1c88a38':null,...(Loot27.spec(k)?{gear49:bodyVisual49(Loot27.spec(k).clothing,Loot27.spec(k).weapon)}:{})});
 
 }
 const spoken=key=>(SpeechBank[key]||Chapter21.lines[key]||Chapter22.lines[key]||Garden24.lines[key]||RoadScene25.speech[key])?.text||'';
@@ -2110,14 +2154,16 @@ const animatePose=(anim,fallback)=>{
 };
 function drawHeroFigure(k,x,y,scale,knife,dir,pose){
  const h=scale||109, bodyScale=k.startsWith('body')?1:Creator.scale(S.profile);
- sprite(k,x,y,h,()=>person(x,y,S.body?'#80936a':'#a4784e',false),dir<0,bodyScale,pose);
- const i=actors[k];
- if(knife&&i?.naturalWidth&&k.endsWith('strike')){
-  const w=h*i.naturalWidth/i.naturalHeight*bodyScale;
-  g.save();g.translate(x+(pose.dx||0),y-(pose.lift||0));g.rotate(pose.angle||0);g.scale(dir,1);
-  poly([[w*.4,-h*.6],[w*.4+11,-h*.6-9],[w*.4+16,-h*.6-8],[w*.4+9,-h*.6]],'#d6c6a9','#544b3d');g.restore();
- }
+ sprite(k,x,y,h,()=>person(x,y,S.body?'#80936a':'#a4784e',false),dir<0,bodyScale,{...pose,gear49:{body:S.body,hand:S.hand,held:!useScene}});
+
 }
+function paintGearPreview49(){
+ const box=q('#gear-doll49');if(!box)return;
+ const ctx=box.getContext('2d'),k=sheetBody(),i=actors[k],h=197;
+ function show(){if(!box.isConnected||!i?.naturalWidth)return;const w=h*i.naturalWidth/i.naturalHeight;ctx.clearRect(0,0,box.width,box.height);ctx.imageSmoothingQuality='high';ctx.drawImage(i,110-w/2,218-h,w,h);GearLook49.draw(ctx,{x:110,y:218,h,w,key:k,dir:1,body:S.body,hand:S.hand});}
+ if(i?.complete)show();else i?.addEventListener('load',show,{once:true});
+}
+function bodyVisual49(body,hand,held=true){return {body,hand,held};}
 const readyArt=(key,old)=>actors[key]?.naturalWidth?key:old;
 function draw(){
  if(!Front.playing()||Dance35.active()||Dream41.active()||Film42.active()||Encounters42.active())return;
@@ -2255,6 +2301,9 @@ function draw(){
   renderers.push({y:yy,draw:()=>sprite('cat',xx,yy,31,undefined,fed,1,{ys:1+(ambientOn?Math.sin(now/470)*.025:0),angle:fed?-.055*Math.sin(t*Math.PI):0})});
  }
  for(const box of supplyBoxes[S.zone]||[])renderers.push({y:box.y,draw:()=>drawSupply(box,act)});
+ for(const p of Depots49.points(S)){
+  const [u,v]=iso(p.x,p.y);renderers.push({y:v,draw:()=>sprite(p.kind==='cache'&&pendingStash?.id===p.a?'supplyhalf':p.sprite,u,v,p.h)});
+ }
  drawD48(renderers,x,y,act,now);
  for(const p of [...rationPoints47(),...StartLocal46.points(S)]){
   const [u,v]=iso(p.x,p.y);
@@ -2270,7 +2319,7 @@ function draw(){
  if(meetLev()&&S.yardDeal!=='won'&&S.enemy?.id!=='lev'){
   const [lx,ly]=iso(6,2),cue=act?.actor==='lev', who=cue&&act.p>.18&&act.p<.82||NpcVoice.speaking('lev')?'levtalk':'levidle';
   if(!levBarked&&!inTalk&&S.hp&&dist(S,{x:6,y:2})<=3){levBark=now+4350;levBarked=true;NpcVoice.world(YardTalk.barkVoice(S));}
-  renderers.push({y:ly,draw:()=>sprite(readyArt(who,'denis'),lx,ly,108,()=>person(lx,ly,'#737e83',false),x<lx,1,{angle:cue?Math.sin(act.p*Math.PI)*.035:0,ink:inTalk==='lev'?'#a1c88a38':null})});
+  renderers.push({y:ly,draw:()=>sprite(readyArt(who,'denis'),lx,ly,108,()=>person(lx,ly,'#737e83',false),x<lx,1,{angle:cue?Math.sin(act.p*Math.PI)*.035:0,ink:inTalk==='lev'?'#a1c88a38':null,gear49:bodyVisual49('coat','pistol')})});
  }
  for(const [k,nx,ny,h,tint] of npcs[S.zone]||[])renderers.push({y:iso(nx,ny)[1],draw:()=>drawNPC(k,nx,ny,h,tint,[x,y],act,now)});
 
@@ -2357,8 +2406,8 @@ function draw(){
   const shownHP=attacking&&same41?(beat<.46?shot.e.hp:shot.dead?0:enemy.hp):enemy.hp;
   renderers.push({y:ey,draw:()=>{if(aim)Visuals.soft(g,ex,ey,42,16,'#d081538c');
    if(human){
-    const pose=enemy.id==='roadraider'?'roadraider':enemy.id==='stationmerc'?'stationmerc':enemy.id==='eastcopper43'?'eastcopper43':receiving&&shot.ranged?'levfire':hitMotion>.12?'levhit':'levidle';
-    sprite(readyArt(pose,'denis'),ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15});
+    const pose=enemy.id==='roadraider'?'roadraider':enemy.id==='stationmerc'?'stationmerc':enemy.id==='eastcopper43'?'eastcopper43':enemy.skin|| (receiving&&shot.ranged?'levfire':hitMotion>.12?'levhit':'levidle');
+    sprite(readyArt(pose,'denis'),ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15,gear49:bodyVisual49(Loot27.specFor(enemy).clothing,Loot27.specFor(enemy).weapon)});
    }else{
     const h=(Apex33.spec(enemy.id)?enemy.id==='apex33'?125:96:0)||Contacts31.entry(enemy.id)?.height||(creature?(enemy.id==='watcher'?121:enemy.id==='shell'?82:66):54),art=creature?readyArt(enemy.skin||creature.skin,'rat'):lunge>.3?readyArt('ratlunge','ratattack'):readyArt('ratready','rat');
     sprite(art,ex,ey,h,()=>rat(ex,ey,false),creature?dir<0:dir>0,1,{dx:(x-ex)*lunge*.44-dir*hitMotion*13,lift:(enemy.id==='shell'?6:14)*lunge+(ey-y)*lunge*.4,ys:1+.16*lunge-.16*hitMotion,angle:-dir*(lunge*.08+hitMotion*.2)});
@@ -2381,7 +2430,8 @@ function draw(){
   const [rx,ry]=iso(r.x,r.y),fall=calm||!fresh?1:Visuals.ease((now-fresh.at)/330),dir=r.dir===-1?-1:1;
   if(humanEnemy(r)){
    const art=r.id==='roadraider'?'roadraider':r.id==='stationmerc'?'stationmerc':r.id==='eastcopper43'?'eastcopper43':'levhit';
-   renderers.push({y:ry,draw:()=>sprite(readyArt(art,'denis'),rx,ry,101,undefined,dir<0,1,Corpse27.humanPose(dir,fall))});
+   const spec=Loot27.spec(r.id),loot=Loot27.definition(S,'body-'+r.id),taken=k=>!!loot&&(S.flags['body-'+r.id]||S.caches['body-'+r.id]&&!S.caches['body-'+r.id].stock[k]);
+   renderers.push({y:ry,draw:()=>sprite(readyArt(art,'denis'),rx,ry,101,undefined,dir<0,1,{...Corpse27.humanPose(dir,fall),gear49:bodyVisual49(taken(spec.clothing)?null:spec.clothing,spec.weapon,!taken(spec.weapon))})});
   }else if(Apex33.spec(r.id)){
    const d=Apex33.spec(r.id);
    renderers.push({y:ry,draw:()=>sprite(d.skin,rx,ry,r.id==='apex33'?117:89,undefined,dir<0,.92,{angle:dir*fall*.58,dx:dir*fall*12,ys:1-.49*fall})});

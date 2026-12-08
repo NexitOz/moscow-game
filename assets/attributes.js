@@ -28,14 +28,15 @@ const Attributes=(()=>{
   v[k]=Math.min(initialMax,Math.max(initialMin,v[k]+dir));return v;
  };
  const preset=k=>k==='reset'?neutral():presets[k]?{...neutral(),...presets[k].stats}:neutral();
- const delta=(s,k)=>value(s,k)-5;
+ const effective=(s,k)=>value(s,k)+(typeof Gear49==='undefined'?0:Gear49.bonus(s,k));
+ const delta=(s,k)=>effective(s,k)-5;
  const damage=s=>delta(s,'strength');
  const accuracy=s=>4*delta(s,'perception');
  const health=s=>3*delta(s,'endurance');
  const actions=s=>Math.floor(delta(s,'agility')/2);
  const dodge=s=>2*delta(s,'agility')+5*delta(s,'intuition');
- const initiative=s=>value(s,'intuition')>=8;
- const skillRate=s=>value(s,'intellect')<5?1:Math.min(4,2+Math.floor(delta(s,'intellect')/2));
+ const initiative=s=>effective(s,'intuition')>=8;
+ const skillRate=s=>value(s,'intellect')<5?1:Math.min(4,2+Math.floor((value(s,'intellect')-5)/2));
  const critical=s=>3*delta(s,'luck');
  const milestones=lv=>Math.floor(lv/2);
  const points=(s,lv)=>Math.max(0,milestones(lv)-(s.attrSpent||0));
@@ -51,5 +52,5 @@ const Attributes=(()=>{
    case 'luck':return signed(critical(s))+' п.п. крита';
   }
  };
- return {defs,keys,initialMin,initialMax,max,total,neutral,presets,start,left,clean,value,change,preset,delta,damage,accuracy,health,actions,dodge,initiative,skillRate,critical,milestones,points,signed,effect};
+ return {defs,keys,initialMin,initialMax,max,total,neutral,presets,start,left,clean,value,effective,change,preset,delta,damage,accuracy,health,actions,dodge,initiative,skillRate,critical,milestones,points,signed,effect};
 })();

@@ -5,7 +5,7 @@
  'use strict';
  const caches=Object.freeze({kiosk:[2,4],locker:[1,3],bench:[1,2],yardcache:[2,4],levcache:[2,4],relaykit:[1,3],depotarm:[2,5],depotguard:[1,4],gardensupply:[2,5]});
  // Approximate baseline per unit, not an offer; local stock and faction prices may differ.
- const appraisals=Object.freeze({water:4,bread:3,vodka:6,rag:5,medkit:11,knife:8,pistol:24,rounds:3,carbine:49,scatter:44,cartridges:4,buckshot:4,coat:10,raiderjacket:17,vest:35,
+ const appraisals=Object.freeze({water:4,bread:3,vodka:6,rag:5,medkit:11,knife:8,pistol:24,rounds:3,carbine:49,scatter:44,cartridges:4,buckshot:4,coat:10,raiderjacket:22,vest:39,rig49:128,plate49:166,
   grenade41:14,cells41:7,frost41:76,stroke41:86,glow41:62,ray41:104,parts:3});
  const value=(k,n=1)=>Object.prototype.hasOwnProperty.call(appraisals,k)&&Number.isSafeInteger(n)&&n>0?appraisals[k]*n:0;
  const pockets=Object.freeze({lev:[2,5],roadraider:[3,7],stationmerc:[5,9],eastcopper43:[8,14]});

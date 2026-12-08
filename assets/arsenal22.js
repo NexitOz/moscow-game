@@ -26,7 +26,8 @@ const Arsenal22 = (() => {
  const integer=n=>Math.max(0,Number.isFinite(Number(n))?Math.floor(Number(n)):0);
  function count(s,k=s.hand){
   const w=get(k);
-  return w?Math.min(w.capacity,integer(k==='pistol'?s.mag:s.loaded?.[k])):0;
+  const own=typeof Gear49==='undefined'||!Gear49.current(s,k)?null:Gear49.getLoaded(s,k);
+  return w?Math.min(w.capacity,integer(own??(k==='pistol'?s.mag:s.loaded?.[k]))):0;
  }
  function migrate(s){
   const old=s.loaded;
@@ -36,7 +37,7 @@ const Arsenal22 = (() => {
  }
  function set(s,k,n){
   const w=get(k);if(!w)return 0;
-  n=Math.min(w.capacity,integer(n));
+  n=Math.min(w.capacity,integer(n));if(typeof Gear49!=='undefined')Gear49.setLoaded(s,k,n);
   if(k==='pistol')s.mag=n;
   else{if(!s.loaded||typeof s.loaded!=='object'||Array.isArray(s.loaded))migrate(s);s.loaded[k]=n;}
   return n;

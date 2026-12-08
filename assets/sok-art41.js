@@ -24,9 +24,10 @@ function paintSokol41(renderers,hero,fx,now){
   if(p.prop)renderers.push({y,draw:()=>drawProp({sprite:p.prop,x,y,h:49},fx)});
   if(p.sprite)renderers.push({y,draw:()=>sprite(p.sprite,x,y,100+(i%3)*4,()=>person(x,y,'#80705b',false),p.a===inTalk?hero[0]<x:pace&&Math.cos(phase)<0,1,{angle:pace?.038*Math.sin(now/97+i):0,ys:1+(calm?0:.012*Math.sin(now/555+i))})});
  }
- const body=(x,y,k,dir,fall=1)=>renderers.push({y,draw:()=>sprite(k,x,y,95,undefined,dir<0,.92,Corpse27.humanPose(dir,fall))});
+ const body=(x,y,k,dir,fall=1,kit={})=>renderers.push({y,draw:()=>sprite(k,x,y,95,undefined,dir<0,.92,{...Corpse27.humanPose(dir,fall),gear49:kit})});
  for(const o of Object.values(Sokol41.m(S).loot||{}))if(o.zone===z){
-  const [x,y]=iso(o.x,o.y);body(x,y,o.skin||'bodycoat',o.x%2?1:-1);
+  const [x,y]=iso(o.x,o.y),clothing=o.clothing||Object.keys(o.stock).find(k=>items[k]?.slot==='body'),taken=k=>S.flags[o.id]||S.caches[o.id]&&!S.caches[o.id].stock[k];
+  body(x,y,o.skin||'bodycoat',o.x%2?1:-1,1,bodyVisual49(taken(clothing)?null:clothing,o.weapon,!taken(o.weapon)));
  }
  if(e?.phase==='fight'){
   for(const a of Sokol41.other(S)){
@@ -37,7 +38,7 @@ function paintSokol41(renderers,hero,fx,now){
    }
    renderers.push({y,draw:()=>{
     const h=a.id==='sokdog41'?64:100,k=a.skin||'roadraider';
-    sprite(k,x,y,h,undefined,hero[0]<x,1,{angle:calm?0:Math.sin(now/575+a.slot41)*.011});
+    sprite(k,x,y,h,undefined,hero[0]<x,1,{angle:calm?0:Math.sin(now/575+a.slot41)*.011,gear49:bodyVisual49(Loot27.specFor(a)?.clothing,Loot27.specFor(a)?.weapon)});
     bar(x-20,y-h-10,40,4,'#191a14');bar(x-20,y-h-10,40*a.hp/a.max,4,'#c27c61');
     const f=now-(a.action41?.at||0);
     if(f<320&&f>=0&&a.action41?.ranged&&!calm){const tx=hero[0],ty=hero[1];g.save();g.globalAlpha=(1-f/320)*.45;g.strokeStyle='#e2b373';g.lineWidth=1.5;g.beginPath();g.moveTo(x,y-h*.51);g.lineTo(tx,ty-51);g.stroke();g.restore();}
@@ -56,7 +57,8 @@ function paintSokol41(renderers,hero,fx,now){
   const t=calm?0:Math.sin(now/(820+125*i)+i)*.37;
   const [u,v]=iso(cx+[2,-1,3][i]+t,cy+[-1,-2,1][i]-t/2);
   const k=e.kind==='dogs'?'sokdog':e.kind==='gang'?i%2?'bodycoat':'medrival31':i%2?'stationmerc':'roadraider';
-  renderers.push({y:v,draw:()=>sprite(k,u,v,e.kind==='dogs'?62:101,undefined,u>x,1,{angle:t*.09})});
+  const l=Loot27.specFor({id:e.kind==='gang'?'sokgang41':e.kind==='rescue'?'sokraider41':'dog',slot41:i});
+  renderers.push({y:v,draw:()=>sprite(k,u,v,e.kind==='dogs'?62:101,undefined,u>x,1,{angle:t*.09,gear49:bodyVisual49(l?.clothing,l?.weapon)})});
  }
 }
 const betweenSok=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -69,7 +71,8 @@ function sokSecondary41(e,guard){
    else {delete f.conditions.staggerTurns;delete f.conditions.stagger;}
    continue;
   }
-  const humane=f.id!=='sokdog41',reach=humane?(f.id==='sokgang41'?3:4):1;
+  const humane=f.id!=='sokdog41';if(humane)Loot27.seed(S,f);
+  const bare=humane&&!f.loadout.loaded&&!f.loadout.reserve,reach=humane&&!bare?(f.id==='sokgang41'?3:4):1;
   let l=Tactics.tile(f,S,terrain());
   if(l.blocked||l.distance>reach){
    const paths=dirs.map(([dx,dy])=>route(f,{x:S.x+dx,y:S.y+dy},[S,e])).filter(p=>p?.length).sort((a,b)=>a.length-b.length);
@@ -77,9 +80,10 @@ function sokSecondary41(e,guard){
   }
   if(!attacks&&l.distance<=reach&&!l.blocked){
    attacks++;
+   if(humane&&!bare){if(Loot27.reload(f)){say(f.name+' перезаряжает оружие.');continue;}if(!Loot27.fire(f))continue;}
    const hit=Math.random()*100<Math.max(14,72-guard*6-Attributes.dodge(S)-(l.cover?19:0)-(f.conditions.blind?23:0));
-   f.action41={at:performance.now(),ranged:humane};
-   const damage=hit?Math.max(1,(humane?5:4)-bodyArmor()-(f.conditions.maul?2:0)):0;
+   f.action41={at:performance.now(),ranged:humane&&!bare};
+   const damage=hit?Math.max(1,(humane?(bare?3:5):4)-bodyArmor()-(f.conditions.maul?2:0)):0;
    S.hp=Math.max(0,S.hp-damage);
    say(hit?f.name+' атакует сбоку: −'+damage+' ОЗ.':f.name+' не достаёт тебя с этой позиции.');
   }

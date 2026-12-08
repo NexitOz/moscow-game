@@ -24,12 +24,14 @@ const FieldKit=(()=>{
   ray41:'<path fill="#587c74" d="M7 32l14-17h39l9 2v10L44 31 37 44l-9-5 5-9-14 8H8z"/><path stroke="#b3f0c1" d="M27 20h35M32 25h23"/><path fill="#31484c" d="M39 11h18v6H39z"/>',
   frost41:'<path fill="#8e98a2" d="M4 35l12-15 17 2 17-3 19-1 4 5-22 5-11 1-13 11-7-5-6 7-10-2z"/><path fill="#514d5f" d="M28 12h22l4 4-6 4H29z"/><path stroke="#c1c6b8" d="M44 24l24-4"/>',
   stroke41:'<path fill="#847763" d="M4 29l13-10h31l13-4 9 2v6l-18 5-10 15-10-2-2-13-8 6-14 3z"/><path fill="#645043" d="M31 30l13-3-7 16h-9z"/><path stroke="#c6a978" d="M18 22h37"/>',
+  rig49:'<path fill="#465f4e" d="M20 13L30 8l5 8 7-8 12 4 5 14-4 22H19l-4-22z"/><path stroke="#b1ae83" stroke-width="3" d="m22 13 9 23m18-23-8 21"/><path fill="#748778" d="M20 30h12v15H20zm13 3h12v13H33zm13-5h10v16H46z"/><path fill="#d0a967" d="M43 17h8v6h-8z"/>',
+  plate49:'<path fill="#3c484b" d="M18 14l12-6h14l13 6 8 11-8 6-4 17H20l-4-17-8-6z"/><path fill="#7e8a82" d="M24 19l11-2 17 2 4 12-10 13H29L19 31z"/><path fill="#ad9d70" d="M28 22h19v4H28z"/><path fill="none" stroke="#bab19a" d="m12 23 10-7m33 0 7 9M24 36h27"/>',
   coat:'<path fill="#657754" d="M25 11l9-5 8 2 5 5 9 5 9 24-9 6-10-19 2 19H22l2-19-9 18-10-4 9-24z"/><path fill="none" stroke="#abb090" d="M25 12l9 10 13-9M35 21v26m-11-8 8-2m8 0 7 3"/><path fill="#b39a69" d="M24 28h7v4h-7zm15 0h8v4h-8z"/>'
  };
  const icon=(k,s='')=>'<svg class="gear-icon '+s+'" aria-hidden="true" viewBox="0 0 74 52" stroke="#272b21" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+(icons[k]||icons.fist)+'</svg>';
  const button=(html,action,on=false,disabled=false,cls='')=>'<button class="'+cls+'" data-do="'+action+'" aria-pressed="'+on+'" '+(disabled?'disabled':'')+'>'+html+'</button>';
  const filters={all:'Все',hand:'Оружие',food:'Еда и питьё',other:'Снаряжение'};
- const compact={moscowmap:'Карта Москвы',fist:'Кулаки',knife:'Складной нож',pistol:'«Кордон»',carbine:'«Сыч»',scatter:'«Раскат»',rounds:'Патроны',cartridges:'Зар. Сыча',buckshot:'Зар. Раската',water:'Вода',bread:'Хлеб',vodka:'Водка',rag:'Перевязь',medkit:'Аптечка',raiderjacket:'Кожаная куртка',coat:'Куртка',vest:'Бронежилет',grenade41:'Граната',cells41:'Ячейки',frost41:'«Иней»',stroke41:'«Штрих»',glow41:'«Светляк»',ray41:'«Луч»'};
+ const compact={moscowmap:'Карта Москвы',fist:'Кулаки',knife:'Складной нож',pistol:'«Кордон»',carbine:'«Сыч»',scatter:'«Раскат»',rounds:'Патроны',cartridges:'Зар. Сыча',buckshot:'Зар. Раската',water:'Вода',bread:'Хлеб',vodka:'Водка',rag:'Перевязь',medkit:'Аптечка',raiderjacket:'Кожаная куртка',coat:'Куртка',vest:'Бронежилет',rig49:'«Дозор»',plate49:'«Заслон»',grenade41:'Граната',cells41:'Ячейки',frost41:'«Иней»',stroke41:'«Штрих»',glow41:'«Светляк»',ray41:'«Луч»'};
  const tileLabels={...compact,knife:'Нож',pistol:'Кордон'};
  const type=k=>['pistol','knife','rounds','carbine','scatter','cartridges','buckshot','frost41','stroke41','glow41','ray41','cells41','grenade41'].includes(k)?'hand':['bread','water','vodka'].includes(k)?'food':'other';
  function weapon(k,{active,w,mag,reserve,available,empty=false,fighting=false}) {
@@ -42,21 +44,25 @@ const FieldKit=(()=>{
   const {items,weapon,armor,figure,stocks,heal}=d;
   const owned=Object.keys(items).filter(k=>stocks[k]>0), list=owned.filter(k=>filter==='all'||type(k)===filter);
   const selected=list.includes(key)?key:list[0], entry=items[selected];
-  const worn=s.hand===selected||s.body===selected;
+  const current=typeof Gear49==='undefined'?null:Gear49.current(s,selected),copy=d.chosen?.(selected),same=!copy||current?.id===copy.id;
+  const selectCopy=!!copy&&current?.id!==copy.id,actId=selectCopy?selected+'~'+copy.id:selected;
+  const worn=(s.hand===selected||s.body===selected)&&same;
+  const profile=copy&&typeof GearUI49!=='undefined'?GearUI49.marker(copy):'';
+  const copies=copy&&typeof GearUI49!=='undefined'?GearUI49.copies(s,selected,copy):'';
   const useLabel=worn?'Снять':entry?.act;
   const restricted=!s.hp||!!s.enemy&&(selected==='moscowmap'||s.ap<(selected==='grenade41'?4:2));
   const gun=typeof Arsenal22==='undefined'?(selected==='pistol'?{capacity:3,ammo:'rounds'}:null):Arsenal22.get(selected);
-  const loaded=selected==='pistol'?s.mag||0:typeof Arsenal22==='undefined'?0:Arsenal22.count(s,selected);
+  const loaded=copy?.loaded??(selected==='pistol'?s.mag||0:typeof Arsenal22==='undefined'?0:Arsenal22.count(s,selected));
   const select=Object.entries(filters).map(([k,t])=>button(t,'packfilter:'+k,k===filter,false,'kit-filter')).join('');
   const appraisal=typeof Economy43!=='undefined'&&Economy43.value(selected);
-  const details=entry?'<div class="gear-detail"><div class="gear-description"><span class="tag">'+(worn?'ЭКИПИРОВАНО':s.reserveHand===selected?'БЫСТРЫЙ СЛОТ 02':'В РЮКЗАКЕ')+'</span><h3>'+entry.name+'</h3><p>'+(['rag','medkit'].includes(selected)?'Медицина · ОЗ +'+(heal+(selected==='medkit'?5:0)):selected==='knife'&&s.knifeUpgrade?'Нож усилен: +1 к минимуму и +2 к максимуму урона.':entry.desc)+'</p>'+(appraisal?'<small class="kit-appraise43">Оценка на рынке: '+Economy43.money(appraisal)+' за шт.</small>':'')+'</div><div class="gear-actions">'+
+  const details=entry?'<div class="gear-detail"><div class="gear-description"><span class="tag">'+(worn?'ЭКИПИРОВАНО':s.reserveHand===selected?'БЫСТРЫЙ СЛОТ 02':'В РЮКЗАКЕ')+'</span><h3>'+entry.name+'</h3><p>'+(['rag','medkit'].includes(selected)?'Медицина · ОЗ +'+(heal+(selected==='medkit'?5:0)):selected==='knife'&&s.knifeUpgrade?'Нож усилен: +1 к минимуму и +2 к максимуму урона.':entry.desc)+'</p>'+profile+(gun&&copy?'<small class="gear-ammo49">Заряжено '+loaded+'/'+gun.capacity+' · запас '+(stocks[gun.ammo]||0)+'</small>':'')+(appraisal?'<small class="kit-appraise43">Оценка на рынке: '+Economy43.money(appraisal)+' за шт.</small>':'')+'</div><div class="gear-actions">'+
    (entry.slot?button('Сравнить','compare:'+selected,false,false,'gear-compare-btn'):'')+
-   (entry.stock?'':button(useLabel+(s.enemy?(selected==='grenade41'?' · 4 ОД':' · 2 ОД'):''),'use:'+selected,false,restricted||selected==='grenade41'&&!s.enemy,'primary'))+
-   (entry.slot==='hand'&&s.hand!==selected?button(s.reserveHand===selected?'В запасе':'В запас 02','reserve:'+selected,s.reserveHand===selected,!!s.enemy||s.reserveHand===selected,'reserve-btn'):'')+
-   (gun&&s.hand===selected?button('Перезарядить · '+loaded+'/'+gun.capacity,'reload',false,restricted||loaded>=gun.capacity||!(stocks[gun.ammo]>0),'reload-btn'):'')+'</div></div>':'<p class="kit-empty">'+(owned.length?'В этой категории пусто.':'Рюкзак пуст. Начни с киоска или караулки.')+'</p>';
+   (entry.stock?'':button(useLabel+(s.enemy?(selected==='grenade41'?' · 4 ОД':' · 2 ОД'):''),(selectCopy?'gearwear:':'use:')+actId,false,restricted||selected==='grenade41'&&!s.enemy,'primary'))+
+   (entry.slot==='hand'&&s.hand!==selected?button(s.reserveHand===selected&&same?'В запасе':'В запас 02',(selectCopy?'gearreserve:':'reserve:')+actId,s.reserveHand===selected&&same,!!s.enemy||s.reserveHand===selected&&same,'reserve-btn'):'')+
+   (gun&&worn?button('Перезарядить · '+loaded+'/'+gun.capacity,'reload',false,restricted||loaded>=gun.capacity||!(stocks[gun.ammo]>0),'reload-btn'):'')+'</div></div>'+copies:'<p class="kit-empty">'+(owned.length?'В этой категории пусто.':'Рюкзак пуст. Начни с киоска или караулки.')+'</p>';
   const grid=list.map(k=>button(icon(k)+'<span class="gear-count">×'+stocks[k]+'</span><b>'+tileLabels[k]+'</b>'+(s.hand===k||s.body===k?'<i class="gear-state" title="Экипировано"></i>':s.reserveHand===k?'<i class="gear-state spare" title="Запасной слот"></i>':''),'packitem:'+k,k===selected,false,'gear-tile')).join('');
   return '<header class="kit-title"><div><div class="tag">ВЕДОМОСТЬ СНАРЯЖЕНИЯ / М-00</div><h3>Инвентарь</h3></div><span>ДЕТАЛИ <b>'+(s.parts||0)+'</b></span></header><nav class="kit-filters" aria-label="Категории вещей">'+select+'</nav>'+
-   '<div class="kit-screen"><div><div class="kit-grid" aria-label="Рюкзак">'+grid+'</div>'+details+'</div><aside class="kit-doll"><div class="tag">ОБМУНДИРОВАНИЕ</div><div class="kit-avatar" style="--hero-figure:url(art/'+figure+'.png)" aria-label="Вид героя в надетой экипировке"></div><div class="kit-meter"><span>ОЗ <b>'+s.hp+'/'+d.max+'</b></span><span>Броня <b>'+armor+'</b></span></div><div class="kit-equip"><small>01 / В РУКЕ</small><b>'+weapon+'</b><small>02 / ЗАПАС</small><b>'+(s.reserveHand?compact[s.reserveHand]:s.hand?'Кулаки':'Свободно')+'</b><small>КОРПУС</small><b>'+(s.body?items[s.body].name:'Без защиты')+'</b></div></aside></div>';
+   '<div class="kit-screen"><div><div class="kit-grid" aria-label="Рюкзак">'+grid+'</div>'+details+'</div><aside class="kit-doll"><div class="tag">ОБМУНДИРОВАНИЕ</div><div class="kit-avatar kit-avatar49"><canvas id="gear-doll49" width="220" height="227" role="img" aria-label="Вид героя в надетой экипировке"></canvas></div><div class="kit-meter"><span>ОЗ <b>'+s.hp+'/'+d.max+'</b></span><span>Броня <b>'+armor+'</b></span></div><div class="kit-equip"><small>01 / В РУКЕ</small><b>'+weapon+'</b><small>02 / ЗАПАС</small><b>'+(s.reserveHand?compact[s.reserveHand]:s.hand?'Кулаки':'Свободно')+'</b><small>КОРПУС</small><b>'+(s.body?items[s.body].name:'Без защиты')+'</b></div></aside></div>';
  }
  return Object.freeze({icon,weapon,armory,compact});
 })();

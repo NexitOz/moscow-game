@@ -1,0 +1,15 @@
+.gear-roll49{display:block;color:#b1c6a9;font-size:clamp(9px,1.1vw,12px);line-height:1.28;margin:3px 0 0;overflow-wrap:anywhere}
+.gear-roll49.tier-plain{color:#c3b292}
+.gear-roll49.tier-field{color:#b4d7a3}
+.gear-roll49.tier-rare{color:#9edbda}
+.gear-roll49.tier-elite{color:#ffd882}
+.gear-copies49{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:5px;margin:6px 0}
+.gear-copy49{text-align:left;padding:5px;border:1px solid #625840;background:#262b21;min-width:0}
+.gear-copy49[aria-pressed=true]{border-color:#d4be80;background:#39432f}
+.gear-copy49>b{font-size:clamp(8px,1vw,11px);color:#e0d1a5}
+.kit-avatar49{background-image:radial-gradient(ellipse at 50% 35%,#4c5136bb,#141c163b),repeating-linear-gradient(0deg,#212e20 0 2px,#283528 2px 4px);position:relative;overflow:hidden;height:clamp(69px,25vh,138px)}
+.kit-avatar49 canvas{height:100%;width:100%;object-fit:contain;display:block}
+.gear-ammo49,.gear-attr49{display:block;color:#b6d59e;margin-top:3px}
+.compare-head .gear-roll49{text-align:left;font-size:clamp(8px,1.05vw,11px)}
+.loot-row .gear-roll49{white-space:normal}
+.kit-screen .kit-doll{align-self:start;position:sticky;top:3px}

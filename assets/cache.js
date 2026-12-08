@@ -15,7 +15,7 @@ const Cache=(()=>{
   ratwater:{zone:'service',title:'Находка у насоса',hint:'Запечатанная бутылка осталась там, где прятался мутант.',stock:{water:1},gate:s=>!!s.flags.rat}
  });
  const sum=stock=>Object.values(stock||{}).reduce((a,b)=>a+b,0);
- function definition(s,k){return Object.prototype.hasOwnProperty.call(defs,k)?defs[k]:(typeof SiteScene28==='undefined'?null:SiteScene28.cache(s,k))||(typeof Loot27==='undefined'?null:Loot27.definition(s,k))||(typeof Sokol41==='undefined'?null:Sokol41.cache(s,k));}
+ function definition(s,k){return Object.prototype.hasOwnProperty.call(defs,k)?defs[k]:(typeof SiteScene28==='undefined'?null:SiteScene28.cache(s,k))||(typeof Loot27==='undefined'?null:Loot27.definition(s,k))||(typeof Sokol41==='undefined'?null:Sokol41.cache(s,k))||(typeof Depots49==='undefined'?null:Depots49.definition(s,k));}
  function migrate(s){
   if(!s.caches||typeof s.caches!=='object'||Array.isArray(s.caches)){
    // Earlier versions auto-awarded this water on defeating the service mutant.
