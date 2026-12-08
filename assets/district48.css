@@ -1,0 +1,21 @@
+.district48-card{padding:10px;border:1px solid #736555;border-radius:6px;color:#eddfca;background:linear-gradient(145deg,#2c3028,#1d211a 70%)}
+.district48-card h3{margin:.4rem 0;color:#f3dec2;font:800 1.15rem/1.12 system-ui}
+.district48-card p,.district48-card li{font-size:.84rem;line-height:1.35}.district48-card li{margin:.38rem 0}.district48-card ul{padding-left:17px}
+.district48-actions{display:flex;flex-direction:column;gap:4px;padding-top:4px}.district48-actions button{text-align:left}.district48-actions small{display:block;color:#c8cab5}
+.district48-interlude{background:#211b1d;border-color:#956d62}
+.district48-stage{height:124px;margin-bottom:8px;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#9f56316b 0%,#4a2b3c 42%,#1b191e 77%)}
+.district48-stage i{height:33px;width:23px;border:1px solid #edba79;background:radial-gradient(ellipse,#ecbc678e,#953627 70%);border-radius:8px;box-shadow:0 12px 42px #f2807958;margin-top:22px;animation:d48-flicker 2.8s ease-in-out infinite alternate}
+.district48-stage i:nth-child(2){height:47px;margin-top:42px;animation-delay:.9s}.district48-stage i:nth-child(3){animation-delay:.45s}
+.district48-interlude[data-kind=private] .district48-stage{animation:d48-fade 2.4s ease-out both}
+@keyframes d48-flicker{to{opacity:.52;transform:translateY(3px)}}@keyframes d48-fade{to{opacity:.12}}
+@media(prefers-reduced-motion:reduce){.district48-stage,.district48-stage i{animation:none!important}}
+.district48-body{font-size:.84rem;line-height:1.38;margin:.45rem 0}.district48-card>small{display:block;color:#d4be9e;margin:.35rem 0;}
+/* A disabled long label must never cover the neighboring touch target. */
+.console .spots>button{width:100%;max-width:100%;min-width:0;white-space:normal;overflow:hidden;overflow-wrap:anywhere;hyphens:auto;justify-self:stretch}
+.console .spots>button:disabled{pointer-events:none}
+.console .spots:has(> :last-child:nth-child(n+5))>button{font-size:clamp(8px,1.3vw,12px);}
+.district48-stage{position:relative}
+.district48-interlude[data-kind=dance] .district48-stage:after{content:'';position:absolute;bottom:6px;left:40%;width:20%;height:8px;background:#1a1014bd;border-radius:50%;filter:blur(3px);}
+.district48-stage img{position:absolute;z-index:1;bottom:11px;left:50%;height:88px;max-width:46%;object-fit:contain;filter:brightness(.85) sepia(.17);transform-origin:center 96%;animation:d48-stage-step 3.6s ease-in-out infinite}
+@keyframes d48-stage-step{0%,100%{transform:translateX(-50%) rotate(-5deg)}24%{transform:translate(-29%,-4px) rotate(6deg)}50%{transform:translateX(-50%) rotate(3deg)}72%{transform:translate(-74%,-4px) rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){.district48-stage img{animation:none;transform:translateX(-50%)}}

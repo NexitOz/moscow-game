@@ -1,6 +1,7 @@
 'use strict';
 // NPC subtitle and audio source of truth.
 const SpeechBank=Object.freeze({
+ ...District48Lines,
  ...Start46Lines,
  /* ROK45 START */
  rok45_fore:{"actor":"nadya","text":"На двух дверях один ключ. На пяти подъездах один караул. И кому после этого верить на слово?"},

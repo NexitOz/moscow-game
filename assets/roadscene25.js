@@ -31,6 +31,6 @@ const RoadScene25=(()=>{
   // Margins use the visibly paved ground of the original scene, not backdrop scenery.
   return u>=25&&u<=a.w-24&&v<=a.h-23&&v>=(zone==='railtunnel'?272:480-.166*u);
  }
- const metro=(from,to)=>[['station','prospekt'],['prospekt','vdnh'],['vdnh','botanic'],['botanic','sviblovo'],['sviblovo','babush']].some(([a,b])=>from===a&&to===b||from===b&&to===a);
+ const metro=(from,to)=>[['station','prospekt'],['prospekt','vdnh'],['mir-orange','vdnh'],['turg34','kitay48-platform'],['vdnh','botanic'],['botanic','sviblovo'],['sviblovo','babush']].some(([a,b])=>from===a&&to===b||from===b&&to===a);
  return Object.freeze({arena,layout,bounds,spawn,trader,types,speech,gate,terrain,floor,metro});
 })();

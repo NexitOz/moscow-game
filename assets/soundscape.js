@@ -2,6 +2,7 @@
 // World audio is generated/decoded locally; channels and lifetime never depend on the save slot.
 const HeroVoice=Object.freeze({use_vodka:{actor:'hero',text:'[Выдох]'}});
 const MetroVoice=Object.freeze({
+ metro_kitay48:{actor:'metro',text:'Станция «Китай-город».'},
  metro_rok45_market:{actor:'metro',text:'Станция «Бульвар Рокоссовского».'},
  metro_cherk44_platform:{actor:'metro',text:'Станция «Черкизовская».'},
  metro_east43_market:{actor:'metro',text:'Станция «Преображенская площадь».'},
@@ -35,6 +36,8 @@ const Soundscape=(()=>{
   sret34:['tile','station','hubslow34'],club34:['tile','station','hubslow34'],cistern34:['metal','service'],
   roadyard:['gravel','surface'],railtunnel:['metal','service'],draincache:['gravel','surface'],railcache:['gravel','surface'],raiderden:['gravel','surface'],
   sviblovo:['tile','sortyard','station'],babush:['metal','floodhall','service'],medved:['tile','sortyard','station'],rizh:['tile','station'],sukha:['tile','station'],
+  'mir-passage':['tile','station','station'],'mir-orange':['tile','station','station'],'mir-garden':['gravel','surface','surface'],
+  'kitay48-street':['gravel','surface','surface'],'kitay48-platform':['tile','station','station'],'kitay48-market':['tile','sortyard','station'],'kitay48-lantern':['tile','station','hubslow34'],
   komvest:['tile','station','station'],komkazan:['tile','service','station'],
   square:['gravel','surface'],yard:['gravel','surface'],depot:['gravel','surface'],station:['tile','station'],prospekt:['tile','station'],vdnh:['tile','station'],botanic:['tile','station'],
   service:['metal','service'],relay:['metal','service'],post:['metal','service']
@@ -178,14 +181,14 @@ const Soundscape=(()=>{
  }
  function metro(zone,label,itinerary=null,mode=null){
   finishTransit(true);
-  const node=document.getElementById('metro-arrival'), id=zone==='rok45-market'?'metro_rok45_market':zone==='cherk44-platform'?'metro_cherk44_platform':zone==='east43-market'?'metro_east43_market':['turg34','market34','sret34','redgate','redvillage','sokol41'].includes(zone)?'metro_'+zone:zone==='sukha'?'metro_sukharevskaya':zone==='rizh'?'metro_rizhskaya':zone==='medved'?'metro_medvedkovo':zone==='sviblovo'?'metro_sviblovo':zone==='babush'?'metro_babushkinskaya':zone==='botanic'?'metro_botanic':zone==='vdnh'?'metro_vdnh':zone==='prospekt'?'metro_prospekt':'metro_komsomol';
+  const node=document.getElementById('metro-arrival'), id=zone==='kitay48-platform'?'metro_kitay48':zone==='mir-orange'?'metro_prospekt':zone==='rok45-market'?'metro_rok45_market':zone==='cherk44-platform'?'metro_cherk44_platform':zone==='east43-market'?'metro_east43_market':['turg34','market34','sret34','redgate','redvillage','sokol41'].includes(zone)?'metro_'+zone:zone==='sukha'?'metro_sukharevskaya':zone==='rizh'?'metro_rizhskaya':zone==='medved'?'metro_medvedkovo':zone==='sviblovo'?'metro_sviblovo':zone==='babush'?'metro_babushkinskaya':zone==='botanic'?'metro_botanic':zone==='vdnh'?'metro_vdnh':zone==='prospekt'?'metro_prospekt':'metro_komsomol';
   if(!visible||!scene)return;
   transit={};
-  if(node){node.querySelector('strong').textContent=label;node.querySelector('span').textContent=mode==='descent'?'СПУСК · КОЛЬЦЕВАЯ':itinerary?'ПЕШКОМ · '+itinerary:'КОЛЬЦЕВАЯ · ПЕШКОМ ПО ТОННЕЛЮ';node.hidden=false;}
+  if(node){node.querySelector('strong').textContent=label;node.querySelector('span').textContent=mode==='descent'?('СПУСК · '+(itinerary||'КОЛЬЦЕВАЯ')):itinerary?'ПЕШКОМ · '+itinerary:'КОЛЬЦЕВАЯ · ПЕШКОМ ПО ТОННЕЛЮ';node.hidden=false;}
   emit(mode==='descent'?'door':'tunnel',mode==='descent'?.68:.95,0,1,0,'transit');sync();
   transit.timer=setTimeout(()=>{
    if(!transit||!visible)return;
-   if(node)node.querySelector('span').textContent=mode==='descent'?'КОЛЬЦЕВАЯ · ПЛАТФОРМА':itinerary?(Hub34.active(zone)||['redgate','redvillage','sokol41','east43-market','cherk44-platform','rok45-market'].includes(zone)?itinerary+' · СТАНЦИЯ':['sukha','rizh','medved','sviblovo','babush','botanic','vdnh'].includes(zone)?'КАЛУЖСКО-РИЖСКАЯ · СТАНЦИЯ':'ПРОСПЕКТ МИРА · ПЕРЕСАДОЧНЫЙ УЗЕЛ'):'КОЛЬЦЕВАЯ · СТАНЦИЯ';
+   if(node)node.querySelector('span').textContent=mode==='descent'?((itinerary||'КОЛЬЦЕВАЯ')+' · ПЛАТФОРМА'):itinerary?(Hub34.active(zone)||['redgate','redvillage','sokol41','east43-market','cherk44-platform','rok45-market','kitay48-platform','mir-orange'].includes(zone)?itinerary+' · СТАНЦИЯ':['sukha','rizh','medved','sviblovo','babush','botanic','vdnh'].includes(zone)?'КАЛУЖСКО-РИЖСКАЯ · СТАНЦИЯ':'ПРОСПЕКТ МИРА · ПЕРЕСАДОЧНЫЙ УЗЕЛ'):'КОЛЬЦЕВАЯ · СТАНЦИЯ';
    emit('arrival',.61,0,1,0,'transit');NpcVoice.world(id);
   },mode==='descent'?470:2350);
   transit.done=setTimeout(()=>finishTransit(),mode==='descent'?2840:4870);
