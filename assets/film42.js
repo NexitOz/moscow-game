@@ -28,9 +28,16 @@ const Film42=(()=>{
   const f=m(s);
   if(!f.seen||typeof f.seen!=='object'||Array.isArray(f.seen))f.seen={};
   if(!['answer','quiet'].includes(f.opening))delete f.opening;
-  if(f.queue!==undefined)f.queue=Array.isArray(f.queue)?f.queue.filter(p=>p&&p.id!=='wake'&&Object.hasOwn(known,p.id+':'+p.branch)).slice(0,8):[];
-  const p=f.pending;
-  if(p&&(!Object.hasOwn(table,p.id)||p.id==='wake'&&(p.branch||null)!==(f.opening||null)||p.id!=='wake'&&!Object.hasOwn(known,p.id+':'+p.branch)))delete f.pending;
+  const p=f.pending,stamp=p?.id+':'+p?.branch;
+  if(p&&(!Object.hasOwn(table,p.id)||p.id==='wake'&&(p.branch||null)!==(f.opening||null)||p.id!=='wake'&&!Object.hasOwn(known,stamp)||f.seen[stamp]===true))delete f.pending;
+  if(f.queue!==undefined){
+   const picked=new Set(f.pending?[stamp]:[]);
+   f.queue=Array.isArray(f.queue)?f.queue.filter(q=>{
+    const k=q?.id+':'+q?.branch;
+    if(!q||q.id==='wake'||!Object.hasOwn(known,k)||f.seen[k]===true||picked.has(k))return false;
+    picked.add(k);return true;
+   }).slice(0,8):[];
+  }
  }
  function fresh(s){m(s).pending={id:'wake'};}
  function checkpoint(s,id,branch){
@@ -48,7 +55,7 @@ const Film42=(()=>{
   s.inventory[item]=(s.inventory[item]||0)+1;
   return {voice:'film42_ira_'+f.opening,item,log:f.opening==='answer'?'Ира узнаёт тебя по радио и протягивает чистую перевязь.':'Ира вспоминает тишину в эфире и отдаёт бутылку воды.'};
  }
- let tempAlbum={}, state=null,raf=0;
+ let tempAlbum={}, state=null,raf=0,appVisible=true;
  const shell=()=>document.querySelector('.shell'),root=()=>document.getElementById('film42');
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const active=()=>!!state;
@@ -101,19 +108,20 @@ const Film42=(()=>{
   const a=new Audio('media/'+dir+'/'+id+'.mp3');a.volume=vol;a.loop=loop;a.preload='auto';return a;
  }
  function startAudio(p){
-  if(!owns(p)||p.paused||p.phase==='choose'||document.hidden)return;
-  if(p.voice&&NpcVoice.enabled())p.voice.play().catch(()=>{});
-  if(p.score&&Soundscape.on('music'))p.score.play().catch(()=>{});
-  if(p.amb&&Soundscape.on('ambience'))p.amb.play().catch(()=>{});
+  if(!owns(p)||p.paused||!appVisible||document.hidden)return;
+  if(p.phase!=='choose'&&p.voice?.paused&&NpcVoice.enabled())p.voice.play().catch(()=>{});
+  if(p.score?.paused&&Soundscape.on('music'))p.score.play().catch(()=>{});
+  if(p.amb?.paused&&Soundscape.on('ambience'))p.amb.play().catch(()=>{});
  }
  function markup(p){
-  p.h.dataset.scene=p.id;p.h.dataset.variant=p.branch||'unseen';p.h.dataset.paused='false';
+  p.h.dataset.scene=p.id;p.h.dataset.variant=p.branch||'unseen';p.h.dataset.paused=String(p.paused);
   p.h.innerHTML='<header><div><div class="film42-kicker">МОСКВА: НУЛЕВАЯ ЛИНИЯ · СЦЕНА</div><h2 id="film42-title"></h2></div><div class="film42-controls"><button data-film42="pause">Пауза</button><button data-film42="skip"></button></div></header>'+
    '<div class="film42-screen"><div class="film42-art"></div><div class="film42-art"></div><div class="film42-atmos" aria-hidden="true"><i></i><i></i><i></i></div><div class="film42-shade"></div><div class="film42-location"></div><div class="film42-captions"></div>'+
    '<div class="film42-decision" hidden><div class="film42-kicker">ПЕРВЫЙ ВЫБОР</div><h3>Голос услышит тебя?</h3><div><button data-film42="pick:answer">Ответить по рации</button><button data-film42="pick:quiet">Не выдавать себя</button></div></div></div>'+
    '<footer><progress value="0" max="1" aria-label="Ход кат-сцены"></progress><span></span></footer>';
   p.h.querySelector('h2').textContent=sceneTitle[p.id];
   p.h.querySelector('[data-film42=skip]').textContent=p.id==='wake'&&!p.branch?'К выбору':'Пропустить';
+  if(p.paused)p.h.querySelector('[data-film42=pause]').textContent='Продолжить';
   p.h.querySelector('[data-film42=skip]').focus({preventScroll:true});
   p.layers=[...p.h.querySelectorAll('.film42-art')];p.bar=p.h.querySelector('progress');p.cap=p.h.querySelector('.film42-captions');
  }
@@ -134,7 +142,7 @@ const Film42=(()=>{
   p.bar.max=p.list.length;p.bar.value=idx;
   p.voice?.pause();p.voice=voice?makeAudio('voice',a.voice,.88):null;
   p.cue?.pause();p.cue=a.cue?makeAudio('sound',effects[a.cue],a.cue==='signal'?.30:.19):null;
-  if(p.cue&&Soundscape.on('effects')&&!p.paused&&!document.hidden)p.cue.play().catch(()=>{});
+  if(p.cue&&Soundscape.on('effects')&&!p.paused&&appVisible&&!document.hidden)p.cue.play().catch(()=>{});
   startAudio(p);schedule();
  }
  function schedule(){
@@ -177,7 +185,8 @@ const Film42=(()=>{
  function open(id,branch,playback=false,continuation=false){
   if(active()||!Object.hasOwn(table,id)||!Front.playing())return false;
   const base=scope('scene');if(!base)return false;
-  const p=state={...base,id,branch,playback,layer:0,phase:continuation?'end':'lead',paused:false,elapsed:0};
+  const paused=!appVisible||document.hidden;
+  const p=state={...base,id,branch,playback,layer:0,phase:continuation?'end':'lead',paused,backgroundPause:paused,elapsed:0};
   p.list=continuation?table[id][branch]:[...table[id].lead,...(branch?table[id][branch]:[])];
   if(!p.list?.length){detach(p);return false;}
   stopMove();NpcVoice.endScene();Soundscape.leave();
@@ -212,7 +221,18 @@ const Film42=(()=>{
   else{p.t0=performance.now();p.paused=false;startAudio(p);schedule();}
   p.h.dataset.paused=String(on);p.h.querySelector('[data-film42=pause]').textContent=on?'Продолжить':'Пауза';
  }
- function visible(on){if(!on&&state)pause(state,true);}
+ function visible(on){
+  appVisible=!!on;
+  const p=state;if(!p||p.mode!=='scene')return;
+  const shown=appVisible&&!document.hidden;
+  if(p.phase==='choose'){
+   p.h.dataset.paused=String(!shown);
+   if(shown)startAudio(p);else stopAudio(p);
+   return;
+  }
+  if(!shown&&!p.paused){p.backgroundPause=true;pause(p,true);}
+  else if(shown&&p.backgroundPause){p.backgroundPause=false;pause(p,false);}
+ }
  function back(){
   const p=state;if(!p)return false;
   if(p.mode==='album')return closeGallery();
@@ -227,7 +247,7 @@ const Film42=(()=>{
   ev.preventDefault();ev.stopImmediatePropagation();
   if(action==='album-back')return closeGallery();
   if(action==='skip')return back();
-  if(action==='pause')return pause(p,!p.paused);
+  if(action==='pause'){p.backgroundPause=false;return pause(p,!p.paused);}
   if(action.startsWith('pick:'))return choose(p,action.split(':')[1]);
   if(action.startsWith('replay:')&&p.mode==='album'){
    const [,id,branch]=action.split(':'),k=id+':'+branch;

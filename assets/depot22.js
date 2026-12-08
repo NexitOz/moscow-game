@@ -3,7 +3,7 @@
 const Depot22=(()=>{
  const small={cols:8,rows:7,w:1040,h:620,ox:518,oy:277,dx:49,dy:22,mini:[160,247,765,347]};
  const big={cols:20,rows:14,w:1920,h:1150,ox:784,oy:301,dx:49,dy:22,mini:[99,276,1660,725]};
- const layout=zone=>District48.active(zone)?District48.layout:StartRoute46.active(zone)?StartRoute46.layout:Rok45.active(zone)?Rok45.layout:Cherk44.active(zone)?Cherk44.layout:East43.active(zone)?East43.layout:Sokol41.active(zone)?Sokol41.layout:Red40.active(zone)?Red40.layout:Hub34.active(zone)?Hub34.layout:Surface30.active(zone)?Surface30.layout:zone==='medved'?Medved31.layout:zone==='rizh'?Rizh32.layout:zone==='sukha'?Sukha33.layout:Field27.active(zone)?Field27.layout(zone):zone==='depot'?big:zone==='botanic'?Garden24.layout:RoadScene25.arena(zone)?RoadScene25.layout(zone):small;
+ const layout=zone=>typeof KurskWorld50!=='undefined'&&KurskWorld50.active(zone)?KurskWorld50.layout:District48.active(zone)?District48.layout:StartRoute46.active(zone)?StartRoute46.layout:Rok45.active(zone)?Rok45.layout:Cherk44.active(zone)?Cherk44.layout:East43.active(zone)?East43.layout:Sokol41.active(zone)?Sokol41.layout:Red40.active(zone)?Red40.layout:Hub34.active(zone)?Hub34.layout:Surface30.active(zone)?Surface30.layout:zone==='medved'?Medved31.layout:zone==='rizh'?Rizh32.layout:zone==='sukha'?Sukha33.layout:Field27.active(zone)?Field27.layout(zone):zone==='depot'?big:zone==='botanic'?Garden24.layout:RoadScene25.arena(zone)?RoadScene25.layout(zone):small;
  function point(zone,x,y){const a=layout(zone);return [a.ox+(x-y)*a.dx,a.oy+(x+y)*a.dy];}
  function tile(zone,x,y){const a=layout(zone),m=(x-a.ox)/a.dx,n=(y-a.oy)/a.dy;return [Math.round((m+n)/2),Math.round((n-m)/2)];}
  const obstacles=[

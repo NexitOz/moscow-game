@@ -27,6 +27,7 @@ const World=Object.freeze({
   roadyard:RoadScene25.gate(true),railtunnel:RoadScene25.gate(),
   ...StartRoute46.gates,
   ...District48.gates,
+  ...KurskWorld50.gates,
   service:[{a:'go:station',x:0,y:4,n:'К Ире',kind:'local'},{a:'go:relay',x:7,y:3,sx:899,sy:345,n:'В релейную',kind:'local'}],
   relay:[{a:'go:service',x:0,y:4,n:'К насосу',kind:'local'}],
   vdnh:[...Surface30.ascent('vdnh'),{a:'go:mir-orange',x:0,y:5,n:'Перегон · Проспект Мира',kind:'local',rail:true,cells:[[-1,5],[-1,6],[0,6]]},{a:'go:depot',x:7,y:3,lx:748,ly:462,n:'В ремонтный двор',kind:'local'},{a:'go:botanic',x:6,y:0,n:'К Ботаническому саду',kind:'local',rail:true}],
@@ -36,6 +37,6 @@ const World=Object.freeze({
   post:[{a:'go:prospekt',x:0,y:5,n:'В зал станции',kind:'local'}],
   yard:[{a:'map',x:0,y:6,n:'В город',kind:'world'}]
  },
- spawn:{...Surface30.spawns,...Hub34.spawn,...Red40.spawn,...Sokol41.spawn,...East43.spawn,...Cherk44.spawn,...Rok45.spawn,...Field27.spawn,"babush:medved":[12,3],"medved:babush":[2,8],...StartRoute46.spawn,...District48.spawn,'service:station':[1,4],'service:relay':[6,3],'relay:service':[1,4],'square:world':[6,0],'yard:world':[0,5],'prospekt:station':[1,5],'post:prospekt':[1,5],'prospekt:post':[6,1],'vdnh:prospekt':[1,5],'prospekt:vdnh':[6,3],'depot:vdnh':[1,10],'vdnh:depot':[6,3],'botanic:vdnh':[2,8],'vdnh:botanic':[5,1]},
+ spawn:{...Surface30.spawns,...Hub34.spawn,...Red40.spawn,...Sokol41.spawn,...East43.spawn,...Cherk44.spawn,...Rok45.spawn,...Field27.spawn,"babush:medved":[12,3],"medved:babush":[2,8],...StartRoute46.spawn,...District48.spawn,...KurskWorld50.spawn,'service:station':[1,4],'service:relay':[6,3],'relay:service':[1,4],'square:world':[6,0],'yard:world':[0,5],'prospekt:station':[1,5],'post:prospekt':[1,5],'prospekt:post':[6,1],'vdnh:prospekt':[1,5],'prospekt:vdnh':[6,3],'depot:vdnh':[1,10],'vdnh:depot':[6,3],'botanic:vdnh':[2,8],'vdnh:botanic':[5,1]},
  threats:{service:{id:'pump',flag:'rat',x:5,y:2,hp:18,name:'Мутировавшая крыса'},yard:{id:'yard',flag:'yardrat',x:5,y:3,hp:14,name:'Мутант из вагона'}}
 });

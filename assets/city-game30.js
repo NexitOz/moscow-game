@@ -303,6 +303,8 @@ const CityTravel30=Object.freeze((()=>{
   if(S.zone==='square'||S.zone==='yard')return list.find(g=>g.a==='map');
   if(S.zone==='station')return list.find(g=>g.a==='go:komvest');
   if(StartRoute46.active(S.zone))return list.find(g=>g.a==='go:square');
+  if(S.zone==='kursk50-street')return list.find(g=>g.a==='citymap');
+  if(S.zone==='kursk50-hall'||S.zone==='kursk50-yard')return list.find(g=>g.a==='go:kursk50-street');
   if(S.zone==='kitay48-street')return list.find(g=>g.a==='citymap');
   if(S.zone==='kitay48-platform')return list.find(g=>g.a==='go:kitay48-street');
   if(S.zone==='kitay48-market')return list.find(g=>g.a==='go:kitay48-platform');

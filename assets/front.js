@@ -213,7 +213,7 @@ const Front=(()=>{
   switchPage('menu');
  };
  document.addEventListener('visibilitychange',()=>visible(!document.hidden));
- window.handleAppVisibility=on=>{visible(on);if(typeof Dance35!=='undefined')Dance35.visible(on);if(typeof Dream41!=='undefined')Dream41.visible(on);if(typeof Film42!=='undefined')Film42.visible(on);};
+ window.handleAppVisibility=on=>{visible(on);if(typeof Dance35!=='undefined')Dance35.visible(on);if(typeof Dream41!=='undefined')Dream41.visible(on);if(typeof Film42!=='undefined')Film42.visible(on);if(typeof KurskFilm50!=='undefined')KurskFilm50.visible(on);};
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&page!=='game'){e.preventDefault();window.handleGameBack();}});
  return {mount(adapter){hooks=adapter;openIntro();}, playing:()=>page==='game', fromGame, saveManual};
 })();
