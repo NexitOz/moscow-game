@@ -37,6 +37,7 @@ function paintRok45(renderers,hero,fx,now){
  const w=g.measureText(name).width+34;
  g.fillStyle='#242824cc';g.fillRect(px-w/2,py-24,w,38);g.strokeStyle='#c1ab7d78';g.strokeRect(px-w/2,py-24,w,38);g.fillStyle='#e7d9bd';g.fillText(name,px,py+4);g.restore();
  for(const [i,p] of Rok45.points(S).entries()){
+  if(sleepAt47(p.a)){const [x,y]=iso(p.x,p.y);renderers.push({y,draw:()=>drawSleepingPlace47(p,x,y)});continue;}
   const phase=now/(1320+(i%4)*287)+i;
   const pace=ambientOn&&p.pace&&p.a!==inTalk&&p.a!==intent&&dist(S,p)>2;
   const dx=pace?.32*Math.sin(phase):0,dy=pace?.11*Math.cos(phase):0,[x,y]=iso(p.x+dx,p.y+dy),main=p.main?111:100;

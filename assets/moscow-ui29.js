@@ -38,7 +38,7 @@ const CityUI29=(()=>{
  }
  function hide(){
   if(!active)return false;
-  active=false;root.hidden=true;drag=null;dragged=false;
+  active=false;root.hidden=true;pulseCity47=false;pulseChoice47=null;drag=null;dragged=false;
   if(opener?.isConnected)opener.focus();
   return true;
  }
@@ -144,13 +144,14 @@ const CityUI29=(()=>{
   const sideScroll=root.querySelector('.city-read29')?.scrollTop||0;
   const seenStations=points.filter(p=>p.kind==='station').length,seenPortals=points.filter(p=>p.kind==='portal').length;
   const home=CityTravel30.active()&&!CityTravel30.townNear(), exitName=home?'Меню':'Закрыть карту';
+  const phase=Daylight47.phase(S);
   root.innerHTML='<header class="city-heading29"><div><div class="city-kicker29">'+(travel?'ПЕШКОМ ПО МОСКВЕ':'ПОЛЕВОЙ АТЛАС')+' / '+(travel?clockLabel():'МОСКВА 2041')+'</div><h2 id="city-title29">Вся карта Москвы</h2></div><button type="button" class="city-close29" data-city29="close" aria-label="'+exitName+'">'+(home?'≡':'×')+'</button></header>'+
-   '<div class="city-body29"><main class="city-plate29">'+map+(travel?'<div class="city-mapstatus31">'+speedButtons(m.speed)+'</div>':'')+riskButton(travel?Threat33.classify(pos):null)+'<div class="city-bearing29" aria-hidden="true">С <i></i></div><div class="city-tools29" aria-label="Масштаб карты">'+
+   '<div class="city-body29"><main class="city-plate29" data-phase47="'+phase+'">'+map+(travel?'<div class="city-mapstatus31">'+speedButtons(m.speed)+'</div>':'')+riskButton(travel?Threat33.classify(pos):null)+'<div class="city-bearing29" aria-hidden="true">С <i></i></div><div class="city-tools29" aria-label="Масштаб карты">'+
    '<button type="button" data-city29="minus" aria-label="Отдалить" '+(shrink===1?'disabled':'')+'>−</button><button type="button" data-city29="plus" aria-label="Приблизить" '+(shrink===8?'disabled':'')+'>+</button><button type="button" data-city29="center" aria-label="На себя">На себя</button><button type="button" data-city29="reset" aria-label="Вся Москва">Обзор</button></div><div class="city-key29"><span>◇ Район</span><span>↓ Вход</span><span>М Посещённая</span><span class="city-routekey31">━ Путь / ··· впереди</span><strong>×'+shrink+'</strong></div></main>'+
-   '<aside class="city-read29">'+(found?.portal?discoveryPanel(found):
+   '<aside class="city-read29">'+(pulseCity47?pulsePanel47(true):control('Пульс · '+Survival47.status(S).thirst+'/9 жажда','pulse47')+(found?.portal?discoveryPanel(found):
    quickList(points)+'<div class="city-recordhead29"><p>'+ (travel?'РАЗВЕДКА ПОВЕРХНОСТИ':'КАРТА ДЕЖУРНОЙ ИРЫ')+'</p><h3>'+safe(chosen.name)+'</h3><span>'+safe(chosen.detail)+'</span></div>'+
    (chosen.kind==='surface'&&!travel?'<img class="city-local-preview29" src="art/district26.webp" alt="Разведанный район Трёх вокзалов"><button type="button" class="city-region29 city-secondary30" data-city29="region">Карта района</button>':'')+
-   '<div class="city-controls30">'+navPanel(points,chosen)+'</div><div class="city-count29"><span>Разведано</span><strong>'+progressText(seenStations)+' · входов '+seenPortals+'</strong></div><div class="city-records29" aria-label="Разведанные места">'+items+'</div>')+
+   '<div class="city-controls30">'+navPanel(points,chosen)+'</div><div class="city-count29"><span>Разведано</span><strong>'+progressText(seenStations)+' · входов '+seenPortals+'</strong></div><div class="city-records29" aria-label="Разведанные места">'+items+'</div>'))+
    '</aside></div>';
   if(!found){const side=root.querySelector('.city-read29');if(side)side.scrollTop=sideScroll;}
  }
@@ -167,6 +168,7 @@ const CityUI29=(()=>{
  }
  function progress(){
   if(!active)return;
+  const plate=root.querySelector('.city-plate29');if(plate)plate.dataset.phase47=Daylight47.phase(S);
   const m=CityTravel30.data(),j=m.trip,scale=1/shrink,perc=Math.floor((j?.p||0)*100);
   if(j&&!drag&&shrink>1&&!CityTravel30.discovery()){
    const [x,y,w,h]=box(),[px,py]=m.pos;
@@ -227,6 +229,8 @@ const CityUI29=(()=>{
   if(area)return choose(area.dataset.cityRecord29);
   const a=ev.target.closest('[data-city29]')?.dataset.city29;
   if(a==='close')return close();
+  if(a==='pulse47')return handlePulse47('show',true);
+  const term=ev.target.closest('[data-do^="p47:"]');if(term&&!term.disabled)return handlePulse47(term.dataset.do.slice(4),true);
   if(a==='threat'){showThreat=!showThreat;draw();return;}
   if(a==='plus')return zoom(2);
   if(a==='minus')return zoom(.5);

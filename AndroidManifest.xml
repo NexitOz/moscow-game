@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.kodraido.zeroline" android:versionCode="48" android:versionName="0.46.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.kodraido.zeroline" android:versionCode="49" android:versionName="0.47.0">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
   <application android:enableOnBackInvokedCallback="false" android:label="Нулевая линия" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
     <activity android:name=".MainActivity" android:screenOrientation="sensorLandscape" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">

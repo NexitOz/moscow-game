@@ -24,6 +24,7 @@ function paintHub34(renderers,hero,fx,now){
   const [u,v]=iso(i,j);renderers.push({y:v,draw:()=>sprite(k,u,v,h)});
  }
  for(const [idx,p] of Hub34.points(S).entries()){
+  if(sleepAt47(p.a)){const [x,y]=iso(p.x,p.y);renderers.push({y,draw:()=>drawSleepingPlace47(p,x,y)});continue;}
   if(!p.sprite)continue;
   const phase=now/(1850+(idx%4)*430)+idx*2;
   const moving=ambientOn&&p.pace&&p.a!==inTalk&&Math.abs(S.x-p.x)+Math.abs(S.y-p.y)>2;

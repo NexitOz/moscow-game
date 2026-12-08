@@ -17,6 +17,7 @@ function paintSokol41(renderers,hero,fx,now){
  for(const [x,y,w,c] of pools[z])lightPool(x,y,w,c);
  for(const [i,p] of Sokol41.points(S).entries()){
   if(p.event41||p.sokBody)continue;
+  if(sleepAt47(p.a)){const [x,y]=iso(p.x,p.y);renderers.push({y,draw:()=>drawSleepingPlace47(p,x,y)});continue;}
   const phase=now/(1450+(i%4)*420)+i;
   const pace=ambientOn&&p.pace&&p.a!==inTalk&&p.a!==intent&&betweenSok(S,p)>2;
   const dx=pace?.33*Math.sin(phase):0,dy=pace?.12*Math.cos(phase):0,[x,y]=iso(p.x+dx,p.y+dy);

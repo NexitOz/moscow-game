@@ -275,11 +275,11 @@ const CityTravel30=Object.freeze((()=>{
   const elapsed=Math.max(0,p-j.p)*j.route.cost*.91;
   m.pos=next;j.p=p;m.risk=result.risk;
   m.spent=(Number(m.spent)||0)+elapsed;
-  const mints=Math.floor(m.spent);if(mints){S.minute+=mints;m.spent-=mints;}
+  const mints=Math.floor(m.spent);if(mints){S.minute+=mints;m.spent-=mints;syncLife47(CityWalk30.terrain(next)||'urban');}
   m.walked=(Number(m.walked)||0)+distance;
   const toll=Math.floor(m.walked/135);
   if(toll){
-   m.walked%=135;S.hunger=Math.min(9,S.hunger+toll);S.thirst=Math.min(9,S.thirst+(Progression.has(S,'scout')?0:toll));
+   m.walked%=135;lifeWarnings47(Survival47.exert(S,{tiles:toll*18}));
   }
   if(fogged)updateFog();
   CityUI29.progress();

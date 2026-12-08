@@ -122,7 +122,7 @@ function tickFree28(){
  const old=f.pos,d=Expedition28.length(old,point);
  f.pos=point;let before=j.p;j.p=p;
  const timePaid=Expedition28.spend(S,f,Math.max(0,p-before)*j.route.cost/20,d);
- if(timePaid&&q('.route-status b'))q('.route-status b').textContent=clockLabel();
+ if(timePaid){syncLife47('urban');if(q('.route-status b'))q('.route-status b').textContent=clockLabel();}
  const found=observe28(point);updateMapTravel28(p,point);
  if(p<.96&&!j.met&&d>0&&Expedition28.exposure(f,d,Overland28.terrain(point))){
   const roll=Math.random(), type=roll<.22?'trader':roll<.63?'raider':'beast',event={type,arena:'roadyard'};

@@ -49,9 +49,9 @@ const Expedition28=Object.freeze((()=>{
   if(n>0){s.minute+=n;f.time-=n;}
   f.walked+=Math.max(0,distance);
   if(f.walked>=146){
-   const times=Math.floor(f.walked/146);f.walked%=146;
-   s.hunger=Math.min(9,s.hunger+times);
-   s.thirst=Math.min(9,s.thirst+times);
+   const strides=Math.floor(f.walked/146);f.walked%=146;
+   if(typeof Survival47!=='undefined')Survival47.exert(s,{tiles:strides*16});
+   else{s.hunger=Math.min(9,s.hunger+strides);s.thirst=Math.min(9,s.thirst+strides);}
   }
   return n;
  }
