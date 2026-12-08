@@ -26,6 +26,8 @@ const CityTravel30=Object.freeze((()=>{
   if(!usable(m.pos))m.pos=base();
   if(!m.seen||typeof m.seen!=='object')m.seen={};
   if(!m.entrances||typeof m.entrances!=='object')m.entrances={};
+  // The traveled starting entrance is already on Ira's atlas, including old saves.
+  if(Moscow29.has(S)&&S.campaign24?.stations?.['5.55'])m.entrances['5.55']=true;
   if(![1,2,4].includes(m.speed))m.speed=1;
   if(m.discovery&&!gateRecords().some(p=>p.stationID===m.discovery.id))m.discovery=null;
   return m;
@@ -299,7 +301,8 @@ const CityTravel30=Object.freeze((()=>{
  function getLocalGate(){
   const list=World.gates[S.zone]||[],p=Surface30.byZone(S.zone);
   if(S.zone==='square'||S.zone==='yard')return list.find(g=>g.a==='map');
-  if(S.zone==='station')return list.find(g=>g.a==='go:square');
+  if(S.zone==='station')return list.find(g=>g.a==='go:komvest');
+  if(StartRoute46.active(S.zone))return list.find(g=>g.a==='go:square');
   if(p)return list.find(g=>g.a==='go:'+p.surface);
   if(Surface30.active(S.zone)||S.zone===East43.street||S.zone===Cherk44.street||S.zone===Rok45.street)return list.find(g=>g.a==='citymap');
   const more={park41:'surfacesokol41',yard41:'surfacesokol41','east43-yard':'east43-street','cherk44-relay':'cherk44-platform','rok45-loop':'rok45-street','rok45-clinic':'rok45-market','rok45-pass':'rok45-loop',redrelay:'redgate',service:'station',relay:'service',post:'prospekt',depot:'vdnh'}[S.zone];
@@ -319,7 +322,7 @@ const CityTravel30=Object.freeze((()=>{
   if(!wanted)return;
   // Actual arrival at the surface. Keep options there, no second automatic transition.
   wanted=false;inTalk=false;
-  say('Ты на поверхности. Выбери «На карту Москвы» у края локации.');
+  say('Ты на поверхности. Выбери выход в город у края локации.');
  }
  function enter(id){
   const m=data(),p=list().find(x=>x.id===id);

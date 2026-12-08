@@ -1,0 +1,8 @@
+.start46-guide{margin:.65rem 0;padding:.6rem .7rem;border:1px solid #72827170;border-left:3px solid #95b58d;background:#24302a;border-radius:4px;}
+.start46-guide b{display:block;color:#cad2ab;font-size:.73rem;letter-spacing:.045em;}
+.start46-guide p,.start46-job p{margin:.3rem 0;font-size:.82rem;line-height:1.35;}
+.start46-card{background:linear-gradient(145deg,#28382d,#1c2119 75%);border:1px solid #586b50;border-radius:5px;padding:.8rem;margin-bottom:.6rem;}
+.start46-card h3{margin:.35rem 0;}
+.start46-job{margin:.5rem 0;padding:.45rem .65rem;background:#253128;border-left:2px solid #74836a;}
+.start46-job.done{border-color:#9bb886;}
+.start46-job small{float:right;color:#b8c5a1;font-size:.72rem;}

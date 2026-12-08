@@ -5,8 +5,8 @@ const Gates23=(()=>{
  const strips=Object.freeze({
   roadyard:{roadexit:[[12,4],[12,6],[13,5],[13,6]]},railtunnel:{roadexit:[[12,4],[12,6],[13,5],[13,6]]},
   botanic:{'go:vdnh':[[0,7],[0,9],[1,8],[1,9]]},
-  square:{'go:station':[[3,-1],[4,-1],[4,-2]],map:[[8,0],[8,1],[7,1]]},
-  station:{'go:square':[[-1,5],[-1,6],[0,7]],'go:service':[[8,2],[8,3],[7,3]],'go:prospekt':[[8,0],[8,-1],[7,-1]]},
+  square:{map:[[8,0],[8,1],[7,1]]},
+  station:{'go:service':[[8,2],[8,3],[7,3]],'go:prospekt':[[8,0],[8,-1],[7,-1]]},
   service:{'go:station':[[-1,4],[-1,5],[0,5]],'go:relay':[[8,3],[8,4],[7,4]]},
   relay:{'go:service':[[-1,4],[-1,5],[0,5]]},
   yard:{map:[[-1,6],[-1,7],[0,7]]},
@@ -59,6 +59,16 @@ const Gates23=(()=>{
   const poly=outline(zone,cells),xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const c=gate.kind==='world'?world:local;
   g.save();rounded(g,poly);
+  if(gate.light46){
+   // Directional threshold light. Route cells still define the one clickable exit;
+   // the outer mesh edge is not drawn as a board-game square.
+   g.clip();
+   const l=g.createLinearGradient(0,y0,0,y1);
+   l.addColorStop(0,active?'#b9efabdc':'#8cc99a96');
+   l.addColorStop(.58,active?'#9ee3a889':'#70ba8a62');
+   l.addColorStop(1,'#55897400');
+   g.fillStyle=l;g.fillRect(x0,y0,x1-x0,y1-y0);g.restore();return;
+  }
   const gradient=g.createLinearGradient(x0,y0,x1,y1);
   gradient.addColorStop(0,c.fill+(active?'75':'56'));
   gradient.addColorStop(.58,c.fill+(active?'9f':'7a'));
