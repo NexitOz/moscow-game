@@ -3,8 +3,8 @@
 const Daylight47=(()=>{
  const timings={dawn:330,day:480,dusk:1050,night:1260};
  const names={dawn:'Рассвет',day:'День',dusk:'Закат',night:'Ночь'};
- const outside=new Set(['square','yard','depot','sviblovo','komkazan','road','road25','roadscene','roadyard','park41','yard41','east43-street','east43-yard','cherk44-street','rok45-street','rok45-loop','mir-garden','kitay48-street']);
- const lamps=new Set(['komvest','station','prospekt','post','vdnh','turg34','market34','sret34','club34','cistern34','sokol41','redgate','redvillage','east43-market','cherk44-platform','rok45-market','rok45-clinic','mir-passage','mir-orange','kitay48-platform','kitay48-market','kitay48-lantern','sukha','rizh','medved']);
+ const outside=new Set(['square','yard','depot','sviblovo','komkazan','road','road25','roadscene','roadyard','park41','yard41','east43-street','east43-yard','cherk44-street','rok45-street','rok45-loop','mir-garden','kitay48-street','kursk50-street','kursk50-yard']);
+ const lamps=new Set(['komvest','station','prospekt','post','vdnh','turg34','market34','sret34','club34','cistern34','sokol41','redgate','redvillage','east43-market','cherk44-platform','rok45-market','rok45-clinic','mir-passage','mir-orange','kitay48-platform','kitay48-market','kitay48-lantern','kursk50-hall','sukha','rizh','medved']);
  const palettes={
   outdoor:{
    dawn:['rgba(216,135,88,.19)','rgba(91,110,155,.16)','rgba(246,164,101,.33)','rgba(44,40,59,.29)',.95,6,2,11],

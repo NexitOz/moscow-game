@@ -9,7 +9,7 @@ function travelBusy47(){
  return !!(S.journey||S.explore28?.j||S.city30?.trip||S.city30?.discovery);
 }
 function surface47(){
- if(!S.onMap)return ['square','yard','depot','roadyard','draincache','railcache','raiderden','park41','yard41','rok45-street','rok45-loop','east43-street','cherk44-street','mir-garden','kitay48-street'].includes(S.zone)||S.zone.startsWith('surface');
+ if(!S.onMap)return ['square','yard','depot','roadyard','draincache','railcache','raiderden','park41','yard41','rok45-street','rok45-loop','east43-street','cherk44-street','mir-garden','kitay48-street','kursk50-street','kursk50-yard'].includes(S.zone)||S.zone.startsWith('surface');
  return true;
 }
 function terrain47(){
@@ -54,13 +54,15 @@ function pulsePanel47(city=false){
  const nearest=!S.onMap&&!S.enemy&&rationPoints47().sort((a,b)=>dist(S,a)-dist(S,b))[0];
  const route=nearest?B('К припасам · '+nearest.n,'p47:find',''):'';
  const forecast=pulseChoice47&&pulsePreview47(pulseChoice47);
- const timed=!!(S.cherk44?.brief&&!S.cherk44?.relay&&S.zone.startsWith('cherk44')||S.rok45?.side?.aid==='accepted'&&S.zone.startsWith('rok45')||S.zone.startsWith('kursk50-')&&!!S.kurskStory50?.deadline&&!S.kurskStory50?.main);
+ const kursk=S.zone.startsWith('kursk50-')&&!S.onMap?KurskStory50.effects(S):null;
+ const timed=!!(S.cherk44?.brief&&!S.cherk44?.relay&&S.zone.startsWith('cherk44')||S.rok45?.side?.aid==='accepted'&&S.zone.startsWith('rok45')||kursk?.deadline!==null&&kursk?.deadline!==undefined&&!kursk.expired);
+ const manifest=kursk?.expired?'<p class="p47-warn">Курская: накладная просрочена. Свежий оттиск ждёт у ведомости во дворе.</p>':Number.isFinite(kursk?.deadline)?'<p class="p47-note">Курская: накладная действительна до '+time47(kursk.deadline)+'.</p>':'';
  const preview=forecast?.allowed?'<div class="p47-preview"><strong>'+time47(forecast.before.minute)+' → '+time47(forecast.after.minute)+'</strong><p>Усталость '+forecast.before.fatigue+' → '+forecast.after.fatigue+' · ОЗ '+forecast.before.hp+' → '+forecast.after.hp+'</p><p>Голод '+forecast.before.hunger+' → '+forecast.after.hunger+' · Жажда '+forecast.before.thirst+' → '+forecast.after.thirst+'</p><small>'+forecast.reason+'</small>'+(timed?'<p class="p47-warn">Активное поручение ограничено по времени. Ожидание может изменить его исход.</p>':'')+B('Подтвердить '+(pulseChoice47.startsWith('sleep')?'сон':'ожидание'),'p47:commit','primary',!!guard||!forecast.minutes)+'</div>':'';
  const sleep=bed?'Место для сна: '+(bed.label||bed.n||'укрытие'):S.onMap?'На карте можно переждать, но не устроиться на ночлег.':'Сон доступен у лежанки. На Комсомольской ищи стол Иры, на Проспекте Мира — приёмную Веры.';
  return '<section class="pulse47" data-phase47="'+d.phase+'" aria-label="Наручный терминал Пульс"><header><div class="p47-wrist" aria-hidden="true"><div><i></i><i></i><i></i></div></div><div><span>ПОЛЕВОЙ ТЕРМИНАЛ • 04</span><h3>ПУЛЬС</h3></div><div class="p47-clock"><b>'+time47(S.minute)+'</b><small>'+d.label+' · день '+(1+Math.floor(S.minute/1440))+'</small></div></header>'+
  '<div class="p47-grid">'+stat('Голод',s.hunger,9)+stat('Жажда',s.thirst,9)+stat('Усталость',s.fatigue,12)+'</div>'+
  '<p class="'+(s.weak?'p47-warn':'p47-note')+'">'+(s.weak?'Бег недоступен: '+s.reason+'. ОД за ход: '+Combat.maxAP(S)+(s.apPenalty?' (−'+s.apPenalty+')':'')+'.':'Нагрузку переносишь нормально.')+'</p>'+
- '<small class="p47-note">'+d.caption+'</small><div class="p47-actions">'+rations.join('')+ration+route+'</div>'+
+ '<small class="p47-note">'+d.caption+'</small>'+manifest+'<div class="p47-actions">'+rations.join('')+ration+route+'</div>'+
  '<div class="p47-block"><h4>ОТДЫХ И ВРЕМЯ</h4><p>'+ (guard||sleep)+'</p><div class="p47-actions">'+Object.entries(pulseActions47).map(([k,n])=>B(n,'p47:'+k,pulseChoice47===k?'active':'',!!guard||k.startsWith('sleep')&&!bed)).join('')+'</div>'+preview+'</div>'+
  B('Закрыть терминал','p47:close','p47-close')+'</section>';
 }

@@ -43,7 +43,14 @@ function ksArrival50(){
 function ksWalk50(x,y){
  if(!KurskWorld50.active(S.zone)||S.enemy||S.onMap||!S.hp)return;
  const e=KurskEvents50.tick(S,x,y);
- if(e){say(e.log);showDistrictNotice(e.log);save();}
+ const lapsed=ksQuest50().expired&&S.kurskStory50?.expired!==true;
+ if(e)say(e.log);
+ if(lapsed){
+  S.kurskStory50.expired=true;
+  const line='Накладная просрочена. Свежий оттиск ждёт во дворе у грузовой ведомости.';
+  say(line);showDistrictNotice(line);
+ }else if(e)showDistrictNotice(e.log);
+ if(e||lapsed)save();
 }
 function ksInteract50(id){
  const p=ksAt50(id);if(!p||S.enemy||!S.hp||dist(S,p)>1||motion)return;
@@ -89,6 +96,8 @@ function ksChoice50(type,k){
    if(items[item])get(item,n);else if(item==='marks')questMoney43('ks50-'+k,n);else if(item==='parts')S.parts=(S.parts||0)+n;
   }
   if(r.quest){
+   // The ending owns this line. Do not resume the same dialogue over the scene or after skipping it.
+   inTalk=false;drawerOpen=false;NpcVoice.endScene();
    if(typeof KurskFilm50!=='undefined')KurskFilm50.queue(S,k);
    say('Накладная сведена. Курская запомнила, как ты решил дело.');
   }
