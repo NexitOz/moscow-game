@@ -1,0 +1,11 @@
+.rok-story45 h3{margin-bottom:.4rem}
+.rok-story45 small{display:block;color:#ecd6ac;margin-bottom:.3rem}
+.rok-story45 .choice-lines button{min-height:36px;text-align:left}
+.rok-story45 .choice-lines button:disabled{opacity:.55}
+#rok-clock45{position:absolute;top:76px;left:11px;z-index:4;pointer-events:none;padding:5px 8px;background:#1f2420e8;color:#ece2b7;border:1px solid #9a8b68;font-size:.66rem;font-weight:800;letter-spacing:.04em}
+#rok-clock45[hidden]{display:none}
+#rok-clock45.urgent{border-color:#b36b56;color:#ffd2af;background:#34251fe8}
+.rok-journal45 article{padding:.52rem .6rem;border:1px solid #6f7257;background:#27291d;margin:.4rem 0;border-radius:.2rem}
+.rok-journal45 article div{display:flex;justify-content:space-between;gap:.45rem;color:#decb9b}
+.rok-journal45 article span,.rok-journal45 article small{font-size:.72rem;color:#b1be91}
+.rok-journal45 article p{margin:.16rem 0 0}

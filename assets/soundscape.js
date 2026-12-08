@@ -2,6 +2,7 @@
 // World audio is generated/decoded locally; channels and lifetime never depend on the save slot.
 const HeroVoice=Object.freeze({use_vodka:{actor:'hero',text:'[Выдох]'}});
 const MetroVoice=Object.freeze({
+ metro_rok45_market:{actor:'metro',text:'Станция «Бульвар Рокоссовского».'},
  metro_cherk44_platform:{actor:'metro',text:'Станция «Черкизовская».'},
  metro_east43_market:{actor:'metro',text:'Станция «Преображенская площадь».'},
  metro_sokol41:{actor:'metro',text:'Станция «Сокольники».'},
@@ -24,6 +25,7 @@ const Soundscape=(()=>{
  const key='zero-line-world-audio-17', prefs={effects:true,ambience:true,music:true};
  try{const saved=JSON.parse(localStorage.getItem(key));for(const k of Object.keys(prefs))if(typeof saved?.[k]==='boolean')prefs[k]=saved[k];}catch{}
  const fixed={
+  'rok45-street':['gravel','surface'],'rok45-market':['tile','station','station'],'rok45-loop':['metal','sortyard','service'],'rok45-clinic':['tile','station','service'],'rok45-pass':['metal','surface','service'],
   'cherk44-street':['gravel','surface'],'cherk44-platform':['tile','station','station'],'cherk44-relay':['metal','service','service'],
   'east43-street':['gravel','surface'],'east43-market':['tile','station','station'],'east43-yard':['metal','sortyard','service'],
   surfacesokol41:['tile','surface'],park41:['gravel','surface','surface'],yard41:['metal','sortyard','service'],sokol41:['tile','station','station'],
@@ -175,14 +177,14 @@ const Soundscape=(()=>{
  }
  function metro(zone,label,itinerary=null){
   finishTransit(true);
-  const node=document.getElementById('metro-arrival'), id=zone==='cherk44-platform'?'metro_cherk44_platform':zone==='east43-market'?'metro_east43_market':['turg34','market34','sret34','redgate','redvillage','sokol41'].includes(zone)?'metro_'+zone:zone==='sukha'?'metro_sukharevskaya':zone==='rizh'?'metro_rizhskaya':zone==='medved'?'metro_medvedkovo':zone==='sviblovo'?'metro_sviblovo':zone==='babush'?'metro_babushkinskaya':zone==='botanic'?'metro_botanic':zone==='vdnh'?'metro_vdnh':zone==='prospekt'?'metro_prospekt':'metro_komsomol';
+  const node=document.getElementById('metro-arrival'), id=zone==='rok45-market'?'metro_rok45_market':zone==='cherk44-platform'?'metro_cherk44_platform':zone==='east43-market'?'metro_east43_market':['turg34','market34','sret34','redgate','redvillage','sokol41'].includes(zone)?'metro_'+zone:zone==='sukha'?'metro_sukharevskaya':zone==='rizh'?'metro_rizhskaya':zone==='medved'?'metro_medvedkovo':zone==='sviblovo'?'metro_sviblovo':zone==='babush'?'metro_babushkinskaya':zone==='botanic'?'metro_botanic':zone==='vdnh'?'metro_vdnh':zone==='prospekt'?'metro_prospekt':'metro_komsomol';
   if(!visible||!scene)return;
   transit={};
   if(node){node.querySelector('strong').textContent=label;node.querySelector('span').textContent=itinerary?'ПЕШКОМ · '+itinerary:'КОЛЬЦЕВАЯ · ПЕШКОМ ПО ТОННЕЛЮ';node.hidden=false;}
   emit('tunnel',.95,0,1,0,'transit');sync();
   transit.timer=setTimeout(()=>{
    if(!transit||!visible)return;
-   if(node)node.querySelector('span').textContent=itinerary?(Hub34.active(zone)||['redgate','redvillage','sokol41','east43-market','cherk44-platform'].includes(zone)?itinerary+' · СТАНЦИЯ':['sukha','rizh','medved','sviblovo','babush','botanic','vdnh'].includes(zone)?'КАЛУЖСКО-РИЖСКАЯ · СТАНЦИЯ':'ПРОСПЕКТ МИРА · ПЕРЕСАДОЧНЫЙ УЗЕЛ'):'КОЛЬЦЕВАЯ · СТАНЦИЯ';
+   if(node)node.querySelector('span').textContent=itinerary?(Hub34.active(zone)||['redgate','redvillage','sokol41','east43-market','cherk44-platform','rok45-market'].includes(zone)?itinerary+' · СТАНЦИЯ':['sukha','rizh','medved','sviblovo','babush','botanic','vdnh'].includes(zone)?'КАЛУЖСКО-РИЖСКАЯ · СТАНЦИЯ':'ПРОСПЕКТ МИРА · ПЕРЕСАДОЧНЫЙ УЗЕЛ'):'КОЛЬЦЕВАЯ · СТАНЦИЯ';
    emit('arrival',.61,0,1,0,'transit');NpcVoice.world(id);
   },2350);
   transit.done=setTimeout(()=>finishTransit(),4870);

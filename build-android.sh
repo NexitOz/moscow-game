@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 BT="${ANDROID_BUILD_TOOLS:-$PWD/sdk/android-14}"
 PL="${ANDROID_JAR:-$PWD/sdk/android-34/android.jar}"
-APK="${APK_OUTPUT:-Nulevaya_Liniya_Prolog_0.44.apk}"
+APK="${APK_OUTPUT:-Nulevaya_Liniya_Prolog_0.45.apk}"
 PACKED_ASSETS="${APK_ASSETS:-assets}"
 mkdir -p build/classes build/dex
 rm -f build/base.apk build/aligned.apk build/classes.jar

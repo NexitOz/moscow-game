@@ -2,9 +2,9 @@
 // Player-facing cinematics. Choices belong to the save; the viewing album is local to this device.
 const Film42=(()=>{
  const key='zero-line-film-album-42';
- const menu=[['wake','Площадь молчит'],['relay','Первый ответ'],['sokol','Последняя запись в журнале'],['east','Цена прохода'],['cherkintro','Станция слушает'],['aid','Свет у стадиона'],['cherkfinal','Не вычёркивай имена']];
+ const menu=[['wake','Площадь молчит'],['relay','Первый ответ'],['sokol','Последняя запись в журнале'],['east','Цена прохода'],['cherkintro','Станция слушает'],['aid','Свет у стадиона'],['cherkfinal','Не вычёркивай имена'],['rokletter','Письмо без фамилии'],['rokfinal','Ключи на столе']];
  const sceneTitle=Object.fromEntries(menu);
- const version={wake:{answer:'Отозваться',quiet:'Не выдавать себя'},relay:{answer:'Ответившие',quiet:'Тишина'},sokol:{answer:'Открытый эфир',quiet:'Из рук в руки'},east:{pay:'Через кассу',work:'Подпись курьера',fight:'Тихий насос',audit:'Открытая книга'},cherkintro:{listen:'Открыть окно'},aid:{onTime:'Фонарь не погас',late:'Койка под витражом'},cherkfinal:{tape:'Архив',people:'Три имени',both:'Два канала',lost:'Адрес без эфира'}};
+ const version={wake:{answer:'Отозваться',quiet:'Не выдавать себя'},relay:{answer:'Ответившие',quiet:'Тишина'},sokol:{answer:'Открытый эфир',quiet:'Из рук в руки'},east:{pay:'Через кассу',work:'Подпись курьера',fight:'Тихий насос',audit:'Открытая книга'},cherkintro:{listen:'Открыть окно'},aid:{onTime:'Фонарь не погас',late:'Койка под витражом'},cherkfinal:{tape:'Архив',people:'Три имени',both:'Два канала',lost:'Адрес без эфира'},rokletter:{given:'Письмо дошло',sold:'Цена письма'},rokfinal:{common:'Ключи у двух дворов',crew:'Ночной караул',market:'Свет за плату'}};
  const known=Object.fromEntries(menu.flatMap(([id])=>Object.keys(version[id]).map(v=>[id+':'+v,true])));
  const cut=(art,voice,fx,cue,level=1)=>({art,voice,fx,cue,level});
  const table={
@@ -13,6 +13,8 @@ const Film42=(()=>{
    cut('film42radio','film42_knock','near','signal')
   ],answer:[cut('film42lamp','film42_open_answer','rise','door')],quiet:[cut('film42silence','film42_open_quiet','deep','hush')]},
   relay:{lead:[cut('film42relay','film42_relay_open','wide','relay')],answer:[cut('film42lamp','film42_relay_answer','rise','signal')],quiet:[cut('film42silence','film42_relay_quiet','deep','hush')]},
+  rokletter:{lead:[],given:[cut('rok45-clinic','rok45_film_letter','rise','paper')],sold:[cut('rok45-street','rok45_film_sold','deep','hush')]},
+  rokfinal:{lead:[cut('rok45-vote','rok45_film_lead','near','paper')],common:[cut('rok45-market','rok45_film_common','wide','paper')],crew:[cut('rok45-loop','rok45_film_crew','rise','relay')],market:[cut('rok45-pass','rok45_film_market','deep','door')]},
   cherkintro:{lead:[cut('cherk44-platform','ch44_intro1','wide','paper')],listen:[cut('cherk44-cutrelay','ch44_intro2','near','signal')]},
   aid:{lead:[],onTime:[cut('cherk44-street','ch44_aidon','rise','door')],late:[cut('cherk44-cut','ch44_aidlate','deep','hush')]},
   cherkfinal:{lead:[cut('cherk44-cutrelay','ch44_final0','near','paper')],tape:[cut('cherk44-relay','ch44_final_tape','deep','hush')],people:[cut('cherk44-cut','ch44_final_people','rise','signal')],both:[cut('cherk44-platform','ch44_final_both','wide','relay')],lost:[cut('cherk44-street','ch44_final_lost','deep','hush')]},
@@ -115,10 +117,10 @@ const Film42=(()=>{
   p.h.querySelector('[data-film42=skip]').focus({preventScroll:true});
   p.layers=[...p.h.querySelectorAll('.film42-art')];p.bar=p.h.querySelector('progress');p.cap=p.h.querySelector('.film42-captions');
  }
- function placeText(id){return {wake:'ПЛОЩАДЬ ТРЁХ ВОКЗАЛОВ  /  06:12',relay:'КОМСОМОЛЬСКАЯ  /  УРОВЕНЬ −3',sokol:'СОКОЛЬНИКИ  /  МАРШРУТНЫЙ ЖУРНАЛ',east:'ПРЕОБРАЖЕНСКАЯ ПЛОЩАДЬ  /  СЛЕДУЮЩАЯ СМЕНА',cherkintro:'ЧЕРКИЗОВСКАЯ  /  ПЕРЕКЛИЧКА',aid:'ЧЕРКИЗОВСКАЯ  /  НОЧНОЙ МЕДПУНКТ',cherkfinal:'ЧЕРКИЗОВСКАЯ  /  ПОСЛЕДНИЙ ВЫЗОВ'}[id];}
+ function placeText(id){return {wake:'ПЛОЩАДЬ ТРЁХ ВОКЗАЛОВ  /  06:12',relay:'КОМСОМОЛЬСКАЯ  /  УРОВЕНЬ −3',sokol:'СОКОЛЬНИКИ  /  МАРШРУТНЫЙ ЖУРНАЛ',east:'ПРЕОБРАЖЕНСКАЯ ПЛОЩАДЬ  /  СЛЕДУЮЩАЯ СМЕНА',cherkintro:'ЧЕРКИЗОВСКАЯ  /  ПЕРЕКЛИЧКА',aid:'ЧЕРКИЗОВСКАЯ  /  НОЧНОЙ МЕДПУНКТ',cherkfinal:'ЧЕРКИЗОВСКАЯ  /  ПОСЛЕДНИЙ ВЫЗОВ',rokletter:'ОТКРЫТОЕ ШОССЕ  /  РАЗНОС ПИСЕМ',rokfinal:'БУЛЬВАР РОКОССОВСКОГО  /  КОНЕЦ СМЕНЫ'}[id];}
  function shot(p,idx){
   if(!owns(p)||!p.list[idx])return finish(p);
-  const a=p.list[idx], voice=(typeof Film42Lines==='undefined'?null:Film42Lines[a.voice])||(typeof East43Lines==='undefined'?null:East43Lines[a.voice])||(typeof Cherk44Lines==='undefined'?null:Cherk44Lines[a.voice]),prev=p.layers[p.layer];p.layer=1-p.layer;
+  const a=p.list[idx], voice=(typeof Film42Lines==='undefined'?null:Film42Lines[a.voice])||(typeof East43Lines==='undefined'?null:East43Lines[a.voice])||(typeof Cherk44Lines==='undefined'?null:Cherk44Lines[a.voice])||(typeof Rok45Lines==='undefined'?null:Rok45Lines[a.voice]),prev=p.layers[p.layer];p.layer=1-p.layer;
   p.index=idx;p.elapsed=0;p.t0=performance.now();
   p.duration=a.level!==1?a.level:Math.max(3,(voice?.seconds||3)+.50);
   p.h.dataset.phase=p.phase;p.h.dataset.shot=String(idx+1);p.h.dataset.fx=a.fx;p.h.dataset.set=a.art;

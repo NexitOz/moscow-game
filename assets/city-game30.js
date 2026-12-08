@@ -301,8 +301,8 @@ const CityTravel30=Object.freeze((()=>{
   if(S.zone==='square'||S.zone==='yard')return list.find(g=>g.a==='map');
   if(S.zone==='station')return list.find(g=>g.a==='go:square');
   if(p)return list.find(g=>g.a==='go:'+p.surface);
-  if(Surface30.active(S.zone)||S.zone===East43.street||S.zone===Cherk44.street)return list.find(g=>g.a==='citymap');
-  const more={park41:'surfacesokol41',yard41:'surfacesokol41','east43-yard':'east43-street','cherk44-relay':'cherk44-platform',redrelay:'redgate',service:'station',relay:'service',post:'prospekt',depot:'vdnh'}[S.zone];
+  if(Surface30.active(S.zone)||S.zone===East43.street||S.zone===Cherk44.street||S.zone===Rok45.street)return list.find(g=>g.a==='citymap');
+  const more={park41:'surfacesokol41',yard41:'surfacesokol41','east43-yard':'east43-street','cherk44-relay':'cherk44-platform','rok45-loop':'rok45-street','rok45-clinic':'rok45-market','rok45-pass':'rok45-loop',redrelay:'redgate',service:'station',relay:'service',post:'prospekt',depot:'vdnh'}[S.zone];
   return more?list.find(g=>g.a==='go:'+more):null;
  }
  function toStreet(){
