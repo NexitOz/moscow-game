@@ -1,0 +1,117 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const E=require('./assets/economy43');
+const snapshot=s=>JSON.parse(JSON.stringify(s));
+let s={hub34:{marks:8},inventory:{},caches:{}};
+E.migrate(s,()=>.29);
+assert.equal(E.wallet(s),8);
+s.marks+=3;assert.equal(s.hub34.marks,11);
+s.hub34.marks-=2;assert.equal(s.marks,9);
+assert.equal(snapshot(s).marks,undefined,'wallet serializes only once');
+s=snapshot(s);E.migrate(s);
+assert.equal(s.marks,9);
+assert.equal(E.debit(s,10),false);
+assert.equal(E.debit(s,9),true);
+assert.equal(E.wallet(s),0);
+const before=E.openCache(s,'kiosk',true);
+assert.ok(before>=2&&before<=4);
+const replay=snapshot(s);
+assert.equal(E.openCache(s,'kiosk',true),before);
+assert.equal(E.openCache(replay,'kiosk',true),before);
+assert.equal(E.take(s,'kiosk'),before);
+assert.equal(E.take(s,'kiosk'),0);
+assert.equal(E.openCache(snapshot(s),'kiosk',true),0);
+assert.equal(E.openCache(s,'locker',false),0,'legacy already-open cache never receives money');
+assert.equal(E.openCache(s,'ratwater',true),0,'no animal money');
+assert.equal(E.markBody(s,{id:'yard'}),0);
+assert.equal(E.markBody(s,{id:'lev',money43:0}),0);
+let road={id:'roadraider'};
+const v=E.markBody(s,road);
+assert.ok(v>=3&&v<=7);
+road=snapshot(road);assert.equal(E.take(s,'body-roadraider',road),v);
+assert.equal(E.take(s,'body-roadraider',road),0);
+assert.equal(E.markBody(s,road),0);
+assert.equal(E.award(s,'test-quest',8),8);
+assert.equal(E.award(snapshot(s),'test-quest',8),0);
+assert.equal(E.money(1),'1 новый рубль');
+assert.equal(E.money(14),'14 новых рублей');
+assert.equal(E.money(22),'22 новых рубля');
+assert.equal(E.money(120),'120 новых рублей');
+const sandbox={};
+vm.runInNewContext(fs.readFileSync('assets/hub34.js','utf8')+'\nglobalThis.hub=Hub34;',sandbox);
+const H=sandbox.hub, test={hub34:{},inventory:{},minute:100};
+H.migrate(test);
+for(const merchant of ['food','arms','armor','bar'])for(const item of ['water','bread','vodka','rag','medkit','pistol','carbine','knife','rounds','cartridges','coat','raiderjacket','vest']){
+ test.hub34.outcome='public';test.inventory[item]=2;
+ const buy=H.prices(test,merchant,item);
+ if(!buy)continue;
+ assert.ok(H.sell(test,item)<buy.price,'no buy-sell profit on '+item);
+}
+test.inventory={pistol:1,coat:1,knife:1,moscowmap:10};test.hand='pistol';test.body='coat';test.reserveHand='knife';
+for(const item of ['pistol','coat','knife','moscowmap'])assert.equal(H.sell(test,item),0,'protected '+item);
+console.log('PASS economy43: legacy/canonical wallet, deterministic cache/pockets, offline persistence and single collection, unique quest awards, protected gear and no market arbitrage.');
+if(process.argv.includes('--browser'))(async()=>{
+ const {chromium,devices}=require('playwright'),{serve,host}=require('./test-v17.cjs');
+ const b=await chromium.launch({executablePath:process.env.CHROME||'build/chrome-headless-shell-linux64/chrome-headless-shell',args:['--no-sandbox']});
+ try{
+  const p=await b.newPage({...devices['Pixel 7'],reducedMotion:'reduce',viewport:{width:915,height:412}});
+  p.setDefaultTimeout(7500);
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  const root=process.env.ASSET_ROOT||'assets';
+  await serve(p,()=>root);
+  if(process.env.ECONOMY43_STAGED==='1')await p.route(host+'/index.html',r=>{
+   let html=fs.readFileSync(root+'/index.html','utf8');
+   if(!html.includes('src="economy43.js"'))html=html.replace('<script src="game.js">','<script src="economy43.js"></script><script src="game.js">');
+   return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
+  });
+  const front=x=>p.locator('[data-front="'+x+'"]:visible').tap();
+  const act=x=>p.locator('[data-do="'+x+'"]:visible').first().tap();
+  const tab=x=>p.locator('.console [data-tab="'+x+'"]').tap();
+  const local=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('zero-line-01-v1')));
+  async function load(s) {
+   await p.evaluate(s=>{if(Front.playing())Front.fromGame();localStorage.setItem('zero-line-01-v1',JSON.stringify(s));},s);
+   await p.reload();await front('skip');await front('load');await front('load:auto');
+   await p.waitForFunction(()=>Front.playing());
+  }
+  await p.goto(host+'/index.html');await front('skip');
+  const base=await p.evaluate(()=>defaults());
+  await load(base);
+  await tab('pack');
+  assert.match(await p.locator('#panel').innerText(),/Кошелёк · 0 новых рублей/);
+  await tab('story');await act('act:kiosk');await act('loottake:cash43');
+  const collected=await local();
+  const amount=collected.hub34.marks;
+  assert.ok(amount>=2&&amount<=4);
+  assert.equal(collected.economy43.cache.kiosk,0);
+  assert.equal(collected.inventory.water,undefined);
+  await load(collected);
+  await tab('story');await act('act:kiosk');
+  assert.equal(await p.locator('[data-do="loottake:cash43"]:visible').count(),0);
+  await act('loottake:all');assert.equal((await local()).hub34.marks,amount);
+  assert.equal((await local()).flags.kiosk,true);
+  await act('lootclose');
+  await tab('story');await act('act:locker');await act('loottake:all');
+  const end=await local();
+  assert.ok(end.hub34.marks>=amount+1&&end.hub34.marks<=amount+3);
+  assert.equal(end.inventory.knife,1);
+  await load({...base,flags:{},caches:{kiosk:{stock:{water:1},taken:1}},hub34:{marks:14}});
+  await tab('story');await act('act:kiosk');
+  assert.equal(await p.locator('[data-do="loottake:cash43"]:visible').count(),0);
+  await act('loottake:all');assert.equal((await local()).hub34.marks,14);
+  const armed={...base,zone:'yard',x:5,y:2,ending:'Ответившие',hp:24,
+   flags:{yardrat:true},inventory:{knife:1},hand:'knife',ap:9,
+   enemy:{id:'lev',name:'Дозорный Лев',x:6,y:2,hp:1,max:21,round:2,conditions:{}}};
+  await load(armed);await p.evaluate(()=>{Math.random=()=>0;});await act('attack');
+  await p.waitForFunction(()=>!S.enemy&&!!Loot27.definition(S,'body-lev'));
+  await tab('story');await act('act:body-lev');
+  assert.equal((await local()).hub34.marks,0,'victory does not bypass wallet pickup');
+  await act('loottake:cash43');
+  const looted=await local();
+  assert.ok(looted.hub34.marks>=2&&looted.hub34.marks<=5);
+  assert.equal(looted.loot27['body-lev'].money43,0);
+  await load(looted);await tab('story');await act('act:body-lev');
+  assert.equal(await p.locator('[data-do="loottake:cash43"]:visible').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS economy43 mobile browser: zero wallet, early caches + human victory/pickup, persistence without duplicate money, old open cache and old balance intact.');
+ }finally{await b.close();}
+})().catch(err=>{console.error(err);process.exit(1);});

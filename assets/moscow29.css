@@ -1,0 +1,118 @@
+/* A spacious, muted field atlas, separate from local combat and travel. */
+#moscow29{position:fixed;inset:0;z-index:65;background:#151b17;color:#e8e4c9;display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font:500 14px/1.26 system-ui,sans-serif}
+.city-heading29{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 12px 8px 18px;background:linear-gradient(100deg,#252d22,#181e19 70%);border-bottom:1px solid #6c6d51}
+.city-kicker29{font:700 clamp(8px,1.3vw,11px) ui-monospace,monospace;letter-spacing:.13em;color:#c2c69a}
+.city-heading29 h2{color:#f3e7c6;margin:1px 0 0;font:690 clamp(18px,3vw,29px)/1.07 system-ui;letter-spacing:-.03em}
+.city-heading29 .city-close29{min-height:39px;width:43px;padding:0;color:#eadfb4;background:#252e25;border:1px solid #726e54;font:600 25px/1 system-ui}
+.city-body29{display:grid;grid-template-columns:minmax(0,1fr) clamp(210px,32vw,326px);min-height:0}
+.city-plate29{display:block;position:relative;overflow:hidden;background:radial-gradient(ellipse at 48% 49%,#25322b,#151d19 86%);min-height:0}
+.city-plate29 svg#city-svg29{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.city-plate29 svg#city-svg29:active{cursor:grabbing}
+.city-pin29{--p:#d8aa6a;cursor:pointer;outline:none;stroke-width:1.55}.city-pin29.station{--p:#b9d1a2}.city-pin29>*{stroke:var(--p);fill:#253128}
+.city-pin29 path:not(:first-of-type){fill:none}.city-pin29.station path{fill:none}
+.city-pin29 .city-hit29{fill:transparent;stroke:none;pointer-events:all}
+.city-pin29.selected>*{stroke:#f6dfa3}
+.city-pin29.selected text{font:740 21px system-ui;paint-order:stroke;stroke-width:7;stroke:#1a231c;stroke-linejoin:round;fill:#fff0c8;pointer-events:none}
+.city-pin29:focus-visible .city-hit29{stroke:#f8e6ab;stroke-dasharray:3 3}
+.city-bearing29{position:absolute;left:11px;top:10px;width:25px;display:grid;justify-items:center;gap:3px;color:#eddfb3;font:700 11px system-ui;pointer-events:none}
+.city-bearing29 i{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:15px solid #d5cca4}
+.city-tools29{position:absolute;bottom:39px;right:9px;display:flex;align-items:stretch;gap:4px}
+.city-tools29 button{height:40px;min-height:38px;min-width:40px;padding:0 7px;background:#1a241eea;border-color:#858364;color:#f1dfb3;font-size:19px}
+.city-tools29 button:last-child{font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.city-key29{position:absolute;bottom:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;padding:6px 9px;background:#17231deb;color:#ceccb0;border-top:1px solid #797852;font:620 10px/1.1 system-ui;pointer-events:none}
+.city-key29 strong{margin-left:auto;color:#f1ddb0}
+.city-read29{overflow:auto;overscroll-behavior:contain;border-left:1px solid #5b614b;background:#20261e;padding:10px 11px;min-height:0}
+.city-recordhead29 p,.city-count29 span{margin:0;color:#c1c996;letter-spacing:.085em;font:720 9px ui-monospace,monospace}
+.city-recordhead29 h3{margin:2px 0 3px;color:#f2e7c9;font:680 clamp(16px,2.4vw,25px)/1.1 system-ui;letter-spacing:-.024em}
+.city-recordhead29 span{display:block;color:#cad0b6;font-size:clamp(10px,1.53vw,13px)}
+.city-local-preview29{display:block;width:100%;height:clamp(44px,17vh,84px);object-fit:cover;object-position:center 55%;border:1px solid #586049;border-radius:4px;margin:6px 0 5px}
+.city-read29 .city-region29{width:100%;min-height:38px;padding:2px 7px;background:#dcc089;color:#1c2118;border-color:#efd9a5;text-align:center}
+.city-count29{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0 4px;color:#e6dcb7}
+.city-count29 strong{font:700 11px system-ui;text-align:right}
+.city-records29{display:grid;gap:3px}
+.city-records29 button{display:flex;gap:6px;align-items:center;min-height:36px;border-color:#485642;padding:3px 6px;text-align:left;background:#293229;box-shadow:none;font-size:12px;line-height:1.15}
+.city-records29 button span{width:15px;color:#d0d5ac;text-align:center;flex:none}
+.city-records29 button.active{border-color:#9c8760;background:#474531;color:#eed8a6}
+.city-note29{font-size:10px;color:#b9c5ac;margin:7px 0 0}
+.onmap .map29-city-shortcut{position:absolute;bottom:36px;right:57px;z-index:2;min-height:35px;padding:3px 7px;color:#efdfb6;font-size:11px;background:#1b281ee8;border:1px solid #9a946b}
+@media (max-width:680px) and (orientation:landscape){
+ .city-body29{grid-template-columns:minmax(0,1fr) 205px}
+ .city-heading29{padding-inline:9px}
+ .city-read29{padding:7px}
+ .city-key29{gap:4px 8px;font-size:8px}
+ .city-tools29{bottom:29px;right:5px}
+ .city-records29 button{min-height:33px;font-size:11px}
+ .onmap .map29-city-shortcut{bottom:33px;right:47px;min-height:35px;font-size:10px}
+ .panel .map-switch button{font-size:10px;padding-inline:1px}
+}
+.city-key29 .city-credit29{color:#bac1ab;font-size:8px;word-spacing:.06em}
+.city-sources29{padding-top:5px;color:#aab8a3;font-size:10px}
+.city-sources29 summary{cursor:pointer;line-height:1.3}
+.city-sources29 p{margin:4px 0}
+@media (max-width:680px) and (orientation:landscape){
+ .city-key29 .city-credit29{flex-basis:100%}
+ .city-tools29{bottom:42px}
+}
+#moscow29 button,[data-do="cityopen"],[data-tab="moscow"],[data-do="use:moscowmap"]{-webkit-tap-highlight-color:transparent}
+.city-pin29.portal{--p:#e1c397}
+.city-goal30,.city-player30,.city-track30{pointer-events:none}
+.city-goal30 path{fill:#243830;stroke:#e5e9bb;stroke-width:1.55}
+.city-player30 circle:first-child{fill:#253932;stroke:#f5e5ad;stroke-width:2}
+.city-player30 circle:last-child{fill:#f4e3a8}
+.city-track30 path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.city-roadbase30{stroke:#17201b;stroke-width:4}
+.city-roadhint30{stroke:#b5cda9;stroke-width:2;stroke-dasharray:3 5}
+.city-traveled30{stroke:#f3dda2;stroke-width:3}
+.city-controls30{display:grid;gap:4px;padding-top:6px}
+.city-travel30{display:flex;justify-content:space-between;align-items:center;color:#e3ddbd;font-size:12px}
+.city-travel30 span{color:#d2e0b0;white-space:nowrap}
+.city-progress-bar30{margin:2px 0;height:6px;background:#3c4b3b;border-radius:4px}
+.city-progress-bar30 i{height:100%;display:block;background:#d6bb82;border-radius:4px}
+.city-hint30{margin:2px 0;color:#b9c9ad;font-size:10px;line-height:1.31}
+.city-options30{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.city-read29 .city-secondary30{background:#2c382e;color:#eadbb8;border-color:#637058}
+/* 0.31: navigable atlas hierarchy; reflective ink under the route on any terrain. */
+.city-roadbase30{stroke:#121b17;stroke-width:6.5}
+.city-roadhint30{stroke:#bfe4bd;stroke-width:2.7;stroke-dasharray:4 5}
+.city-traveled30{stroke:#ffdd91;stroke-width:3.5}
+.city-player30 circle:first-child{fill:#274232;stroke:#ffe09f;stroke-width:2.4}
+.city-goal30 path{fill:#2a4331;stroke:#f2dda5;stroke-width:2}
+.city-pin29.portal{--p:#90d9ad}
+.city-pin29.selected text{font-size:19px;stroke-width:6.5}
+.city-routekey31{color:#d9dab5}
+.city-mapstatus31{position:absolute;top:8px;right:9px;display:flex;align-items:center;gap:6px;max-width:90%}
+.city-speed31{display:flex;align-items:center;padding:2px;gap:1px;color:#c5cfac;background:#1a231eea;border:1px solid #53634e;border-radius:4px}
+.city-speed31 span{font:800 9px ui-monospace,monospace;letter-spacing:.08em;padding:0 6px}
+.city-speed31 button{padding:0 7px;min-width:40px;min-height:36px;border-color:transparent;background:transparent;color:#e5e3bb;font:750 13px system-ui}
+.city-speed31 button.selected{border-color:#a6a87c;background:#405141;color:#f8edc3}
+.city-quick31{display:grid;grid-template-columns:1fr;gap:3px;margin:0 0 8px;color:#b1c8a9;font:700 10px ui-monospace,monospace;letter-spacing:.06em}
+.city-quick31 select{width:100%;min-height:40px;background:#293b2f;color:#ecedce;border:1px solid #6b826b;border-radius:4px;padding:3px 8px;text-overflow:ellipsis;font:700 13px system-ui;letter-spacing:normal}
+.city-discovery31{margin:0 0 8px;padding:11px 10px;background:linear-gradient(140deg,#2b4539,#27332a 68%);border:1px solid #83a488;border-radius:5px;color:#ede9c6;box-shadow:0 3px 12px #11171487}
+.city-discoverytag31{display:flex;align-items:center;gap:8px;color:#a6e2b9;font:800 11px/1.12 ui-monospace,monospace;letter-spacing:.095em}
+.city-discoverytag31 b{display:grid;place-items:center;width:22px;height:22px;border:1px solid #83b496;border-radius:4px;color:#f9e9b9;font:800 15px system-ui}
+.city-discovery31 h3{margin:7px 0 4px;color:#fff0c1;font:760 clamp(18px,2.4vw,27px)/1.07 system-ui}
+.city-discovery31 p{font-size:clamp(11px,1.55vw,14px);margin:4px 0 7px}
+.city-discoveryactions31{display:grid;gap:6px;margin-top:8px}
+.city-discoveryactions31 [data-city29=foundcontinue]{background:#293b31;color:#f0e2b7;border-color:#789279}
+@media(max-width:680px) and (orientation:landscape){
+ .city-mapstatus31{top:5px;right:5px}
+ .city-speed31 button{min-width:36px;min-height:33px;padding:0 4px}
+ .city-speed31 span{padding:0 4px;font-size:8px}
+ .city-routekey31{display:none}
+}
+
+.city-tools29 button[data-city29=center]{font-size:10px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.city-area33{stroke-width:1.75;stroke-dasharray:6 3;vector-effect:non-scaling-stroke}
+.city-area33.west{fill:#d99232;fill-opacity:.24;stroke:#e9ac5d}
+.city-area33.northwest{fill:#b64437;fill-opacity:.29;stroke:#fd8d7e;stroke-dasharray:2 3}
+.city-riskline33{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.city-riskline33.west{stroke:#f4b65d}.city-riskline33.northwest{stroke:#ef7566}
+.city-risk33{position:absolute;bottom:39px;left:8px;display:flex;align-items:center;gap:8px;padding:2px 6px;background:#1a241eea;color:#ecdebc;font-size:10px;border:1px solid #6a634c;border-radius:4px}
+.city-risktoggle33{min-height:33px;padding:2px 6px;font-size:10px}
+.city-risk33 span::before,.city-route-threat33 span::before{content:'◆';margin-right:4px}
+.city-risk33 .west,.city-route-threat33 .west,.city-areanow33[data-level=west]{color:#f4b65d}
+.city-risk33 .northwest,.city-route-threat33 .northwest,.city-areanow33[data-level=northwest]{color:#ff968a}
+.city-route-threat33{display:flex;flex-wrap:wrap;gap:3px 7px;margin:6px 0;color:#e3d8b8;font-size:11px}
+.city-areanow33{position:absolute;top:11px;left:29px;padding:6px 8px;border:1px solid currentColor;border-radius:3px;background:#1a241eea;color:#dac897;font-size:10px;pointer-events:none}
+@media(max-width:900px){.city-risk33 span{display:none}.city-areanow33{font-size:9px;top:6px;left:23px;padding:4px}}
+@media(max-width:700px){.city-risk33{bottom:42px;left:5px}}

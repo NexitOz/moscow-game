@@ -1,0 +1,16 @@
+/build/
+/sdk/
+/node_modules/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+/assets/art/
+/assets/media/sound/
+/assets/media/voice/
+/assets/media/chronicle.mp3
+/res/drawable/*.png

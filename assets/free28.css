@@ -1,0 +1,23 @@
+/* Route overlays are subordinate to the aerial painting: known landmarks stay legible in fog. */
+.worldscene .map26-art{background:#242d25;cursor:crosshair}
+.fog28,#fog28-unknown,#fog28-edge,.free28-way{pointer-events:none}
+#fog28-unknown{fill:#151f1b;fill-opacity:.46}
+#fog28-edge{fill:#18231c;fill-opacity:.19}
+.free28-ink{--ink:#c2ecd0}
+.free28-way circle,.free28-way path{fill:none;stroke:#ebf4cc;stroke-width:1.55;filter:drop-shadow(0 1px 2px #121912)}
+.free28-way circle{fill:#45594066}
+.free28-site{--pin:#a7e2bb;cursor:pointer}
+.free28-site.den{--pin:#ffbe87}
+.free28-site.done{--pin:#acae92}
+.free28-site .free28-hit{fill:transparent;pointer-events:all}
+.free28-site .free28-sign{fill:#263329;stroke:var(--pin);stroke-width:2}
+.free28-site.den .free28-sign{fill:#432b21}
+.free28-site .free28-symbol{stroke:var(--pin);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.free28-site:is(.selected,:focus-visible) .free28-sign{fill:#4c5d42;stroke:#f6e1a4;stroke-width:3}
+.free28-site text{font:750 11px system-ui;paint-order:stroke;stroke-width:4;stroke:#172117;fill:#fff0cd;stroke-linejoin:round}
+.free28-index{margin-top:7px;display:grid;gap:4px}
+.free28-index .tag{font-size:9px;color:#c5d3b1}
+.onmap .free28-index button{text-align:left;min-height:36px;font-size:12px;padding:4px 7px;background:#272f25;box-shadow:none}
+.free28-index button small{display:block;color:#bbc39c;font-size:9px}
+.onmap .rail .free28-undiscovered{color:#acb598;font-size:11px;line-height:1.35;margin:5px 0}
+.free28-photo img{object-position:center 55%}

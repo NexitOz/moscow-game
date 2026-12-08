@@ -1,0 +1,48 @@
+#dance35[hidden]{display:none}
+#dance35{position:fixed;inset:0;z-index:85;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;
+  padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 29% 42%,#39242a,#101013 78%);color:#e9d8b7;isolation:isolate;box-sizing:border-box}
+.dance-head35,.dance-deck35{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:auto;width:min(100%,1120px)}
+.dance-head35 h2{font:700 clamp(18px,2.9vw,33px)/1.07 Georgia,serif;margin:3px 0 0;color:#f1ddba}
+.dance-tag35,.dance-grid35 figcaption{font:700 10px/1.1 system-ui,sans-serif;letter-spacing:.13em;color:#d9af7c;text-transform:uppercase}
+.dance-grid35{margin:auto;width:min(100%,1120px);height:100%;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dance-grid35 figure{min-width:0;min-height:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;border:1px solid #6f5448;border-radius:4px;overflow:hidden;background:#151315}
+.dance-grid35 canvas{display:block;width:100%;height:100%;min-height:0;object-fit:contain;background:#211619}
+.dance-grid35 figcaption{padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid #5b4339;background:#241a1c}
+.dance-arch35 figcaption i{display:inline-block;background:#d6a56c;width:6px;height:6px;margin-right:6px;border-radius:50%}
+.dance-crt35{position:relative;min-height:0;background:#100e10;display:flex;justify-content:center;align-items:center}
+.dance-crt35 video{height:100%;width:100%;object-fit:contain;display:block;filter:sepia(.20) contrast(1.06);pointer-events:none}
+.dance-crt35::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 71%,#1d101793),repeating-linear-gradient(0deg,#0704081c 0 1px,transparent 1px 5px)}
+.dance-deck35>div{flex:1;min-width:0}
+.dance-status35{color:#dacaaf;font-size:clamp(10px,1.56vw,13px);line-height:1.16;display:block}
+.dance-time35{margin-top:4px;display:flex;align-items:center;gap:8px;font:700 10px monospace;color:#c9a981;white-space:nowrap}
+.dance-time35 progress{flex:1;min-width:0;height:6px;appearance:none;border:0;background:#513737;color:#d8aa75}
+.dance-time35 progress::-webkit-progress-bar{background:#513737;border-radius:6px}
+.dance-time35 progress::-webkit-progress-value{background:#d8aa75;border-radius:6px}
+#dance35 button{min-height:42px;padding:4px 11px;font-size:clamp(10px,1.65vw,14px);border:1px solid #8a6656;background:#302328;color:#ead6b4;white-space:nowrap;border-radius:4px;line-height:1.1}
+#dance35 button:focus-visible{outline:2px solid #ffda95;outline-offset:2px}
+#dance35 button:not([disabled]):active{background:#59402f}
+#dance35 .dance-start35{color:#201715;border-color:#dfa971;background:#e0bb85;font-weight:800;min-width:85px}
+#dance35 .dance-start35[disabled]{opacity:.55}
+@media(min-height:520px){#dance35{padding:16px;gap:12px}.dance-grid35{gap:16px}.dance-grid35 figcaption{padding:9px 10px}}
+@media(max-height:360px){#dance35{gap:4px;padding-top:5px;padding-bottom:5px}.dance-grid35 figcaption{padding:5px 6px}.dance-tag35{letter-spacing:.06em}}
+/* Studio reels: a clean, vertical picture; the old CRT treatment stays out of the studio mode. */
+#dance35[data-reel=studio] .dance-grid35{grid-template-columns:minmax(0,1.30fr) minmax(0,1fr)}
+#dance35[data-reel=studio] .dance-crt35{isolation:isolate;background:radial-gradient(ellipse at 50% 67%,#575962 0%,#282833 48%,#17161a 100%)}
+#dance35[data-reel=studio] .dance-crt35 video{filter:none;object-fit:contain;object-position:center}
+#dance35[data-reel=studio] .dance-crt35::after{display:none}
+#dance35[data-reel=studio] .dance-arch35 figcaption i{background:#bcc5cd;border-radius:1px}
+/* The revised left tableau is rendered under its own camera. Do not recolor the right reel. */
+#dance35 .dance-room35 canvas{background:#1b1218}
+@media(min-height:379px){
+ #dance35 .dance-room35 canvas{object-fit:cover;object-position:center 87%}
+}
+/* A separate room, with the old private show unaffected. */
+#dance35[data-reel=meet] .dance-grid35{grid-template-columns:minmax(0,1.34fr) minmax(0,1fr)}
+#dance35[data-reel=meet] .dance-room35 canvas{object-fit:contain;background:#130f11}
+#dance35[data-reel=meet] .dance-crt35{background:radial-gradient(ellipse at 50% 50%,#49352f,#181314 73%)}
+#dance35[data-reel=meet] .dance-crt35 video{filter:none;object-fit:contain}
+#dance35[data-reel=meet] .dance-crt35::after{display:none}
+@media(min-height:395px) and (max-aspect-ratio:12/5){
+ #dance35[data-reel=meet] .dance-room35 canvas{object-fit:cover;object-position:center 94%}
+}

@@ -1,0 +1,12 @@
+#enc42-overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:140;background:#070a08e8;padding:14px;color:#efe9d4}
+#enc42-dialog{display:flex;flex-direction:column;min-height:0;max-height:100%;width:min(720px,100%);background:linear-gradient(155deg,#292a23,#151b17);border:1px solid #827a52;box-shadow:0 12px 50px #070706;border-radius:4px;padding:12px}
+#enc42-head{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid #686048;padding-bottom:7px}
+#enc42-title{font-size:clamp(16px,2.4vw,25px);margin:0;color:#e4ca8b}
+#enc42-list{overflow:auto;min-height:0;overscroll-behavior:contain}
+#enc42-list article{margin:.5em 0;padding:.6em;border:1px solid #655d44;background:#141912;display:grid;gap:5px;font-size:14px}
+#enc42-list h3,#enc42-list p{margin:0}
+#enc42-list h3{color:#efcc91}
+#enc42-list article p{color:#d2c4a4}
+#enc42-dialog button{width:max-content;margin:0;padding:7px 10px;background:#393726;border:1px solid #9a8b5a;color:#fff4d5}
+#enc42-dialog :focus-visible{outline:2px solid #ffdc8d}
+#enc42-list textarea{width:100%;height:4.5em;background:#070b08;color:#fff6e3;border:1px solid #9a8b5a}

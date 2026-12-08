@@ -1,0 +1,77 @@
+/* Moscow Metro registration desk: bronze frame, enamel panels, green CRT readouts. */
+.front[data-page=create]::after{background:#121611a8}
+.registration{position:absolute;inset:clamp(4px,2vh,17px) clamp(6px,3vw,55px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;border:2px ridge #8c7652;background:repeating-linear-gradient(169deg,#5b4b32 0 1px,#48402c 1px 3px,#463d2a 3px 4px);color:#e0cca0;box-shadow:0 12px 44px #0e100bc4}
+.creator-head{display:grid;grid-template-columns:42px minmax(0,1fr) minmax(90px,25%);align-items:center;gap:7px;margin:0;padding:5px 8px;background:linear-gradient(#413a28,#2d2b1d);border-bottom:1px solid #8a7350;min-height:0}
+.creator-head h2{color:#e9c985;margin:2px 0 0;font:700 clamp(19px,3.8vw,35px)/.94 Georgia,serif;text-shadow:0 2px #16140a}
+.creator-head .front-code{font-size:clamp(7px,1.1vw,11px);letter-spacing:.11em}
+.archive-stamp{width:39px;height:34px;border:1px solid #9a7b49;background:#29251a;display:grid;place-items:center;color:#dbb376;font:900 14px ui-monospace,monospace;box-shadow:inset 0 0 0 2px #55452b}
+.name-field{display:flex;align-items:center;gap:4px;color:#c5bd89;font:700 11px ui-monospace,monospace;min-width:0}
+.name-field input{padding:5px;min-width:0;width:100%;margin:0;border:1px inset #82704b;background:#141d13;color:#e5efaf;font:700 clamp(12px,1.8vw,16px)/1.1 system-ui}
+.creator-grid{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,.84fr) minmax(0,1.1fr);gap:4px;padding:4px;overflow:hidden;min-height:0}
+.creator-unit{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;border:2px inset #837354;background:linear-gradient(145deg,#2c2d20,#1a1f16 82%);padding:3px}
+.plate-label{flex:none;padding:4px 5px 4px;color:#dfc587;border-bottom:1px solid #6a6249;background:linear-gradient(#403d2b,#303122);font:700 clamp(8px,1.32vw,12px) ui-monospace,monospace;letter-spacing:.045em}
+.plate-label b{float:right;color:#c8e291}
+.appearance-pair{display:grid;grid-template-columns:1fr .74fr;gap:4px;flex:1;min-height:75px;overflow:hidden;margin-top:3px}
+.idphoto,.bodyplate{position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#3f4730,#192219 73%);border:1px inset #716b4f}
+.idphoto::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#c7c38800 0 3px,#1c281a18 3px 4px);pointer-events:none}
+.idphoto img{width:100%;height:100%;object-fit:cover;object-position:center 25%}.bodyplate img{position:absolute;max-width:90%;height:calc(100% - 13px);width:auto;object-fit:contain;top:2px;filter:drop-shadow(3px 4px 3px #11180f)}
+.idphoto span,.bodyplate span{position:absolute;bottom:0;left:0;right:0;text-align:center;padding:2px;background:#1a2117bd;color:#e8d39b;font:700 8px ui-monospace,monospace}
+.face-list,.build-list,.life-list,.skill-picks{display:grid;gap:3px;margin-top:3px}
+.face-list{grid-template-columns:repeat(4,minmax(0,1fr))}.build-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.registration button{min-width:0;padding:4px 3px;text-align:center;min-height:31px;font-size:clamp(10px,1.34vw,13px)}
+.registration button.active{background:linear-gradient(#77613c,#51492d);border-color:#d6b876;color:#fff4ce}
+.face-list button{display:grid;grid-template-rows:clamp(21px,9vh,56px) auto;overflow:hidden;padding:0;min-height:32px}
+.face-list img{width:100%;height:100%;object-fit:cover;object-position:center 27%}.face-list span{font-size:9px;padding:2px 1px}
+.life-list button,.skill-picks button{text-align:left;padding:4px 5px}
+.life-list button small,.skill-picks button small{display:block;color:#bcca9c;font-size:clamp(8px,1.12vw,11px);margin-top:1px;line-height:1.04}
+.life-list button b{display:block;font-size:clamp(11px,1.6vw,15px)}
+.origin-hint,.creator-tip{margin:4px 3px;color:#d0c29e;font-size:clamp(9px,1.38vw,13px);line-height:1.16}
+.ready-stats{display:grid;gap:3px;margin-top:auto;padding-top:4px;min-width:0}
+.ready-stats span{display:flex;justify-content:space-between;padding:3px 5px;background:#18251a;border:1px inset #50573c;color:#c1cd93;font:700 clamp(9px,1.25vw,12px) ui-monospace,monospace}
+.ready-stats b,.skill-picks strong{color:#cae79b}
+.skill-picks button{display:grid;grid-template-columns:13px minmax(0,1fr) auto;align-items:center;gap:4px;color:#ebdba6;background:repeating-linear-gradient(0deg,#263121 0 2px,#283323 2px 4px);border-color:#63674c}
+.skill-picks button i{font:700 12px ui-monospace,monospace;color:#d8b772}.skill-picks button.disabled,.skill-picks button:disabled{opacity:.48}
+.skill-picks button.active{color:#fff3ca;border-color:#c3a368}
+.creator-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:3px 6px;background:linear-gradient(#443c29,#28291e);border-top:1px solid #8a724a;min-width:0;font:inherit;letter-spacing:0}
+.creator-foot button{min-width:75px;min-height:33px}.creator-foot span{font-size:clamp(8px,1.24vw,12px);color:#cbba8e;text-align:center}
+@media(min-height:410px) and (orientation:landscape){.registration button{min-height:36px}.face-list button{min-height:45px}}
+@media(max-height:360px) and (orientation:landscape){.creator-head h2{font-size:23px}.registration{inset:4px 6px}.creator-head{padding:3px 5px}.registration button{min-height:29px;font-size:10px}.appearance-pair{min-height:63px}.skill-picks button small{font-size:8px}.origin-hint,.creator-tip{margin:2px;padding:0}.plate-label{padding:3px 4px}.creator-head .front-code{font-size:7px}.creator-foot button{min-height:29px}.skill-picks{gap:2px}}
+.rail .panel p.main-traits{font:700 11px/1.2 ui-monospace,monospace;color:#d7c788;margin:2px 0 6px}
+@media(max-height:360px) and (orientation:landscape){.skill-picks button{min-height:26px;padding-block:2px}}
+.registration .skill-picks button{min-height:29px;padding-block:2px}
+.skill-picks button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-height:380px){.creator-tip{white-space:nowrap;font-size:clamp(9px,1.3vw,12px);margin:4px 3px}}
+@media(max-height:360px) and (orientation:landscape){.registration .skill-picks button{min-height:25px}.creator-tip{font-size:9px}.ready-stats span{padding-block:2px}}
+
+.with-attributes .creator-grid{grid-template-columns:1.04fr .89fr 1.12fr}
+.attr-list{display:grid;gap:2px;margin:3px 0}
+.attr-line{display:grid;grid-template-columns:minmax(0,1fr) 25px 24px 25px;align-items:center;gap:2px;padding:1px;background:#1a2318;border:1px solid #625b3e;color:#b9d089}
+.attr-line.focused{border-color:#b4a063}
+.attr-line strong{text-align:center;font:700 clamp(11px,1.8vw,16px)/1.01 ui-monospace,monospace;color:#e3e7ad}
+.registration .attr-line button,.rail .panel .attr-line button{min-height:22px;padding:1px 3px;font-size:clamp(9px,1.4vw,14px)}
+.registration .attr-line .attr-name,.rail .panel .attr-line .attr-name{border:0;box-shadow:none;background:none;text-align:left;color:#e8d09a}
+.attr-explain{margin:2px 0;padding:4px;background:#20291e;border-left:2px solid #8e814c;color:#d4dbae;font:700 clamp(9px,1.32vw,12px)/1.13 ui-monospace,monospace}
+.attr-explain small{display:block;color:#b9ae87;font:400 clamp(8px,1.19vw,12px)/1.1 system-ui;margin-top:3px}
+.attr-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:auto}
+.registration .attr-presets button,.rail .panel .attr-presets button{min-height:25px;padding:2px 1px;font-size:clamp(7px,1.17vw,11px);white-space:nowrap}
+.with-attributes .appearance-pair{grid-template-columns:1fr .74fr}
+.origin-select{display:block;font:700 8px ui-monospace,monospace;color:#dbc895;margin-top:3px}
+.origin-select select{background:#242c20;color:#e8d5a5;border-color:#85744b;padding:2px 3px;font:700 clamp(9px,1.43vw,13px) system-ui;margin:1px 0 0;min-height:25px}
+.with-attributes .ready-stats{grid-template-columns:1fr 1fr;gap:2px;align-content:start;margin-top:2px}
+.with-attributes .ready-stats span{white-space:nowrap;gap:2px;padding:2px;font:700 clamp(7px,1.02vw,11px) ui-monospace,monospace;}
+.with-attributes .skill-picks{gap:2px}.registration.with-attributes .skill-picks button{min-height:27px}
+.with-attributes button[data-front^="special"] strong{text-align:right}
+@media (max-height:360px) and (orientation:landscape){.attr-line{grid-template-columns:minmax(0,1fr) 19px 18px 19px;padding:0}.attr-list{gap:1px}.registration .attr-line button{min-height:20px}.registration.with-attributes .skill-picks button{min-height:22px}.with-attributes .skill-picks small{font-size:7px}.attr-explain{padding:2px}.attr-explain small{margin-top:1px}.origin-select select{min-height:20px}.registration .attr-presets button{min-height:21px}}
+.with-attributes .attr-presets{margin-top:3px}
+.with-attributes .registration button{min-height:0}
+.registration.with-attributes .skill-picks button{min-height:22px}
+.with-attributes .skill-picks button small{font-size:clamp(7px,1vw,10px)}
+.with-attributes .skill-picks button{padding-block:1px!important}
+.with-attributes .ready-stats span{font-size:clamp(7px,.97vw,10px)}
+.registration.with-attributes .attr-line button{min-height:20px}
+.registration.with-attributes .attr-presets button{min-height:23px}
+@media(min-width:730px) and (orientation:landscape){
+ .shell:has(.growth-grid){--drawer-w:min(574px,59%)}
+ .growth-grid{display:grid;grid-template-columns:1.04fr 1fr;gap:6px;align-items:start}
+ .rail .attr-line button{min-height:20px!important}
+}
