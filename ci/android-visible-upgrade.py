@@ -85,15 +85,15 @@ try:
     verify("пропустить",(1115,666,1260,720),"rus+eng")
     frame("01-live-059-ru")
     click(1098,693)  # EN button at the observed centre of the adjacent fixed button.
-    verify("skip",(1080,655,1265,720))
+    verify("skip",(1180,678,1244,711))
     frame("02-live-059-en")
     for apk,code in [(APK60,64),(APK61,65)]:
         launch(apk,code,replace=True)
         # No language-selection tap after installing either APK. English on
         # first launch proves application-scoped WebView storage survived.
-        verify("skip",(1080,655,1265,720))
+        verify("skip",(1180,678,1244,711))
         frame(f"03-intro-{code}-retained-en")
-        verify("skip",(1080,655,1265,720),tap=True)
+        verify("skip",(1180,678,1244,711),tap=True)
         verify("settings",(0,70,850,701))
         frame(f"04-menu-{code}")
     print("PASS signed APKs on Android 14: install 0.59, retain EN across 0.60 and 0.61, play visible intros and reach both menus via real touch.",flush=True)
