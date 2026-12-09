@@ -165,7 +165,7 @@ const StrideArt53=(()=>{
  }
  function draw(c,args){
   const measured=!!(args.debugActor||args.preview68)&&!args.previewOld68&&!args.previewLegacy&&!args.previewWaist66;
-  const footfall69=measured&&!args.previewOld69;
+  const footfall69=measured&&!args.previewOld69,joined70=footfall69&&!args.previewOld70;
   const state=project({...args,measured,footfall69});if(!state)return false;
   const {key,x,y,h,image,pose,gear}=args,{body,physical,w}=state;
   const newGait=!!physical&&!args.previewLegacy&&!!(args.debugActor||args.preview66||args.preview68);
@@ -195,7 +195,7 @@ const StrideArt53=(()=>{
    // atlas. Camera art can never move the visible sole or change pants.
    const back=prepare(portrait66.rear.image,portrait66.rear.key,true);
    const stock=prepare(image,key,true);
-   LegPaint62.draw(c,state.rig,stock,physical,body,body.direction,true,w,back);
+   LegPaint62.draw(c,state.rig,stock,physical,body,body.direction,true,w,back,joined70);
    if(views.length===2){
     const scale=1.48,originX=x-h*.75-8,originY=y-h*1.125-5,
      sw=Math.ceil((h*1.5+16)*scale),sh=Math.ceil((h*.94+15)*scale);
@@ -212,7 +212,7 @@ const StrideArt53=(()=>{
    }else{
     const v=views[0];applied=layer(c,args,state,newGait,hem,portrait66[v.name==='back'?'rear':v.name]??null,v,true);
    }
-  }else applied=layer(c,args,state,newGait,hem,oldProfile);
+  }else applied=layer(c,args,state,newGait,hem,oldProfile,null,false,joined70);
   if(physical&&applied?.motion&&args.debugActor&&globalThis.gaitProbe63){
    const proof=globalThis.gaitProbe63,m=applied.motion;
    proof.seq++;proof.last={rig:physical,bend:m.arms.map(a=>a.bend),arms:m.arms.map(a=>a.angle),
@@ -225,7 +225,7 @@ const StrideArt53=(()=>{
   if(physical)LegPaint62.debug(c,physical,args.debugActor);
   return true;
  }
- function layer(c,args,state,newGait,hem,profile,portrait,upperOnly=false){
+ function layer(c,args,state,newGait,hem,profile,portrait,upperOnly=false,joined70=false){
   const {key,x,y,h,image,pose,gear}=args,{rig,unit,ux,w,lean,px,py,feet,physical}=state;
   let {sheet,body,flip}=state,motion=null;
   if(profile){
@@ -238,7 +238,7 @@ const StrideArt53=(()=>{
    body={...body,rear:portrait.name==='rear'||portrait.name==='back',continuous68:true,visualFlip:flip};
   }
   if(physical&&!upperOnly){
-   LegPaint62.draw(c,rig,sheet,physical,body,flip,newGait,args.previewWaist66?null:w);
+   LegPaint62.draw(c,rig,sheet,physical,body,flip,newGait,args.previewWaist66?null:w,null,joined70);
   }
   const attitude=portraitMetrics68[portrait?.name];
   c.save();c.translate(px,py);c.rotate(lean);c.scale(ux*flip*(attitude?.width??1),unit);

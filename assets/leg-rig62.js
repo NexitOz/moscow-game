@@ -236,7 +236,80 @@ const LegPaint62=(()=>{
   }
   return layers[step];
  }
- function clothRings(A,J,B,base,tex,bend,waist=false,tailor=null){
+ // The source x-coordinate marks the FOOT, not the top of its shaft.
+ // Measure the opaque original shaft and tread once for each equipped boot.
+ const collars70=new WeakMap();
+ function collar70(leg){
+  if(collars70.has(leg.image))return collars70.get(leg.image);
+  const c=leg.image.getContext('2d',{willReadFrequently:true}),w=leg.image.width,h=leg.image.height;
+  const data=c.getImageData(0,0,w,h).data;
+  function band(y){
+   if(y<0||y>=h)return null;
+   let from=-1,best=null;
+   for(let x=0;x<=w;x++){
+    if(x<w&&data[(y*w+x)*4+3]>158){
+     if(from<0)from=x;
+    }else if(from>=0){
+     const n=x-from,mid=(from+x)*.5,score=n-.45*Math.abs(mid-leg.x);
+     if(n>=4&&(!best||score>best.score))best={n,mid,score};
+     from=-1;
+    }
+   }
+   return best;
+  }
+  const spans=[0,2,4,6].map(d=>band(Math.round(leg.cuff)+d)).filter(Boolean);
+  const top=spans.length?spans.reduce((a,b)=>a+b.mid,0)/spans.length:leg.x;
+  const width=spans.length?spans.reduce((a,b)=>a+b.n,0)/spans.length:w*.19;
+  // A few source atlases marked the sole below the last opaque block.
+  // Ignore stray isolated edge pixels or leftover clipped fabric.
+  let sole=leg.sole,center=leg.x;
+  for(let y=Math.min(h-1,Math.ceil(leg.sole+7));y>=Math.max(leg.cuff+8,leg.sole-13);y--){
+   const b=band(y);if(b?.n>=Math.max(5,width*.24)){sole=y+.8;center=mix(leg.x,b.mid,.38);break;}
+  }
+  const m={top,width,sole,center};collars70.set(leg.image,m);return m;
+ }
+ function bootFit70(leg,sheet,f,bodyFlip,h,base){
+  const A=f.visible.ankle,K=f.visible.knee,raw=collar70(leg),stem=unit(K,A),ns=normal(stem);
+  const direction=Math.cos(f.a),side=Math.abs(direction)>.12?Math.sign(direction):bodyFlip;
+  const pitch=f.roll.pitch,u=h/sheet.h*(.85+.15*Math.abs(direction));
+  const O=LegRig62.project(f.roll.center),U=[u*side*Math.cos(pitch),-u*Math.sin(pitch)*(.63+.37*Math.abs(direction))];
+  const span=Math.max(9,raw.sole-leg.cuff),V=add(O,A,-1).map(d=>d/span);
+  const oldCross=unit([0,0],U),sign=oldCross[0]*ns[0]+oldCross[1]*ns[1]<0?-1:1;
+  const turned=unit([0,0],[mix(oldCross[0],ns[0]*sign,.47),mix(oldCross[1],ns[1]*sign,.47)]);
+  const shaft=cap(raw.width*Math.hypot(...U),base*.50,base*.75);
+  const mouth=add(A,unit(A,O),base*.115);
+  // Only the very end changes direction to meet the collar. An extra
+  // band higher up the leg would make a second false cuff in the calf.
+  const blend=.74;
+  const hemNormal=unit([0,0],[mix(ns[0],turned[0]*sign,blend),mix(ns[1],turned[1]*sign,blend)]);
+  const sewn=[{p:mouth,n:hemNormal,width:shaft+base*.088,t:1}];
+  const bottom=Math.min(leg.image.height-1,leg.cuff+Math.max(6,span*.43));
+  const rigid=(x,y)=>add(add(O,U,x-raw.center),V,y-raw.sole);
+  const shaftXY=(x,y)=>{
+   const a=cap((y-leg.cuff)/(bottom-leg.cuff),0,1),t=a*a*(3-2*a);
+   const p=add(add(A,turned,(x-raw.top)*shaft/Math.max(1,raw.width)),V,y-leg.cuff);
+   return lerp(p,rigid(x,y),t);
+  };
+  return {raw,O,U,V,rigid,shaftXY,bottom,sewn,A,shaft,turned,mouth};
+ }
+ function paintBoot70(c,leg,p){
+  const {O,U,V,raw,shaftXY,bottom}=p,image=leg.image,w=image.width,start=Math.max(0,leg.cuff-.5);
+  // Rigid heel and toe keep the previous step. The short shaft can turn
+  // under the trouser hem instead of leaving a rectangular disjoint lip.
+  c.save();c.transform(U[0],U[1],V[0],V[1],...O);
+  c.drawImage(image,0,bottom,w,image.height-bottom,-raw.center,bottom-raw.sole,w,image.height-bottom);
+  c.restore();
+  const left=Math.max(0,Math.floor(Math.min(raw.center,raw.top)-raw.width*.92)),
+   right=Math.min(w,Math.ceil(Math.max(raw.center,raw.top)+raw.width*1.12));
+  for(let i=0;i<5;i++){
+   const sy=mix(start,bottom+.12,i/5),ty=mix(start,bottom+.12,(i+1)/5);
+   const a=[left,sy],b=[right,sy],d=[left,ty],e=[right,ty];
+   const q=shaftXY(...a),r=shaftXY(...b),s=shaftXY(...d),t=shaftXY(...e);
+   triangle(c,image,a,b,d,q,r,s);
+   triangle(c,image,e,d,b,t,s,r);
+  }
+ }
+ function clothRings(A,J,B,base,tex,bend,waist=false,tailor=null,seam=null){
   const thigh=unit(A,J),shin=unit(J,B),ntl=normal(thigh),nsl=normal(shin);
   const bisect=unit([0,0],[thigh[0]+shin[0],thigh[1]+shin[1]]);
   const r=Math.min(base*.64,Math.hypot(J[0]-A[0],J[1]-A[1])*.29,
@@ -257,11 +330,11 @@ const LegPaint62=(()=>{
    [.63,O,nsl,.86],
    [.75,lerp(O,B,.36),nsl,.88],
    [.91,lerp(O,B,.86),nsl,.70],
-   [1,add(B,shin,base*.18),nsl,.63]
+   ...(seam?seam.map(q=>[q.t,q.p,q.n,q.width/base]):[[1,add(B,shin,base*.18),nsl,.63]])
   ];
   return samples.map(([t,p,n,f])=>{
    const profile=tex.clothWidths64[Math.round(t*(tex.height-1))];
-   const limbWidth=base*f*mix(1,profile,.24);
+   const limbWidth=base*f*(seam&&t>.99?1:mix(1,profile,.24));
    const half=(tailor&&t<.27?mix(tailor.width,limbWidth,t/.27):limbWidth)*.5;
    // A bent knee fills on the exposed side, without an unbounded miter or a
    // circular patch pasted onto two flat shafts. Art/articulation only.
@@ -288,10 +361,19 @@ const LegPaint62=(()=>{
   polygon(c,[d0,d1,d2].map(expand));c.clip();c.transform(a,b,x,y,e,f);
   c.drawImage(img,0,0);c.restore();
  }
- function textile(c,A,J,B,base,img,far,waist,tailor){
+ function textile(c,A,J,B,base,img,far,waist,tailor,seam=null){
   const u=unit(A,J),v=unit(J,B),bend=cap((1-u[0]*v[0]-u[1]*v[1])*.65,0,1);
-  const rings=clothRings(A,J,B,base,img,bend,waist,tailor);
-  c.save();polygon(c,[...rings.map(q=>q.left),...rings.map(q=>q.right).reverse()]);c.clip();
+  const rings=clothRings(A,J,B,base,img,bend,waist,tailor,seam);
+  c.save();
+  if(seam){
+   const hem=rings.at(-1),turned=unit(rings.at(-2).p,hem.p),round=add(hem.p,turned,base*.086);
+   c.beginPath();c.moveTo(...rings[0].left);
+   for(const r of rings.slice(1))c.lineTo(...r.left);
+   c.quadraticCurveTo(...round,...hem.right);
+   for(const r of rings.slice(0,-1).reverse())c.lineTo(...r.right);
+   c.closePath();
+  }else polygon(c,[...rings.map(q=>q.left),...rings.map(q=>q.right).reverse()]);
+  c.clip();
   // Colour undercoat protects the silhouette in near-edge-on frames without
   // leaving the background visible through subpixel triangle joints.
   const x=Math.min(A[0],J[0],B[0])-base*2,y=Math.min(A[1],J[1],B[1])-base*2;
@@ -398,7 +480,7 @@ const LegPaint62=(()=>{
   c.clip();c.drawImage(image,l,-up,width,up+drop);
   c.restore();
  }
- function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null,seatSource=null){
+ function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null,seatSource=null,joined70=false){
   const ordered=[...model.feet].sort((a,b)=>whole66&&Math.abs(body?.u??0)>.16?
    a.hip[1]-b.hip[1]:a.planar[1]-b.planar[1]);
   // Both near and far sleeves share an anatomical depth order with their
@@ -415,22 +497,25 @@ const LegPaint62=(()=>{
    const f=ordered[layer],leg=sheet.legs[f.i],pts=f.visible;
    const shade=layer===0,material=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg);
    const tex=seatSource?clothDye68(material,texture(leg,rig,f.i,seatSource.legs[f.i]),(-body.v+.09)/.83):material;
-   const rings=textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66,tailored?.shared[f.i]);
+   const boot=joined70&&f.roll?bootFit70(leg,sheet,f,flip,model.h,base):null;
+   if(boot)paintBoot70(c,leg,boot);
+   const rings=textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66,tailored?.shared[f.i],boot?.sewn);
    mesh?.push(rings);
+   if(boot)continue;
    // Original rigid boot from the equipped sprite. Its sole pivot is the
    // exact debug dot; the cuff centre maps to the ankle solved above.
    const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,span=Math.max(1,leg.sole-leg.cuff);
    const side=Math.abs(Math.cos(f.a))>.12?Math.sign(Math.cos(f.a)):flip;
    const ux=model.h/sheet.h*(.85+.15*Math.abs(Math.cos(f.a)));
    const contact=f.roll;
-   const boot=contact?LegRig62.project(contact.center):pts.sole;
+   const origin=contact?LegRig62.project(contact.center):pts.sole;
    // Pitch the boot along the ground heading, but keep front-on shoes
    // wide enough to remain visible near the isometric depth axis. Its
    // painted cuff and mechanical ankle still share the exact same point.
    const pitch=contact?.pitch??0,cs=Math.cos(pitch),sn=Math.sin(pitch);
-   c.save();c.translate(...boot);
+   c.save();c.translate(...origin);
    c.transform(ux*side*cs,-ux*sn*(.63+.37*Math.abs(Math.cos(f.a))),
-    (boot[0]-pts.ankle[0])/span,(boot[1]-pts.ankle[1])/span,0,0);
+    (origin[0]-pts.ankle[0])/span,(origin[1]-pts.ankle[1])/span,0,0);
    c.drawImage(leg.image,0,srcY,leg.image.width,qh,-leg.x,srcY-leg.sole,leg.image.width,qh);
    c.restore();
   }
@@ -460,5 +545,5 @@ const LegPaint62=(()=>{
   }
   c.restore();
  }
- return Object.freeze({draw,debug,texture});
+ return Object.freeze({draw,debug,texture,bootFit70});
 })();
