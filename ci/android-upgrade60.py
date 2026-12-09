@@ -54,6 +54,15 @@ def find(label, *, timeout=32, press=False, contains=False, disabled=False, swip
             root = hierarchy()
         except (RuntimeError, sp.SubprocessError, ET.ParseError):
             continue
+        overlay = next((n for n in root.iter("node") if n.get("package") == "android"
+                        and n.get("class") == "android.widget.Button"
+                        and text(n) in ("Got it", "Понятно")), None)
+        if overlay is not None and any("Viewing full screen" in text(n)
+                                       or "Полноэкранный режим" in text(n) for n in root.iter("node")):
+            x1,y1,x2,y2 = map(int,re.findall(r"-?\d+", overlay.get("bounds","")))
+            adb("shell", "input", "tap", (x1+x2)//2, (y1+y2)//2)
+            print("Dismissed Android first-use fullscreen tip.", flush=True)
+            continue
         parents = {child:parent for parent in root.iter() for child in parent}
         matches = []
         for n in root.iter("node"):
@@ -77,6 +86,7 @@ def find(label, *, timeout=32, press=False, contains=False, disabled=False, swip
         if matches:
             _, _, _, (x1,y1,x2,y2), content = min(matches)
             if press:
+                print(f"Tap {label}", flush=True)
                 adb("shell", "input", "tap", (x1+x2)//2, (y1+y2)//2)
             return content
         if swipe:
@@ -110,7 +120,7 @@ try:
     tap("Проверить караулку", contains=True, swipe=True)
     tap("Забрать всё")
     tap("Вещи")
-    tap("Куртка", swipe=True)
+    tap("Куртка", contains=True, swipe=True)
     tap("Надеть", swipe=True)
     find("Снять", swipe=True)
     shot("01-equipped-059")
@@ -128,7 +138,7 @@ try:
     tap("Ручное сохранение", contains=True)
     find("Площадь трёх вокзалов", contains=True)
     tap("Вещи")
-    tap("Куртка", swipe=True)
+    tap("Куртка", contains=True, swipe=True)
     find("Снять", swipe=True)
     shot("04-equipped-060")
     tap("Журнал")
