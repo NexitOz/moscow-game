@@ -10,21 +10,31 @@ const Front=(()=>{
  let pausedByBackground=false, audioBlocked=false;
  const arch=window.CHRONICLE;
  const btn=(t,k,c='',off=false)=>'<button data-front="'+k+'" class="'+c+'" '+(off?'disabled':'')+'>'+t+'</button>';
+ function languagePicker(){
+  const code=Locale54.language();
+  return '<fieldset class="front-language54"><legend>Язык игры</legend><div class="front-toggles" data-no-l10n>'+
+   ['ru','en'].map(code2=>'<button type="button" class="'+(code2===code?'active':'')+'" aria-pressed="'+(code2===code)+'" data-front="lang:'+code2+'">'+(code2==='ru'?'Русский':'English')+'</button>').join('')+
+   '</div><p>Интерфейс и субтитры. Озвучка остаётся русской.</p></fieldset>';
+ }
+ function introLanguage(){
+  const en=Locale54.language()==='en';
+  return '<button data-no-l10n class="archive-language54" data-front="lang:'+(en?'ru':'en')+'" aria-label="'+(en?'Переключить на русский':'Switch to English')+'">'+(en?'RU':'EN')+'</button>';
+ }
  function auto(){const state=read(SAVE);return hooks?.valid(state)?{state}:null;}
  function slot(k){const item=k==='auto'?auto():read(k==='manual'?MANUAL:PREV);return hooks?.valid(item?.state)?item:null;}
  function menuLines(){
   return '<div class="front-copy"><span class="front-code">М–00 / ПОДЗЕМНЫЙ АРХИВ</span><p class="front-city">МОСКВА · 2041</p><h1>НУЛЕВАЯ<br>ЛИНИЯ</h1><p class="front-motto">На поверхности всё стихло. Под землёй ещё отвечают.</p><nav class="front-menu" aria-label="Главное меню">'+[
    ['Играть','play'],['Загрузить','load'],['Настройки','settings'],['История об игре','history'],['Выход','exit']
-  ].map(([t,k],i)=>btn('<small>0'+(i+1)+'</small><span>'+t+'</span>',k,i===0?'primary':'',k==='load'&&!['auto','manual','prev'].some(slot))).join('')+'</nav><span class="front-edition">ВЕРСИЯ 0.38 / ОФЛАЙН</span></div>';
+  ].map(([t,k],i)=>btn('<small>0'+(i+1)+'</small><span>'+t+'</span>',k,i===0?'primary':'',k==='load'&&!['auto','manual','prev'].some(slot))).join('')+'</nav><span class="front-edition">ВЕРСИЯ 0.54 / ОФЛАЙН</span></div>';
  }
  function card(title,body){return '<section class="front-card"><div class="front-card-head"><h2>'+title+'</h2>'+btn('Назад','menu')+'</div><div class="front-card-body">'+body+'</div></section>';}
  function illustrate(n){
   const valid=slot(n), xp=valid?.state?.xp||0;
-  return valid?hooks.zone(valid.state)+' · уровень '+hooks.level(xp)+(valid.state.hp?'':' · персонаж погиб')+(valid.stamp?' · '+new Date(valid.stamp).toLocaleDateString('ru-RU'):''):'Нет сохранения';
+  return valid?hooks.zone(valid.state)+' · уровень '+hooks.level(xp)+(valid.state.hp?'':' · персонаж погиб')+(valid.stamp?' · '+new Date(valid.stamp).toLocaleDateString(Locale54.locale()):''):'Нет сохранения';
  }
  function creatorMenu(){
   const profile=Creator.sane(draft), o=Progression.origins[profile.origin];
-  const sample={xp:0,inventory:{},hand:null,body:null,origin:profile.origin,profile,attributes:profile.attributes,thirst:5};
+  const sample={xp:0,inventory:{},hand:null,body:null,origin:profile.origin,profile,attributes:profile.attributes,thirst:5,hunger:0};
   const hp=Combat.maxHP(sample),ap=Combat.maxAP(sample),hit=Combat.describe(sample), remaining=Attributes.left(profile.attributes);
   const bodyFile=Creator.bodies[profile.body].art;
   const pressed=(html,on)=>html.replace(' class=', ' aria-pressed="'+on+'" class=');
@@ -49,7 +59,7 @@ const Front=(()=>{
   if(playing)return;
   root.dataset.page=page;
   if(page==='intro'){
-   root.innerHTML='<section class="archive"><div class="archive-art"></div><div class="archive-grain"></div><div class="archive-head"><span>М–00 / ДОСТУП К ХРОНИКЕ</span><span id="archive-label">ВОССТАНОВЛЕННАЯ КОПИЯ</span></div><div id="archive-ready"><span>ВОССТАНОВЛЕННАЯ ЗАПИСЬ / 01</span><h2>Как стих мир</h2><p>Хроника катастрофы</p></div><div id="archive-caption" hidden></div><div class="archive-bottom"><div id="archive-track" role="progressbar" aria-label="Хроника" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="archive-buttons">'+btn('Смотреть','toggle','primary')+btn(pref.music?'Звук':'Без звука','mute')+btn('Пропустить','skip')+'</div></div></section>';
+   root.innerHTML='<section class="archive"><div class="archive-art"></div><div class="archive-grain"></div><div class="archive-head"><span>М–00 / ДОСТУП К ХРОНИКЕ</span><span id="archive-label">ВОССТАНОВЛЕННАЯ КОПИЯ</span></div><div id="archive-ready"><span>ВОССТАНОВЛЕННАЯ ЗАПИСЬ / 01</span><h2>Как стих мир</h2><p>Хроника катастрофы</p></div><div id="archive-caption" hidden></div><div class="archive-bottom"><div id="archive-track" role="progressbar" aria-label="Хроника" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="archive-buttons">'+btn('Смотреть','toggle','primary')+btn(pref.music?'Звук':'Без звука','mute')+introLanguage()+btn('Пропустить','skip')+'</div></div></section>';
    showShot(0,false);return;
   }
   const blurb=notice?'<p class="front-notice" role="status">'+notice+'</p>':'';
@@ -60,7 +70,7 @@ const Front=(()=>{
   }
   if(page==='create'){root.innerHTML=creatorMenu();return;}
   if(page==='settings'){
-   root.innerHTML=card('Настройки','<label class="volume-line" for="front-volume">Громкость хроники <output id="front-volume-out">'+pref.music+'%</output></label><input id="front-volume" aria-label="Громкость хроники" type="range" min="0" max="100" value="'+pref.music+'"><div class="front-toggles">'+btn('Субтитры хроники: '+(pref.subs?'вкл.':'выкл.'),'subtitles')+'</div><p>Звук игры</p>'+Soundscape.controls(true));return;
+   root.innerHTML=card('Настройки',languagePicker()+'<label class="volume-line" for="front-volume">Громкость хроники <output id="front-volume-out">'+pref.music+'%</output></label><input id="front-volume" aria-label="Громкость хроники" type="range" min="0" max="100" value="'+pref.music+'"><div class="front-toggles">'+btn('Субтитры хроники: '+(pref.subs?'вкл.':'выкл.'),'subtitles')+'</div><p>Звук игры</p>'+Soundscape.controls(true));return;
   }
   if(page==='credits'){
    root.innerHTML=card('Титры и данные','<p>Карта: © OpenStreetMap contributors. Данные ODbL 1.0, openstreetmap.org/copyright.</p><p>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. CC BY 4.0, esa-worldcover.org/en/data-access.</p>'+((typeof Dance35Reels!=='undefined'&&Object.keys(Dance35Reels).length)?'<p>«Тихий час»: видеонарезки из предоставленной подборки для частного теста. Человек в кадре не обозначает персонажа игры.</p>':'')+btn('К истории','history'));
@@ -175,6 +185,12 @@ const Front=(()=>{
   }
   if(key==='npcvoices'){NpcVoice.setEnabled(!NpcVoice.enabled());render();return;}
   if(key==='effect'||key.startsWith('audio:')){const k=key==='effect'?'effects':key.slice(6);Soundscape.set(k,!Soundscape.on(k));render();return;}
+  if(key.startsWith('lang:')){
+   // Do not re-render or restart the introduction: keep the Russian audio clock.
+   if(!Locale54.set(key.slice(5)))return;
+   if(page==='intro'){b.outerHTML=introLanguage();return;}
+   render();return;
+  }
   if(key==='subtitles'){pref.subs=!pref.subs;write(PREF,pref);render();return;}
   if(key==='replay'){switchPage('intro');return startPlayback();}
   if(key==='play')return startCreator();

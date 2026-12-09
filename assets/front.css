@@ -43,3 +43,13 @@
 @media (orientation:portrait){.front{display:none!important}}
 @media (max-height:480px) and (orientation:landscape){.front-copy{padding-block:8px}.front-copy h1{font-size:clamp(32px,5.9vw,66px)}.front-menu button{min-height:34px}}
 @media (max-height:360px) and (orientation:landscape){.front-copy h1{font-size:clamp(27px,5.6vw,46px)}.front-menu button{min-height:32px}}
+
+.front-language54{margin:0 0 11px;padding:7px 9px;border:1px solid #72613e;background:#292b20b3;color:#ebdfb8}
+.front-language54 legend{padding:0 6px;font-size:12px;letter-spacing:.07em;color:#e3c991}
+.front-language54 p{font-size:12px;margin:6px 0 0!important;color:#c5bb9c}
+.front-language54 button.active{border-color:#dcbd7c;background:#615236}
+.archive-language54{min-width:42px}
+:lang(en) .front-menu button span,:lang(en) .front-toggles button{text-wrap:balance}
+:lang(en) #archive-caption,:lang(en) .film42-captions{overflow-wrap:break-word}
+
+:lang(en) .console .spots button{font-size:clamp(8px,1.18vw,12px);overflow-wrap:anywhere}
