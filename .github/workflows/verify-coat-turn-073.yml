@@ -74,6 +74,16 @@ jobs:
           assert payload(argv[1]) == "bc74a2bf32f3837dd3692247986d999564b7c0113cb6e671902ae5f296b69df4"
           print(f"Android 0.73 runtime SHA-256: {payload(argv[1])}")
           PY
+      - name: Keep the signed test APK for download
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MoscowGame-0.73.0-CoatTurn-Test
+          path: |
+            ${{ runner.temp }}/coat-turn-073-pkg/MoscowGame_0.73.0_CoatTurn_Preview.apk
+            ${{ runner.temp }}/coat-turn-073-pkg/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 10
+          compression-level: 0
       - name: Boot Android 14 and verify install-over with real UI
         run: |
           set -euo pipefail
