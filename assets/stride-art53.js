@@ -21,7 +21,7 @@ const StrideArt53=(()=>{
  });
  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  const mix=(a,b,t)=>a+(b-a)*t;
- const sheets=new WeakMap();
+ const sheets=new WeakMap(),animatedSheets=new WeakMap();
  function splitAt(rig,y){
   const g=rig.gap;if(y<=g[0][0])return g[0][1];
   for(let i=1;i<g.length;i++)if(y<=g[i][0]){
@@ -29,10 +29,11 @@ const StrideArt53=(()=>{
   }
   return g.at(-1)[1];
  }
- function prepare(image,key){
-  const existing=sheets.get(image);
+ function prepare(image,key,articulated){
+  const cache=articulated?animatedSheets:sheets,existing=cache.get(image);
   if(existing?.key===key)return existing;
   const rig=rigs[key],w=image.naturalWidth,h=image.naturalHeight,top=Math.round(h*rig.top);
+  const upper=articulated?Upper59.prepare(image,key,top):null;
   const legs=[rig.near,rig.far].map(([cuff,x,sole],i)=>{
    const leg=document.createElement('canvas');leg.width=w;leg.height=h-top;
    const ctx=leg.getContext('2d',{alpha:true});
@@ -44,9 +45,10 @@ const StrideArt53=(()=>{
    ctx.beginPath();ctx.moveTo(edge,0);
    for(const [y,u] of rows)ctx.lineTo(u*w+overlap,y*h-top);
    ctx.lineTo(edge,h-top);ctx.closePath();ctx.clip();ctx.drawImage(image,0,-top);
+   if(upper){ctx.globalCompositeOperation='destination-out';ctx.drawImage(upper.mask,0,-top);}
    return {image:leg,cuff:clamp(Math.round(h*cuff)-top,2,h-top-1),x:x*w,sole:sole*h-top};
   });
-  const result={key,top,w,h,legs};sheets.set(image,result);return result;
+  const result={key,top,w,h,legs,upper};cache.set(image,result);return result;
  }
  // Piecewise linear deformation in the original sprite's local axes. Width is
  // never warped; shoe/sole is drawn as a single unscaled patch.
@@ -119,7 +121,7 @@ const StrideArt53=(()=>{
   // Never borrow another actor's lower body for new content. Until a new
   // sprite has landmarks, its own full sheet remains the safe fallback.
   if(!Object.hasOwn(rigs,key)||!image?.naturalWidth||!pose||!heading&&pose.active<.003&&pose.crouch===0)return false;
-  const sheet=prepare(image,key),rig=rigs[key],unit=h/sheet.h,body=heading?Facing57.view(heading.a,heading.side):null,ux=unit*widthScale*(body?.width||1),w=sheet.w*ux;
+  const sheet=prepare(image,key,!!heading),rig=rigs[key],unit=h/sheet.h,body=heading?Facing57.view(heading.a,heading.side):null,ux=unit*widthScale*(body?.width||1),w=sheet.w*ux;
   const flip=body?.direction??(dir<0?-1:1);
   const cadence=body?Math.sin(pose.phase*Math.PI)*pose.active:0;
   const lean=body?(body.u*pose.lean*.76+cadence*.020):flip*pose.lean*.68;
@@ -202,9 +204,17 @@ const StrideArt53=(()=>{
   c.restore();
   // Draw the whole jacket, hands, torso and head from the very same sheet.
   const upper=body?.rear?(sheet.rear??=RearArt57.create(image,sheet.top,key)):image;
-  c.drawImage(upper,0,0,sheet.w,sheet.top+1,0,0,sheet.w,sheet.top+1);
+  if(body&&sheet.upper){
+   const speed=pose.speed??(pose.active*(Locomotion53.speeds.walk+
+     (Locomotion53.speeds.run-Locomotion53.speeds.walk)*pose.run));
+   const motion=Motion59.pose({speed,phase:pose.phase,active:pose.active,
+    crouch:pose.crouch>0,hand:gear?.held===false?null:gear?.hand,bearing:body,calm:pose.calm});
+   const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,
+    key,dir:1,bearing57:body,motionHand59,...gear}):null;
+   Upper59.paint(c,sheet.upper,upper,{motion,bearing:body,flip,paintGear});
+  }else c.drawImage(upper,0,0,sheet.w,sheet.top+1,0,0,sheet.w,sheet.top+1);
   c.restore();
-  if(gear)GearLook49.draw(c,{x:px,y:py,h,w,key,dir:flip,pose:{angle:lean},bearing57:body,...gear});
+  if(gear&&!(body&&sheet.upper))GearLook49.draw(c,{x:px,y:py,h,w,key,dir:flip,pose:{angle:lean},bearing57:body,...gear});
   return true;
  }
  const keys=Object.freeze(Object.keys(rigs));

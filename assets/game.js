@@ -2238,6 +2238,11 @@ function atmosphere(ms){
  }
 }
 const animMs53=anim=>anim?.ms??105*(anim?.steps.length||0);
+function rate59(anim,now){
+ if(!anim?.rail)return 0;
+ const t=Math.max(0,Math.min(1,(now-anim.at)/(animMs53(anim)||1)));
+ return Math.min(Locomotion53.speeds[anim.mode]||95,anim.rail.total/(animMs53(anim)||1)*1000*(1-.52*Math.cos(2*Math.PI*t)));
+}
 function animDistance53(anim,now){
  const t=Math.max(0,Math.min(1,(now-anim.at)/(animMs53(anim)||1)));
  // Smooth acceleration and braking without delaying the gameplay turn clock.
@@ -2352,7 +2357,8 @@ function draw(){
  const [x,y]=iso(sx,sy);
  const shot=effects.strike, act=effects.act, calm=Visuals.reduced.matches, base=heroLook(), walking=motion||turnAnim;
  const distance53=motion?motion.distance:turnAnim?.rail?animDistance53(turnAnim,now):0;
- const stride53=walking?.rail?Locomotion53.stance(walking.rail,distance53,walking.mode,calm,motion?.runMix):null;
+ const stride53=walking?.rail?{...Locomotion53.stance(walking.rail,distance53,walking.mode,calm,motion?.runMix),
+  speed:motion?.speed??rate59(turnAnim,now),calm}:null;
  if(faceOwner57!==S||faceZone57!==S.zone){faceOwner57=S;faceZone57=S.zone;heroFace57=null;}
  const lookAt57=act?.object??(S.enemy?iso(S.enemy.x,S.enemy.y):null);
  const axis57=stride53?.dir??(lookAt57?[lookAt57[0]-x,lookAt57[1]-y]:null);
@@ -2526,7 +2532,7 @@ function draw(){
     const pose=enemy.id==='roadraider'?'roadraider':enemy.id==='stationmerc'?'stationmerc':enemy.id==='eastcopper43'?'eastcopper43':enemy.skin|| (receiving&&shot.ranged?'levfire':hitMotion>.12?'levhit':'levidle');
     const key=readyArt(pose,'denis'),spec=Loot27.specFor(enemy),gear=bodyVisual49(enemy.loadout?.clothing??spec.clothing,enemy.loadout?.weapon??spec.weapon);
     const step=enemy.hp>0&&enemyAnim?.rail&&!hitMotion&&now>=enemyAnim.at
-      ?Locomotion53.stance(enemyAnim.rail,animDistance53(enemyAnim,now),enemyAnim.mode,calm):null;
+      ?{...Locomotion53.stance(enemyAnim.rail,animDistance53(enemyAnim,now),enemyAnim.mode,calm),speed:rate59(enemyAnim,now),calm}:null;
     const old=enemyFace57.get(enemy),axis=step?.dir??[x-ex,y-ey];
     const heading=face57(old,axis,now,dir,step?.run||0,calm);
     enemyFace57.set(enemy,heading);

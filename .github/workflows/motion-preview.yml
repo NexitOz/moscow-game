@@ -1,0 +1,124 @@
+name: Moscow whole-body locomotion Android preview
+on:
+  push:
+    branches:
+      - preview/motion-0.59
+permissions:
+  contents: read
+concurrency:
+  group: moscow-motion-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/preview/motion-0.59'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Materialize reviewed game source
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(python3 ci/prepare-release.py --workspace "$RUNNER_TEMP/moscow-test")" = 0.59.0
+      - name: Check existing chapter and equipment rules
+        working-directory: ${{ runner.temp }}/moscow-test
+        run: |
+          set -euo pipefail
+          for test in test-tag-story51.cjs test-tag-world51.cjs test-tag-events51.cjs test-tag-risk51.cjs test-kursk-story50.cjs test-kursk-world50.cjs test-kursk-events50.cjs test-gear49.cjs test-depots49.cjs; do
+            node "$test"
+          done
+      - name: Sign a compatible Android preview
+        working-directory: ${{ runner.temp }}/moscow-test
+        env:
+          KS_PREVIEW_SIGNING: ${{ secrets.MOSCOW_ANDROID_SIGNING_JKS_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS_PREVIEW_SIGNING"
+          mkdir -p build "$RUNNER_TEMP/facing57-pkg"
+          trap 'rm -f -- build/test-signing.jks' EXIT
+          printf '%s' "$KS_PREVIEW_SIGNING" | base64 --decode > build/test-signing.jks
+          unset KS_PREVIEW_SIGNING
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          if [[ ! -x "$ANDROID_BUILD_TOOLS/aapt" || ! -r "$ANDROID_JAR" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34"
+          fi
+          apk=MoscowGame_0.59.0_Motion.apk
+          APK_OUTPUT="$RUNNER_TEMP/facing57-pkg/$apk" bash build-android.sh
+          "$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/facing57-pkg/$apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: 515f85a6bd1834400d19d9c003383c81986ee1ad655ee854141dc37d572c8e06'
+          cd "$RUNNER_TEMP/facing57-pkg"
+          sha256sum "$apk" > SHA256SUMS.txt
+      - name: Exercise all routes and mobile touches from the exact signed APK assets
+        working-directory: ${{ runner.temp }}/moscow-test
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/facing57-pkg"
+          unzip -q "$pkg/MoscowGame_0.59.0_Motion.apk" 'assets/*' -d "$RUNNER_TEMP/facing57-signed"
+          npm install --prefix "$RUNNER_TEMP/pw" --no-fund --no-audit --ignore-scripts --save-exact playwright@1.58.2
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules" ASSET_ROOT="$RUNNER_TEMP/facing57-signed/assets"
+          if command -v google-chrome >/dev/null; then
+            export CHROME="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install chromium
+          fi
+          node test-gait55.cjs
+          node test-facing57.cjs
+          node test-footwork58.cjs
+          node test-footwork58-ui.cjs
+          node test-motion59.cjs
+          node test-motion59-ui.cjs
+          PROOF="$RUNNER_TEMP/facing57-directions" node test-facing57-ui.cjs
+          PROOF="$RUNNER_TEMP/facing57-matrix" node test-wardrobe56.cjs
+          PROOF="$RUNNER_TEMP/facing57-equipment" node test-wardrobe56-ui.cjs
+          node test-nav52-audit.cjs
+          PROOF="$RUNNER_TEMP/nav52-proof" node test-nav52-ui.cjs
+          PROOF="$RUNNER_TEMP/gait53-proof" node test-gait53-ui.cjs
+          PROOF="$RUNNER_TEMP/facing57-npc" node test-gait55-npc.cjs
+          PROOF="$RUNNER_TEMP/facing57-locale" node test-lang54-ui.cjs
+          (cd "$pkg" && sha256sum -c SHA256SUMS.txt)
+      - name: Keep the installable preview and its byte digest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: moscow-motion-059-signed
+          path: |
+            ${{ runner.temp }}/facing57-pkg/MoscowGame_0.59.0_Motion.apk
+            ${{ runner.temp }}/facing57-pkg/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 10
+
+  publish:
+    needs: build
+    if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/preview/motion-0.59'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Publish identical tested bytes as a non-Latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=MoscowGame_0.59.0_Motion.apk
+          tag=v0.59.0-test.1
+          dir="$(mktemp -d)"
+          cd "$dir"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name moscow-motion-059-signed
+          test "$(find . -maxdepth 1 -type f | wc -l)" = 2
+          grep -Ex "[0-9a-f]{64}  $apk" SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Refusing to overwrite an existing preview"
+            exit 1
+          fi
+          printf '%s\n' 'Тестовое обновление «Ритм». В ходьбе и беге отдельно двигаются плечи, локти, кисти и голова. Между стойкой, шагом и бегом переходим по фактической скорости, не сбрасывая шаг. Сохранили опорные точки, одежду и управление касаниями.' 'Русский и английский текст, оригинальная русская озвучка. Ставь поверх 0.58 без удаления; прежде сделай ручное сохранение.' 'Проверены касания и боевые ходы на ассетах подписанного APK в мобильном Chromium. Не проверялось на физическом Android.' > notes.txt
+          gh release create "$tag" "$apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title '0.59 «Ритм» • тест' --notes-file notes.txt
+          mkdir check
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$apk" --dir check
+          cmp "$apk" "check/$apk"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false

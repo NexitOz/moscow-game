@@ -186,7 +186,7 @@ const GearLook49=Object.freeze((()=>{
   line(g,[[-.082,-.018],[-.048,-.058],[-.001,-.07],[.051,-.052],[.075,-.020]],rim,.011);
   line(g,[[-.070,.036],[-.017,.043],[.054,.031]],rim,.010);
  }
- function draw(g,{x=0,y=0,h=109,w,key='',body,hand,dir=1,pose={},held=true,bearing57=null}={}){
+ function draw(g,{x=0,y=0,h=109,w,key='',body,hand,dir=1,pose={},held=true,bearing57=null,motionHand59=null}={}){
   if(!g||!(h>0)||!(coats[body]||held&&arms[hand]))return;
   const [bX,bY,bW,bH,hX,hY,angle]=profile(key,pose),p=typeof pose==='object'&&pose?pose:{};
   const wid=Number.isFinite(w)?Math.max(.85,Math.min(1.15,w/(h*(key.includes('fire')?.60:key.includes('strike')?.74:key.includes('walk')||key.includes('step')?.54:.38)))):1;
@@ -197,13 +197,13 @@ const GearLook49=Object.freeze((()=>{
     g.save();
     const isIdle=key.startsWith('body'), xOff=key.endsWith('strike')?.043:key.endsWith('fire')?.080:key.endsWith('crouch')?.031:.028;
     g.translate(bX+xOff,bY-(key.endsWith('strike')?.065:isIdle?.112:.126));
-    g.rotate(key.endsWith('fire')?-.12:key.endsWith('reach')?.13:0);if(bearing57?.rear)backHelmet(g,body==='plate49');else helmet(g,body==='plate49');g.restore();
+    g.rotate((key.endsWith('fire')?-.12:key.endsWith('reach')?.13:0)+(motionHand59?.headAngle||0));if(bearing57?.rear)backHelmet(g,body==='plate49');else helmet(g,body==='plate49');g.restore();
    }
   }
   if(held&&arms[hand]){
    // Put the grip at the drawn hand, not at the actor feet. The transforms
    // mirror alongside the animated sprite even on attack and ragdoll frames.
-   g.save();g.translate(hX*wid+(bearing57?.rear?.038:0),hY);g.rotate(angle+(bearing57?.rear?.40:0));if(bearing57)g.scale(.76+.24*Math.abs(bearing57.u),1);weapon(g,hand);g.restore();
+   g.save();g.translate(hX*wid+(bearing57?.rear?.038:0)+(motionHand59?.dx||0),hY+(motionHand59?.dy||0));g.rotate(angle+(bearing57?.rear?.40:0)+(motionHand59?.angle||0));if(bearing57)g.scale(.76+.24*Math.abs(bearing57.u),1);weapon(g,hand);g.restore();
   }
   g.restore();
  }

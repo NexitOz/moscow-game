@@ -51,7 +51,7 @@ const root=process.env.ASSET_ROOT||'assets';
       ctx.drawImage=function(i,...rest){
        // Cloth mesh and unscaled footwear are both prepared from the
        // equipped actor's source. Don't treat the rear head as leg art.
-       if(i instanceof HTMLCanvasElement&&!i.dataset.outfit57)seen.add(i);
+       if(i instanceof HTMLCanvasElement&&!i.dataset.outfit57&&!i.dataset.outfit59&&!i.dataset.arm59)seen.add(i);
        return m.call(this,i,...rest);
       };
       ctx.clearRect(0,0,360,260);StrideArt53.draw(ctx,args);ctx.drawImage=m;
