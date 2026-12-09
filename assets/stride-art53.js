@@ -216,7 +216,7 @@ const StrideArt53=(()=>{
   if(physical&&applied?.motion&&args.debugActor&&globalThis.gaitProbe63){
    const proof=globalThis.gaitProbe63,m=applied.motion;
    proof.seq++;proof.last={rig:physical,bend:m.arms.map(a=>a.bend),arms:m.arms.map(a=>a.angle),
-    coat:m.hem63??null,lean:m.forward,view66:applied.key,views68:views};
+    coat:m.hem63??null,lean:m.forward,view66:applied.key,views68:views,coat73:applied.coat73};
    if(proof.drawNeutral){
     const sample={...args,debugActor:false,actorToken:null,previewCloth:m.hem63,preview66:newGait,preview68:measured};
     proof.drawNeutral(ctx=>draw(ctx,sample),x,y,h,sample);
@@ -261,7 +261,8 @@ const StrideArt53=(()=>{
   c.restore();
   }
   // Draw the whole jacket, hands, torso and head from the very same sheet.
-  const upper=profile?.image??(portrait?image:newGait?RearArt57.turned(image,sheet.top,key,Gait66.turnTexture(body.v)):
+  const coatTurn=body&&newGait&&(args.debugActor||args.preview68)&&!args.previewOld73?Upper59.turnCoat(key,body):null;
+  const upper=profile?.image??(portrait||coatTurn?image:newGait?RearArt57.turned(image,sheet.top,key,Gait66.turnTexture(body.v)):
    body?.rear?(sheet.rear??=RearArt57.create(image,sheet.top,key)):image);
   if(body&&sheet.upper){
    const speed=pose.speed??(pose.active*(Locomotion53.speeds.walk+
@@ -290,11 +291,11 @@ const StrideArt53=(()=>{
    }
    const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,
     key,dir:1,bearing57:body,motionHand59,...gear}):null;
-   Upper59.paint(c,sheet.upper,upper,{motion,bearing:body,flip,paintGear,tailored67:newGait&&!args.previewWaist66});
+   Upper59.paint(c,sheet.upper,upper,{motion,bearing:body,flip,paintGear,tailored67:newGait&&!args.previewWaist66,coatTurn});
   }else c.drawImage(upper,0,0,sheet.w,sheet.top+1,0,0,sheet.w,sheet.top+1);
   c.restore();
   if(gear&&!(body&&sheet.upper))GearLook49.draw(c,{x:px,y:py,h,w,key,dir:flip,pose:{angle:lean},bearing57:body,...gear});
-  return {motion,key:profile?.key??key};
+  return {motion,key:profile?.key??key,coat73:coatTurn?.index};
  }
  // Registered characters stay distinct from their alternate camera art.
  const keys=Object.freeze(Object.keys(rigs).filter(k=>!/^bodymiddle66(?:front|rear|side)$/.test(k)));

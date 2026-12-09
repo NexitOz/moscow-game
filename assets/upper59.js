@@ -54,6 +54,24 @@ const Upper59=(()=>{
  const mix=(a,b,t)=>a+(b-a)*t;
  const ease=t=>t*t*(3-2*t);
  const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+ // A single, pre-registered coat/head surface per yaw. The sleeves,
+ // shoulder motion and hem lag remain animated, not baked in the sheet.
+ const coat73={};
+ for(const [key,w,top] of [['coated',128,265],['bodycoat',162,271]]){
+  const image=new Image();
+  const frames=37,columns=7,h=top+1,pad=2;
+  coat73[key]={image,frames,columns,w,h,pad};
+  image.onload=()=>{if(typeof requestPaint==='function')requestPaint();};
+  image.src='art/turn73-'+key+'.webp';
+ }
+ function turnCoat(key,bearing){
+  const a=coat73[key];if(!a)return null;
+  const cellW=a.w+a.pad*2,cellH=a.h+a.pad*2;
+  if(a.image.naturalWidth!==cellW*a.columns||
+   a.image.naturalHeight!==cellH*Math.ceil(a.frames/a.columns))return null;
+  const angle=Math.acos(clamp(bearing.v,-1,1)),index=Math.round(angle/Math.PI*(a.frames-1));
+  return {image:a.image,x:index%a.columns*cellW+a.pad,y:Math.floor(index/a.columns)*cellH+a.pad,h:a.h,index};
+ }
  function cut(c,points){
   c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);c.closePath();
  }
@@ -215,14 +233,18 @@ const Upper59=(()=>{
    return bind(a,f.angle*scale,bend,f.depthY*rig.h,(offset?.x??0)*rig.h*scale,(offset?.y??0)*rig.h*scale);
   });
  }
+ function band(c,whole,w,y,h,to=y){
+  if(h<=0)return;
+  c.drawImage(whole.image,whole.x,whole.y+y,w,h,0,to,w,h);
+ }
  function clothBody(c,whole,w,h,top,headY,hem){
   const cut=Math.min(top,Math.round(h*.553));
   if(!hem||top-cut<4||Math.abs(hem.x)+Math.abs(hem.y)<.0008){
-   c.drawImage(whole,0,headY,w,whole.height-headY,0,headY,w,whole.height-headY);
+   band(c,whole,w,headY,whole.h-headY);
    return;
   }
-  c.drawImage(whole,0,headY,w,cut-headY+.5,0,headY,w,cut-headY+.5);
-  const end=whole.height,span=end-cut,k=6;
+  band(c,whole,w,headY,cut-headY+.5);
+  const end=whole.h,span=end-cut,k=6;
   for(let i=0;i<k;i++){
    const a=cut+span*i/k,b=cut+span*(i+1)/k,dy=b-a;
    const f=t=>t*t*(3-2*t);
@@ -230,15 +252,15 @@ const Upper59=(()=>{
    c.save();
    c.transform(1,0,(q-p)*hem.x/dy,1+(q-p)*hem.y/dy,p*hem.x,a+p*hem.y);
    const lo=Math.max(cut,a-.55),hi=Math.min(end,b+.55);
-   c.drawImage(whole,0,lo,w,hi-lo,0,lo-a,w,hi-lo);
+   band(c,whole,w,lo,hi-lo,lo-a);
    c.restore();
   }
  }
- function paint(c,rig,upper,{motion,bearing,flip,paintGear,tailored67=false}){
+ function paint(c,rig,upper,{motion,bearing,flip,paintGear,tailored67=false,coatTurn=null}){
   const {w,h,top,arms}=rig;
   const rear=bearing.rear;
   const cutAtBelt=tailored67&&Object.hasOwn(belt67,rig.key);
-  if(!cutAtBelt&&motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
+  if(!coatTurn&&!cutAtBelt&&motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
    // At rest preserve the normal 0.58 composition, not a reconstruction.
    c.drawImage(upper,0,0,w,top+1,0,0,w,top+1);
    // Arms below the waist cut were removed from the leg atlas, put them
@@ -246,7 +268,8 @@ const Upper59=(()=>{
    for(const a of arms)if(a&&a.img.height>top+1)c.drawImage(a.img,0,top,w,a.img.height-top,0,top,w,a.img.height-top);
    paintGear?.(null);return;
   }
-  const whole=core(rig,upper,cutAtBelt);
+  const painted=coatTurn?null:core(rig,upper,cutAtBelt);
+  const whole=coatTurn??{image:painted,x:0,y:0,h:painted.height};
   const massPitch=(motion.mass?.pitch??0)*Math.min(1,h*.56/top);
   const chest=motion.chest*flip+motion.forward+massPitch,center=w*.50;
   // `top` is a texture cut, which lies near the knee on a long coat.
@@ -260,7 +283,7 @@ const Upper59=(()=>{
   const headY=Math.round(h*.162),headX=w*.55,headRoll=motion.head*flip+(motion.mass?.head??0);
   clothBody(c,whole,w,h,top,headY,motion.hem63);
   c.save();c.translate(headX,headY);c.rotate(headRoll);c.translate(-headX,-headY);
-  c.drawImage(whole,0,0,w,headY+1,0,0,w,headY+1);
+  band(c,whole,w,0,headY+1);
   c.restore();
   if(arms[near])paintArm(c,arms[near],tuned[near]);
   const grip=tuned[1]??tuned[0],handRig={dx:(grip?.delta[0]||0)/h,dy:(grip?.delta[1]||0)/h,
@@ -268,5 +291,5 @@ const Upper59=(()=>{
   paintGear?.(handRig);
   c.restore();
  }
- return Object.freeze({prepare,paint,bind,joints});
+ return Object.freeze({prepare,paint,bind,joints,turnCoat});
 })();

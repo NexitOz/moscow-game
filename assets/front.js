@@ -25,7 +25,7 @@ const Front=(()=>{
  function menuLines(){
   return '<div class="front-copy"><span class="front-code">М–00 / ПОДЗЕМНЫЙ АРХИВ</span><p class="front-city">МОСКВА · 2041</p><h1>НУЛЕВАЯ<br>ЛИНИЯ</h1><p class="front-motto">На поверхности всё стихло. Под землёй ещё отвечают.</p><nav class="front-menu" aria-label="Главное меню">'+[
    ['Играть','play'],['Загрузить','load'],['Настройки','settings'],['История об игре','history'],['Выход','exit']
-  ].map(([t,k],i)=>btn('<small>0'+(i+1)+'</small><span>'+t+'</span>',k,i===0?'primary':'',k==='load'&&!['auto','manual','prev'].some(slot))).join('')+'</nav><span class="front-edition">0.72 · RU / EN</span></div>';
+  ].map(([t,k],i)=>btn('<small>0'+(i+1)+'</small><span>'+t+'</span>',k,i===0?'primary':'',k==='load'&&!['auto','manual','prev'].some(slot))).join('')+'</nav><span class="front-edition">0.73 · RU / EN</span></div>';
  }
  function card(title,body){return '<section class="front-card"><div class="front-card-head"><h2>'+title+'</h2>'+btn('Назад','menu')+'</div><div class="front-card-body">'+body+'</div></section>';}
  function illustrate(n){
