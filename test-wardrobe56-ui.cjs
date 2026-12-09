@@ -1,8 +1,10 @@
 'use strict';
-const fs=require('node:fs'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium,devices}=require('playwright');
 const {serve,host}=require('./test-v17.cjs');
 const root=process.env.ASSET_ROOT||'assets',proof=process.env.PROOF||'build/wardrobe56-ui';
+const version=/android:versionName="(\d+\.\d+)\.\d+"/u.exec(fs.readFileSync(path.join(__dirname,'AndroidManifest.xml'),'utf8'))?.[1];
+assert.ok(version,'the Android manifest must specify the version being tested');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
  try{
@@ -15,7 +17,8 @@ const root=process.env.ASSET_ROOT||'assets',proof=process.env.PROOF||'build/ward
   await p.evaluate(()=>localStorage.setItem('zero-line-01-v1',JSON.stringify({...defaults(),zone:'surfaceredvillage',x:6,y:9,origin:'rail',ending:'Ответившие',minute:730,
    flags:{ira:true,valve:true,rat:true},red40:{outcome:'public'},inventory:{water:4,bread:4,knife:1,coat:1,raiderjacket:1,plate49:1},hand:'knife',
    profile:{body:'middle'},zoom:1,hp:23,xp:260})));
-  await p.reload();await front('skip');assert.match(await p.locator('.front-edition').innerText(),/0\.63/u);
+  await p.reload();await front('skip');
+  assert.equal((await p.locator('.front-edition').innerText()).trim(),version+' · RU / EN');
   await front('load');await front('load:auto');
   await p.waitForFunction(()=>Front.playing()&&cameraZone===S.zone&&plates[S.zone].naturalWidth&&!cameraMoving);
   await p.evaluate(()=>{
