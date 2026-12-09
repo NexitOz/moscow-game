@@ -2376,7 +2376,7 @@ function draw(){
  let renderers=[{y,draw:()=>{
   const k=sheetBody(),h=109,d=layout();
   const animated=stride53&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&StrideArt53.draw(g,{
-   key:k,x,y,h,image:actors[k],images:actors,dir:facing,pose:stride53,
+   key:k,x,y,h,image:actors[k],dir:facing,pose:stride53,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
    gear:{body:S.body,hand:S.hand,held:true}
   });
@@ -2511,7 +2511,7 @@ function draw(){
   renderers.push({y:ey,draw:()=>{if(aim)Visuals.soft(g,ex,ey,42,16,'#d081538c');
    if(human){
     const pose=enemy.id==='roadraider'?'roadraider':enemy.id==='stationmerc'?'stationmerc':enemy.id==='eastcopper43'?'eastcopper43':enemy.skin|| (receiving&&shot.ranged?'levfire':hitMotion>.12?'levhit':'levidle');
-    const key=readyArt(pose,'denis'),spec=Loot27.specFor(enemy),gear=bodyVisual49(spec.clothing,spec.weapon);
+    const key=readyArt(pose,'denis'),spec=Loot27.specFor(enemy),gear=bodyVisual49(enemy.loadout?.clothing??spec.clothing,enemy.loadout?.weapon??spec.weapon);
     const step=enemy.hp>0&&enemyAnim?.rail&&!hitMotion&&now>=enemyAnim.at
       ?Locomotion53.stance(enemyAnim.rail,animDistance53(enemyAnim,now),enemyAnim.mode,calm):null;
     const walkDir=step&&Math.abs(step.dir[0])>.16?Math.sign(step.dir[0]):dir,d=layout();
