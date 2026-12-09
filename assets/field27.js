@@ -14,9 +14,9 @@ const Field27=Object.freeze((()=>{
  };
  const gates={
   sviblovo:[{a:'go:botanic',x:2,y:11,n:'К Ботаническому саду',kind:'local',rail:true,cells:[[2,10],[1,11],[1,12],[2,12]]},{a:'go:babush',x:7,y:-7,n:'К Бабушкинской',kind:'local',rail:true,cells:[[7,-6],[8,-6],[8,-7],[6,-7]]}],
-  babush:[{a:'go:sviblovo',x:2,y:10,n:'К Свиблову',kind:'local',rail:true,cells:[[2,9],[3,9],[3,10],[2,11]]}]
+  babush:[{a:'go:sviblovo',x:2,y:12,n:'К Свиблову',kind:'local',rail:true,cells:[[3,12],[3,11]]}]
  };
- const spawn={'sviblovo:botanic':[3,11],'sviblovo:babush':[7,-4],'babush:sviblovo':[3,8],'botanic:sviblovo':[11,2]};
+ const spawn={'sviblovo:botanic':[3,11],'sviblovo:babush':[7,-4],'babush:sviblovo':[4,11],'botanic:sviblovo':[11,2]};
  const obstacles={
   sviblovo:[{x:6,y:6,kind:'cover'},{x:7,y:5,kind:'cover'}],
   babush:[{x:4,y:3,kind:'cover'},{x:5,y:2,kind:'solid'},{x:4,y:2,kind:'cover'},{x:7,y:-4,kind:'cover'}]

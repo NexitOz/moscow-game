@@ -1,6 +1,7 @@
 'use strict';
 const q=s=>document.querySelector(s), C=q('#board'), g=C.getContext('2d');
 const KEY='zero-line-01-v1';
+const sceneGates52=Object.fromEntries(Object.entries(World.gates).map(([z,p])=>[z,Navigation52.bind(z,p)]));
 const zones={
  ...Hub34.info,
  ...Red40.info,
@@ -84,7 +85,7 @@ const propKeys=['suitcase','puddle','sign','crates','valve','radiobox','dispatch
 for(const k of propKeys){const i=propArt[k]=new Image();i.onload=()=>draw();i.src='art/prop'+k+'.webp';}
 function detailItems(){return (Dressing[S.zone]||[]).filter(d=>d.id);}
 function visualPoints(){
- return [...d48points(),...ksPoints50(),...tgPoints51(),...Depots49.points(S),...rationPoints47(),...StartLocal46.points(S),...Rok45.points(S),...Cherk44.points(S),...East43.points(S),...Sokol41.points(S),...Red40.points(S),...Hub34.points(S),...POI[S.zone].filter(p=>p.a!=='roadtrade'||roadTrader()),...World.gates[S.zone],...Loot27.points(S),...cashBodyPoints43(),...Dispatch32.points(S),...detailItems().map(d=>({a:'detail:'+d.id,n:d.label,x:d.tx,y:d.ty,sx:d.x,sy:d.y-(d.mount||0)-d.h*.48,d,kind:'detail'}))];
+ return [...d48points(),...ksPoints50(),...tgPoints51(),...Depots49.points(S),...rationPoints47(),...StartLocal46.points(S),...Rok45.points(S),...Cherk44.points(S),...East43.points(S),...Sokol41.points(S),...Red40.points(S),...Hub34.points(S),...POI[S.zone].filter(p=>p.a!=='roadtrade'||roadTrader()),...sceneGates52[S.zone],...Loot27.points(S),...cashBodyPoints43(),...Dispatch32.points(S),...detailItems().map(d=>({a:'detail:'+d.id,n:d.label,x:d.tx,y:d.ty,sx:d.x,sy:d.y-(d.mount||0)-d.h*.48,d,kind:'detail'}))];
 }
 const POI={
  ...Object.fromEntries([...Hub34.ids,...Red40.ids,...Sokol41.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids,...TagWorld51.ids].map(z=>[z,[]])),
@@ -112,7 +113,7 @@ const meetLev=()=>S.zone==='yard'&&!!S.ending&&!!S.flags.yardrat;
 const yardTerrain=Object.freeze([{x:4,y:3,kind:'solid'},{x:5,y:2,kind:'cover'},{x:4,y:5,kind:'cover'},{x:2,y:4,kind:'cover'}]);
 const terrain=()=>TagWorld51.active(S.zone)?TagWorld51.obstacles[S.zone]:KurskWorld50.active(S.zone)?KurskWorld50.obstacles[S.zone]:Rok45.active(S.zone)?Rok45.obstacles[S.zone]:Cherk44.active(S.zone)?Cherk44.obstacles[S.zone]:East43.active(S.zone)?East43.obstacles[S.zone]:Sokol41.active(S.zone)?Sokol41.obstacles[S.zone]:Red40.active(S.zone)?Red40.obstacles[S.zone]:S.zone==='sukha'?Sukha33.obstacles:S.zone==='rizh'?Rizh32.obstacles:S.zone==='medved'?Medved31.obstacles:Field27.active(S.zone)?Field27.obstacles[S.zone]:roadOn()?RoadScene25.terrain(S.zone):S.zone==='botanic'?Garden24.obstacles:S.zone==='depot'?Depot22.obstacles:meetLev()?yardTerrain:[];
 const layout=()=>Depot22.layout(S.zone);
-const isTile=(x,y)=>(TagWorld51.active(S.zone)?TagWorld51.floor(S.zone,x,y):KurskWorld50.active(S.zone)?KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?Rok45.floor(S.zone,x,y)&&!Rok45.blocked(S,x,y):Cherk44.active(S.zone)?Cherk44.floor(S.zone,x,y)&&!Cherk44.blocked(S,x,y):East43.active(S.zone)?East43.floor(S.zone,x,y)&&!East43.blocked(S,x,y):Sokol41.active(S.zone)?Sokol41.floor(S.zone,x,y)&&!Sokol41.blocked(S,x,y)&&!Sokol41.blockedFoe(S,x,y):Red40.active(S.zone)?Red40.floor(S.zone,x,y)&&!Red40.blocked(S,x,y):Hub34.active(S.zone)?Hub34.floor(x,y)&&!Hub34.blocked(S,x,y):S.zone==='sukha'?Sukha33.floor(x,y):S.zone==='rizh'?Rizh32.floor(x,y):S.zone==='medved'?Medved31.floor(x,y):Surface30.active(S.zone)?Surface30.floor(S.zone,x,y):Field27.active(S.zone)?Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?RoadScene25.floor(S.zone,x,y):S.zone==='botanic'?Garden24.floor(x,y):((x>=0&&x<layout().cols&&y>=0&&y<layout().rows)||Walk23.allowed(S.zone,x,y)))&&!blocked[S.zone].some(p=>p[0]===x&&p[1]===y)
+const rulesFloor52=(x,y)=>(TagWorld51.active(S.zone)?TagWorld51.floor(S.zone,x,y):KurskWorld50.active(S.zone)?KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?Rok45.floor(S.zone,x,y)&&!Rok45.blocked(S,x,y):Cherk44.active(S.zone)?Cherk44.floor(S.zone,x,y)&&!Cherk44.blocked(S,x,y):East43.active(S.zone)?East43.floor(S.zone,x,y)&&!East43.blocked(S,x,y):Sokol41.active(S.zone)?Sokol41.floor(S.zone,x,y)&&!Sokol41.blocked(S,x,y)&&!Sokol41.blockedFoe(S,x,y):Red40.active(S.zone)?Red40.floor(S.zone,x,y)&&!Red40.blocked(S,x,y):Hub34.active(S.zone)?Hub34.floor(x,y)&&!Hub34.blocked(S,x,y):S.zone==='sukha'?Sukha33.floor(x,y):S.zone==='rizh'?Rizh32.floor(x,y):S.zone==='medved'?Medved31.floor(x,y):Surface30.active(S.zone)?Surface30.floor(S.zone,x,y):Field27.active(S.zone)?Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?RoadScene25.floor(S.zone,x,y):S.zone==='botanic'?Garden24.floor(x,y):((x>=0&&x<layout().cols&&y>=0&&y<layout().rows)||Walk23.allowed(S.zone,x,y)))&&!blocked[S.zone].some(p=>p[0]===x&&p[1]===y)
  &&!terrain().some(t=>t.x===x&&t.y===y)
  &&!(S.zone==='sukha'&&point(x,y,Sukha33.points.contact))
  &&!(S.zone==='redrelay'&&!S.enemy&&!Red40.m(S).defeated&&point(x,y,Red40.tower))
@@ -121,6 +122,14 @@ const isTile=(x,y)=>(TagWorld51.active(S.zone)?TagWorld51.floor(S.zone,x,y):Kurs
  &&!(meetLev()&&!S.enemy&&S.yardDeal!=='won'&&x===6&&y===2)
  &&!(S.zone==='babush'&&!S.flags.babushMercDefeated&&x===Field27.marks.babush.contact[0]&&y===Field27.marks.babush.contact[1])
  &&!(S.zone==='depot'&&x===4&&y===9)&&!(S.zone==='botanic'&&x===4&&y===8)&&!(roadTrader()&&point(x,y,RoadScene25.trader));
+const inAuthoredPortal52=(x,y)=>(sceneGates52[S.zone]||[]).some(p=>p.portal52&&(point(x,y,p)||Gates23.contains(p.cells,x,y)));
+// Two isolated leftovers between props are scenery, not standable pockets.
+const noIslands52={'kursk50-yard':[[11,10]],medved:[[5,2]]};
+const floor52=(x,y)=>!Gates23.contains(noIslands52[S.zone]||[],x,y)&&Navigation52.cell(S.zone,layout(),x,y)&&(rulesFloor52(x,y)||inAuthoredPortal52(x,y));
+const locked52=p=>isGate(p)&&p.a.startsWith('go:')&&!gateOpen(p.a.slice(3));
+const closedAt52=(x,y)=>(sceneGates52[S.zone]||[]).find(p=>isGate(p)&&p.a.startsWith('go:')&&(p.portal52?(point(x,y,p)||Gates23.contains(p.cells,x,y)):point(x,y,p))&&locked52(p));
+const isTile=(x,y)=>floor52(x,y)&&!closedAt52(x,y);
+const step52=(x,y,u,v)=>isTile(u,v)&&Navigation52.edge(S.zone,layout(),x,y,u,v);
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]], freeDirs=[...dirs,[1,1],[1,-1],[-1,1],[-1,-1]];
 const point=(x,y,p)=>p&&x===p.x&&y===p.y;
 const roadOn=()=>RoadScene25.arena(S.zone)&&S.road25?.arena===S.zone&&!S.road25.resolved;
@@ -129,13 +138,21 @@ const roadEnemy=e=>['roadraider','roadbeast'].includes(e?.id)||!!Apex33.spec(e?.
 const humanEnemy=e=>!!Loot27.specFor(e);
 const roadTitle=r=>r?.fromCity30?'Пешком по Москве':r?.site28?SiteScene28.info(r.site28).label:r?.fromExplore28?'Свободный маршрут':r?.kind==='surface'?(World.nodes[r.to]?.label||'Дальше по дороге'):(zones[r?.to]?.name||'Следующая станция');
 const roadBack33=()=>roadOn()&&S.road25.fromCity30&&!!Apex33.spec(S.enemy?.id);
-const roadGate=(back=false)=>roadOn()?World.gates[S.zone].find(p=>p.a===(back?'roadback33':'roadexit')&&(!back||roadBack33())):null;
+const roadGate=(back=false)=>roadOn()?sceneGates52[S.zone].find(p=>p.a===(back?'roadback33':'roadexit')&&(!back||roadBack33())):null;
 const roadGateAt=(x,y)=>{const q=[roadGate(),roadGate(true)];return q.find(p=>p&&inGate(p,x,y))||null;};
 
 const isGate=p=>p?.kind==='local'||p?.kind==='world';
-const gateCells=p=>Gates23.cells(S.zone,p,isTile);
+const gateCells=p=>Gates23.cells(S.zone,p,floor52);
 const inGate=(p,x,y)=>Gates23.contains(gateCells(p),x,y);
-const gateAt=(x,y)=>World.gates[S.zone].find(p=>eligible(p)&&inGate(p,x,y));
+const gateAt=(x,y)=>(sceneGates52[S.zone]||[]).find(p=>eligible(p)&&inGate(p,x,y));
+function groundArrival52(){
+ if(S.onMap)return;
+ const valid=(x,y)=>isTile(x,y)&&!(S.enemy&&point(x,y,S.enemy));
+ if(valid(S.x,S.y)&&!gateAt(S.x,S.y))return;
+ const legal=(x,y)=>valid(x,y)&&!gateAt(x,y);
+ const xy=Navigation52.nearest(S.x,S.y,bounds(),legal)||Navigation52.nearest(S.x,S.y,bounds(),valid);
+ if(xy)[S.x,S.y]=xy;
+}
 const bounds=()=>TagWorld51.active(S.zone)?TagWorld51.bounds():KurskWorld50.active(S.zone)?KurskWorld50.bounds():District48.active(S.zone)?District48.bounds():StartRoute46.active(S.zone)?StartRoute46.bounds():Rok45.active(S.zone)?Rok45.bounds():Cherk44.active(S.zone)?Cherk44.bounds():East43.active(S.zone)?East43.bounds():Sokol41.active(S.zone)?Sokol41.bounds():Red40.active(S.zone)?Red40.bounds():Hub34.active(S.zone)?Hub34.bounds():['medved','rizh','sukha'].includes(S.zone)?{minX:-9,maxX:23,minY:-8,maxY:23}:Surface30.active(S.zone)?Surface30.bounds():Field27.active(S.zone)?Field27.bounds(S.zone):RoadScene25.arena(S.zone)?RoadScene25.bounds():Walk23.bounds(S.zone);
 const viewBoxes={};
 function fullView(){
@@ -143,6 +160,7 @@ function fullView(){
  const a=bounds(),l=layout(),xs=[],ys=[];
  for(let y=a.minY;y<=a.maxY;y++)for(let x=a.minX;x<=a.maxX;x++){
   if(TagWorld51.active(S.zone)?!TagWorld51.floor(S.zone,x,y):KurskWorld50.active(S.zone)?!KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?!District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?!StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?!Rok45.floor(S.zone,x,y):Cherk44.active(S.zone)?!Cherk44.floor(S.zone,x,y):East43.active(S.zone)?!East43.floor(S.zone,x,y):Sokol41.active(S.zone)?!Sokol41.floor(S.zone,x,y):Red40.active(S.zone)?!Red40.floor(S.zone,x,y):Hub34.active(S.zone)?!Hub34.floor(x,y):S.zone==='sukha'?!Sukha33.floor(x,y):S.zone==='rizh'?!Rizh32.floor(x,y):S.zone==='medved'?!Medved31.floor(x,y):Surface30.active(S.zone)?!Surface30.floor(S.zone,x,y):Field27.active(S.zone)?!Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?!RoadScene25.floor(S.zone,x,y):(!(x>=0&&y>=0&&x<l.cols&&y<l.rows)&&!Walk23.allowed(S.zone,x,y)))continue;
+   if(!Navigation52.cell(S.zone,l,x,y))continue;
   const [u,v]=iso(x,y);xs.push(u);ys.push(v);
  }
  const x=Math.max(0,Math.min(...xs)-55),y=Math.max(0,Math.min(...ys)-27);
@@ -184,40 +202,51 @@ function route(a,b,avoid=null,free=false){
  const exclusions=[...(Array.isArray(avoid)?avoid:avoid?[avoid]:[]),...(S.zone==='depot'?idleThreats(true):[])];
  // Avoid other exits on the way to a normal target; a tap in the colored strip explicitly allows it.
  const goal=free&&!S.enemy?gateAt(b.x,b.y):null;
- if(free&&!S.enemy)for(const p of World.gates[S.zone])if(p!==goal&&eligible(p))
+ if(free&&!S.enemy)for(const p of sceneGates52[S.zone])if(p!==goal&&eligible(p))
   for(const [x,y] of gateCells(p))exclusions.push({x,y});
  const excluded=(x,y)=>exclusions.some(p=>point(x,y,p));
  for(let i=0;i<queue.length;i++){let [x,y,steps]=queue[i];if(x===b.x&&y===b.y)return steps;
   for(let [dx,dy] of free?freeDirs:dirs){let xx=x+dx,yy=y+dy,k=xx+','+yy;
-   if(!isTile(xx,yy)||seen.has(k)||excluded(xx,yy))continue;
-   if(dx&&dy&&(!isTile(xx,y)||!isTile(x,yy)||excluded(xx,y)||excluded(x,yy)))continue;
+    if(seen.has(k)||excluded(xx,yy)||!step52(x,y,xx,yy))continue;
+    if(dx&&dy&&(!step52(x,y,xx,y)||!step52(x,y,x,yy)||excluded(xx,y)||excluded(x,yy)))continue;
    seen.add(k);queue.push([xx,yy,[...steps,[xx,yy]]]);
   }
  }
  return null;
 }
-function stopMove(){motion=null;target=null;intent=null}
+let pendingRoute52=null;
+function stopMove(){motion=null;target=null;intent=null;pendingRoute52=null;}
 function moveFree(x,y,action=null){
  if(S.onMap||S.enemy||!S.hp||useScene||performance.now()<fall47)return;
  if(pendingStash){pendingStash=null;Visuals.clear();}
+ // Apply retaps from the next planted foot; never draw a chord through a corner.
+ if(motion){pendingRoute52=[x,y,action];return;}
  const path=route(S,{x,y},idleThreat(),true);if(!path)return;
  Soundscape.finishTransit(true);
  if(!action||inTalk&&action!==inTalk){compareKey=null;inTalk=false;drawerOpen=false;npcReply='';NpcVoice.sync('');}
  panFocus=null;
  if(!action)action=gateAt(x,y)?.a??null;
- const prev=motion?motion.draw:[S.x,S.y];intent=action;target={x,y};motion=null;
+ const prev=[S.x,S.y];intent=action;target={x,y};
  if(!path.length){target=null;intent=null;if(action)tapAction(action);render();return;}
  const clock=performance.now();motion={from:prev,draw:prev,steps:path,start:clock,length:S.run&&Survival47.status(S).canRun?76:Survival47.status(S).weak?188:152,done:0};pendingMotion=null;requestPaint();
 }
 function moveToPOI(o){
  if(useScene)return;
  if(isGate(o)){
-  const paths=gateCells(o).map(([x,y])=>({x,y,path:route(S,{x,y},idleThreat(),true)})).filter(p=>p.path).sort((a,b)=>a.path.length-b.path.length);
+  const cells=gateCells(o);
+  if(locked52(o)){
+   const away=cells.flatMap(([x,y])=>dirs.map(([dx,dy])=>({x:x+dx,y:y+dy}))).filter(p=>isTile(p.x,p.y)&&!gateAt(p.x,p.y));
+   const paths=away.map(p=>({...p,path:route(S,p,idleThreat(),true)})).filter(p=>p.path).sort((a,b)=>a.path.length-b.path.length);
+   if(paths.length)moveFree(paths[0].x,paths[0].y,'closed52:'+o.a);
+   else tapAction('closed52:'+o.a);
+   return;
+  }
+  const paths=cells.map(([x,y])=>({x,y,path:route(S,{x,y},idleThreat(),true)})).filter(p=>p.path).sort((a,b)=>a.path.length-b.path.length);
   if(paths.length)moveFree(paths[0].x,paths[0].y,o.a);
   return;
  }
  if(o.corpse&&point(S.x,S.y,o)){tapAction(o.a);render();return;}
- if(o.a.startsWith('tg51-')||o.a.startsWith('ks50-')||o.a.startsWith('depot49-')||d48owns(o.a)||rationAt47(o.a)||StartLocal46.owns(o.a)||Rok45.at(S,o.a)?.sprite||Cherk44.at(S,o.a)?.sprite||East43.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.event41||Red40.at(S,o.a)?.sprite||o.a.startsWith('hub34-')||o.corpse||['ira','vera','denis','lev','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact'].includes(o.a)||o.a.startsWith('body-')||gateAt(o.x,o.y)){
+ if(o.a.startsWith('tg51-')||o.a.startsWith('ks50-')||o.a.startsWith('depot49-')||d48owns(o.a)||rationAt47(o.a)||StartLocal46.owns(o.a)||Rok45.at(S,o.a)?.sprite||Cherk44.at(S,o.a)?.sprite||East43.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.event41||Red40.at(S,o.a)?.sprite||o.a.startsWith('hub34-')||o.corpse||['ira','vera','denis','lev','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact'].includes(o.a)||o.a.startsWith('body-')||!isTile(o.x,o.y)||gateAt(o.x,o.y)){
   const paths=dirs.map(([dx,dy])=>({x:o.x+dx,y:o.y+dy})).filter(p=>isTile(p.x,p.y)&&!gateAt(p.x,p.y)).map(p=>({...p,path:route(S,p,idleThreat(),true)})).filter(p=>p.path).sort((a,b)=>a.path.length-b.path.length);
   if(paths.length)moveFree(paths[0].x,paths[0].y,o.a);
  }else moveFree(o.x,o.y,o.a);
@@ -225,10 +254,18 @@ function moveToPOI(o){
 function moveToAction(a){
  if(inTalk===a&&['ira','vera','denis','cat','switchgear'].includes(a)){inTalk=false;return;}
  const o=visualPoints().find(p=>p.a===a);
- if(o&&eligible(o))moveToPOI(o);
+ if(o&&(eligible(o)||locked52(o)))moveToPOI(o);
  else if(!o&&!a.startsWith('go:')&&!['map','pump','yardcache','waybill','lev','levcache','relaykit'].includes(a))sceneAction(a);
 }
-function tapAction(a){if(a==='ks50-short-yard')return ksShortcut50();if(a.startsWith('go:'))travel(a.slice(3));else if(a==='roadexit'||a==='roadback33')exitRoad25();else if(a==='map')openWorld();else if(a==='citymap'){const k=Surface30.bySurface(S.zone);if(k&&!S.enemy&&S.hp&&World.gates[S.zone].some(p=>p.a==='citymap'&&inGate(p,S.x,S.y)))CityTravel30.setSurface(k.id);}else if(a==='engage'){const foe=queuedFoe;queuedFoe=null;beginBattle('player',foe);attack();}else if(a.startsWith('detail:')){tab='story';openDetail(a.slice(7));sceneCue(a,'inspect',{label:'Осмотр'});}else{tab='story';sceneAction(a)}}
+function tapAction(a){
+ if(a.startsWith('closed52:')){
+  const p=(sceneGates52[S.zone]||[]).find(v=>v.a===a.slice(9));
+  if(!p)return;
+  if(!locked52(p)){moveToPOI(p);return;}
+  const line=p.portal52?'Вход закрыт. Спуститься пока нельзя.':'Проход закрыт.';
+  say(line);showDistrictNotice(line);save();return;
+ }
+ if(a==='ks50-short-yard')return ksShortcut50();if(a.startsWith('go:'))travel(a.slice(3));else if(a==='roadexit'||a==='roadback33')exitRoad25();else if(a==='map')openWorld();else if(a==='citymap'){const k=Surface30.bySurface(S.zone);if(k&&!S.enemy&&S.hp&&sceneGates52[S.zone].some(p=>p.a==='citymap'&&inGate(p,S.x,S.y)))CityTravel30.setSurface(k.id);}else if(a==='engage'){const foe=queuedFoe;queuedFoe=null;beginBattle('player',foe);attack();}else if(a.startsWith('detail:')){tab='story';openDetail(a.slice(7));sceneCue(a,'inspect',{label:'Осмотр'});}else{tab='story';sceneAction(a)}}
 // Small accessible supply boxes stand at the searched tiles, not in the painted backdrop.
 const supplyBoxes={
  ...Object.fromEntries(SiteScene28.ids.map(id=>{const [x,y]=SiteScene28.point(...SiteScene28.stashAt(id));return [id,[{a:SiteScene28.cacheKey(id),x,y,size:38,skin:'wood'}]];})),
@@ -379,6 +416,8 @@ function smoothXY(){
   if(!Visuals.reduced.matches){const [x,y]=iso(...m.steps[until-1]);footfalls.push({x,y,at:performance.now(),fast:m.length<100});}
  }
  while(m.done<until){
+   const [u,v]=m.steps[m.done];
+   if(!step52(S.x,S.y,u,v)){stopMove();queueMicrotask(render);return [S.x,S.y];}
    [S.x,S.y]=m.steps[m.done++];
    const stepZone=S.zone,t=m.length<100;
    // District modules already clock their own animated steps. Elsewhere use four tiles per minute.
@@ -401,6 +440,9 @@ function smoothXY(){
    const exit=gateAt(S.x,S.y);
    if(exit){
     stopMove();tapAction(exit.a);queueMicrotask(render);return [S.x,S.y];
+   }
+   if(pendingRoute52){
+    const next=pendingRoute52;stopMove();moveFree(...next);queueMicrotask(render);return [S.x,S.y];
    }
  }
  if(until>=m.steps.length){
@@ -482,7 +524,8 @@ function gateOpen(z){const tg=TagWorld51.allowed(S,z);if(tg!==null)return tg;con
 function enterZone(z,from){
  supportFx31=null;
  cancelUse();reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;fall47=0;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};Soundscape.finishTransit(true);stopMove();NpcVoice.endScene();footfalls=[];pendingMotion=null;pendingStash=null;hoverWorld=null;compareKey=null;waypoint=null;queuedFoe=null;npcReply='';panFocus=null;lastTap=null;drawerOpen=false;levBark=0;levBarked=false;turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';S.onMap=false;S.stance='stand';S.zone=z;S.seen[z]=true;Campaign24.trackArrival(S,z);Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);sokBannerUntil41=0;const storyBanner=q('#sok-alert41');if(storyBanner)storyBanner.hidden=true;
- [S.x,S.y]=World.spawn[z+':'+from]||[2,4];hubScreen34='';inTalk=false;tab='story';ksArrival50();tgArrival51();posDiscover(S.x,S.y);
+ const door=(sceneGates52[z]||[]).find(p=>p.portal52&&p.a==='go:'+from);
+ [S.x,S.y]=door?[door.x+2,door.y+2]:(World.spawn[z+':'+from]||[2,4]);hubScreen34='';inTalk=false;tab='story';ksArrival50();tgArrival51();groundArrival52();posDiscover(S.x,S.y);
  Soundscape.world(z,false,false);
  const radial=(['prospekt','mir-orange'].includes(from)&&z==='vdnh')||(from==='vdnh'&&['prospekt','mir-orange'].includes(z));
  const metro=(from==='station'&&z==='prospekt')||(from==='prospekt'&&z==='station');
@@ -530,7 +573,7 @@ function enterZone(z,from){
  if(z==='yard'&&S.yardAlerted&&!S.flags.yardrat)say('Шум у путей насторожил мутанта. Он бросится с большего расстояния.');
 }
 function travel(z){
- if(S.enemy||!S.hp||S.onMap||S.zone===z||roadOn()||!gateOpen(z)||!World.gates[S.zone].some(p=>p.a==='go:'+z&&inGate(p,S.x,S.y)))return;
+ if(S.enemy||!S.hp||S.onMap||S.zone===z||roadOn()||!gateOpen(z)||!sceneGates52[S.zone].some(p=>p.a==='go:'+z&&inGate(p,S.x,S.y)))return;
  syncLife47();
  if(z==='kitay48-lantern'&&S.zone==='kitay48-market'){inTalk='l48entry';drawerOpen=false;tab='story';return;}
  if(TagWorld51.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z===TagWorld51.street)CityTravel30.onAscent('5.76');return;}
@@ -550,7 +593,7 @@ function beginRoad25(leg,event,journey=null){
  S.road25={...leg,arena:event.arena,type:event.type,event,progress:event.at,
   snapshot,journey,trade:{},cleared:false,resolved:false};
  enterZone(event.arena,'road');
- [S.x,S.y]=RoadScene25.spawn;
+ [S.x,S.y]=RoadScene25.spawn;groundArrival52();
  say('Дорожная встреча: '+RoadScene25.types[event.type].intro);
  const foe=RoadScene25.types[event.type].foe;
  if(foe){
@@ -588,7 +631,7 @@ function exitRoad25(){
  if(r.fromCity30)return CityTravel30.finishDetour(r,escaped,back);
  if(r.site28||r.fromExplore28)return finishDetour28(r,escaped);
  if(r.kind==='surface'&&r.journey){
-  S.zone=r.from;[S.x,S.y]=r.snapshot;S.stance='stand';
+  S.zone=r.from;[S.x,S.y]=r.snapshot;S.stance='stand';groundArrival52();
   S.onMap=true;S.mapAt=r.from;selected=r.to;
   S.journey={...r.journey,encountered:true,p:r.progress};mapZoom26=false;
   const arrived=Cartography26.current(S.journey.route,S.journey.from,S.journey.p);fixedProgress28([arrived.x,arrived.y]);
@@ -603,7 +646,7 @@ function exitRoad25(){
 }
 
 function openWorld(){
- if(S.enemy||!S.hp||!World.nodes[S.zone]?.entry||!World.gates[S.zone].some(p=>p.a==='map'&&inGate(p,S.x,S.y)))return;
+ if(S.enemy||!S.hp||!World.nodes[S.zone]?.entry||!sceneGates52[S.zone].some(p=>p.a==='map'&&inGate(p,S.x,S.y)))return;
  cancelUse();NpcVoice.stopWorld('hero');S.onMap=true;S.mapAt=S.zone;S.journey=null;selected=S.mapAt;mapZoom26=false;tab='story';stopMove();
  place28(S.mapAt);observe28(area28().pos);
  Soundscape.world(S.zone,true,false);Soundscape.emit('door',.52);
@@ -682,7 +725,7 @@ function questMoney43(id,n){const q=Economy43.award(S,id,n);if(q)say('Награ
 const lootAt=()=>typeof inTalk==='string'&&inTalk.startsWith('loot:')?inTalk.slice(5):null;
 function inCacheRange(id){
  const p=POI[S.zone].find(o=>o.a===id)||Sokol41.at(S,id)||Depots49.points(S).find(o=>o.a===id)||Loot27.points(S).find(o=>o.a===id)||cashBodyPoints43().find(o=>o.a===id);
- return !!p&&(point(S.x,S.y,p)||(p.corpse||id.startsWith('depot49-'))&&dist(S,p)===1)&&!motion;
+ return !!p&&(point(S.x,S.y,p)||(p.corpse||id.startsWith('depot49-')||!isTile(p.x,p.y))&&dist(S,p)===1)&&!motion;
 }
 function openStash(id){
  if(pendingStash?.id===id||!inCacheRange(id))return;
@@ -826,11 +869,11 @@ function shove(){
  const travelDelay=turnAnim?Math.max(0,turnAnim.at+105*turnAnim.steps.length-at):0;
  S.ap-=2;e.conditions.offBalance=true;aim=false;
  Visuals.battle('hero',at,e,S,{hit:true,shove:true},travelDelay);
- if(isTile(p.x,p.y)){enemyAnim={from:[e.x,e.y],steps:[[p.x,p.y]],at:at+travelDelay+175};e.x=p.x;e.y=p.y;say('Толчок: противник отступает на клетку и теряет равновесие.');}
+ if(step52(e.x,e.y,p.x,p.y)){enemyAnim={from:[e.x,e.y],steps:[[p.x,p.y]],at:at+travelDelay+175};e.x=p.x;e.y=p.y;say('Толчок: противник отступает на клетку и теряет равновесие.');}
  else say('Толчок: противник упирается в препятствие и теряет равновесие.');
  requestPaint();
 }
-function walk(x,y){if(S.hp<=0||!isTile(x,y)||S.road25?.exitPending||roadOn()&&turnAnim)return;if(!S.enemy){moveFree(x,y);return}
+function walk(x,y){if(S.hp<=0||!isTile(x,y)||S.road25?.exitPending||S.enemy&&turnAnim)return;if(!S.enemy){moveFree(x,y);return}
  if(x===S.enemy.x&&y===S.enemy.y){toggleAim();return;}
  let path=route(S,{x,y},S.enemy);
  if(!path?.length)return;
@@ -942,7 +985,7 @@ function enemyTurn(opening=false){
   const label=e.id==='roadraider'?'Мародёр':e.id==='lev'?'Лев':e.name;
   Loot27.seed(S,e);const profile=e.loadout.gear49?.[e.loadout.weapon];
   const w=Arsenal22.get(e.loadout.weapon),empty=!e.loadout.loaded&&!e.loadout.reserve,reach=empty?1:w.range;
-  const before=Tactics.tile(e,S,terrain()),options=dirs.map(([dx,dy])=>({x:e.x+dx,y:e.y+dy})).filter(p=>isTile(p.x,p.y)&&!point(p.x,p.y,S));
+  const before=Tactics.tile(e,S,terrain()),options=dirs.map(([dx,dy])=>({x:e.x+dx,y:e.y+dy})).filter(p=>step52(e.x,e.y,p.x,p.y)&&!point(p.x,p.y,S));
   const next=(!before.blocked&&before.distance<=reach&&(!before.cover&&before.distance>1||e.conditions.limp||off))?null:Tactics.chooseStep(e,S,options,terrain());
   const at=performance.now();
   if(next){
@@ -1176,7 +1219,7 @@ function localDiagram(small=false){
   const [a,b]=iso(x,y);
   floor+='<polygon points="'+[[a,b-22],[a+49,b],[a,b+22],[a-49,b]].map(k=>k.join(',')).join(' ')+'" fill="#284030" stroke="#304839" stroke-width="'+(small?1:1.55)+'"/>';
  }
- const gates=World.gates[S.zone].filter(eligible).map(p=>'<polygon class="map-exit" data-gate="'+p.a+'" points="'+Gates23.outline(S.zone,gateCells(p)).map(k=>k.join(',')).join(' ')+'" fill="'+(p.kind==='world'?'#b7804b':'#75a676')+'"><title>'+p.n+'</title></polygon>').join('');
+ const gates=sceneGates52[S.zone].filter(eligible).map(p=>'<polygon class="map-exit" data-gate="'+p.a+'" points="'+Gates23.outline(S.zone,gateCells(p)).map(k=>k.join(',')).join(' ')+'" fill="'+(p.kind==='world'?'#b7804b':'#75a676')+'"><title>'+p.n+'</title></polygon>').join('');
  const enemies=(S.enemy?[S.enemy]:idleThreats()).filter(e=>!big||dist(S,e)<=(Fauna22.entries[e.id]?.sight||2)+2);
  const hostile=enemies.map(e=>{const [x,y]=iso(e.x,e.y);return '<circle class="minifo" cx="'+x+'" cy="'+y+'" r="'+(big?12:10)+'" fill="#c77750"/>';}).join('');
  const labels=fog?Depot22.places.filter(p=>Depot22.found(S,p.id)).map(p=>{const [x,y]=iso(p.x,p.y);return '<g class="depot-minilabel" transform="translate('+x+' '+y+')"><rect x="-12" y="-10" width="24" height="20" rx="3"/><text y="-15" text-anchor="middle" paint-order="stroke">'+p.title+'</text></g>';}).join(''):'';
@@ -1373,7 +1416,7 @@ function panel(){
  if(tab==='maps'){
   const depot=S.zone==='depot',travel=B('Идти к метке','depot-walk','primary',!waypoint||!!S.enemy);
   const guide='<span>Тап: поставить метку</span>'+(depot?'<span>'+Depot22.places.filter(p=>Depot22.found(S,p.id)).length+'/'+Depot22.places.length+' мест открыто</span>':'');
-  return mapTabs()+'<div class="localread"><header class="depot-map-head"><h3>'+zones[S.zone].name+'</h3>'+travel+'</header>'+localDiagram()+'<div class="locallegend"><span>● Герой</span><span>Зелёный: проход</span><span>Охра: в город</span><span>● Угроза</span>'+guide+'</div>'+A(World.gates[S.zone].map(p=>B(p.n,p.a,'exit-'+p.kind,!eligible(p)||!!S.enemy)))+'</div>';
+  return mapTabs()+'<div class="localread"><header class="depot-map-head"><h3>'+zones[S.zone].name+'</h3>'+travel+'</header>'+localDiagram()+'<div class="locallegend"><span>● Герой</span><span>Зелёный: проход</span><span>Охра: в город</span><span>● Угроза</span>'+guide+'</div>'+A(sceneGates52[S.zone].map(p=>B(p.n,p.a,'exit-'+p.kind,!eligible(p)||!!S.enemy)))+'</div>';
  }
  if(tab==='region')return mapTabs()+'<div class="preview-region">'+mapView(true)+'</div><p>Карта района. Чтобы отправиться в путь, подойди к охристому выходу «В город».</p>';
  if(tab==='settings')return '<h3>Звук игры</h3>'+Soundscape.controls()+A([B('Сохранить в ручной слот','save-slot'),B('Главное меню','title','primary')]);
@@ -1613,7 +1656,7 @@ function render(){
   dock.innerHTML='<div class="combatactions">'+B('Шаг <small>'+mc+' ОД</small>','close','',near||S.ap<mc)+B(actionWord+' <small>'+(unavailable||w.ap+' ОД · '+w.chance+'%')+'</small>','attack','',!canHit||S.ap<w.ap)+B('Прицел <small>'+ac+' ОД</small>','aim',aim?'active':'',!aim&&(!canAim||S.ap<ac))+B('Конец хода <small>↵</small>','turn','primary')+'</div><div class="tac-row">'+extra+'<span class="tac-status">'+contact+'</span></div>';
  }
  q('#spots').hidden=!!S.enemy||!S.hp;
- q('#spots').innerHTML=S.onMap?'<span class="route-status">ВНЕШНИЙ КОНТУР <b>'+clockLabel()+'</b></span>':(B(!life.canRun?'Бег недоступен':S.run?'Бег · включён':'Шаг · включён','pace',S.run?'active':'',!life.canRun)+World.gates[S.zone].map(p=>B(p.n,p.a,'exit-'+p.kind,!eligible(p))).join(''));
+ q('#spots').innerHTML=S.onMap?'<span class="route-status">ВНЕШНИЙ КОНТУР <b>'+clockLabel()+'</b></span>':(B(!life.canRun?'Бег недоступен':S.run?'Бег · включён':'Шаг · включён','pace',S.run?'active':'',!life.canRun)+sceneGates52[S.zone].map(p=>B(p.n,p.a,'exit-'+p.kind,!eligible(p))).join(''));
  document.querySelectorAll('.console [data-tab]').forEach(x=>x.classList.toggle('active',panelShown&&(x.dataset.tab===tab||(x.closest('.console')&&x.dataset.tab==='stats'&&['perks','origin','crew','attributes'].includes(tab))||(x.dataset.tab==='maps'&&['metro','region','campaign','moscow'].includes(tab)))));
  q('#panel').innerHTML=panel();
  if(panelShown&&tab==='pack'&&!compareKey&&!lootAt())paintGearPreview49();
@@ -1862,8 +1905,8 @@ function marker(p){
 }
 function hitPoint(x,y){
  let pick=null,best=2.1;
- for(const p of visualPoints())if(eligible(p)){
-  if(isGate(p)){const [i,j]=Depot22.tile(S.zone,x,y);if(inGate(p,i,j))return p;continue;}
+ for(const p of visualPoints())if(eligible(p)||locked52(p)){
+  if(isGate(p)){const [i,j]=Depot22.tile(S.zone,x,y);if(inGate(p,i,j)||Navigation52.doorHit(layout(),p,x,y))return p;continue;}
   const m=marker(p), rx=Math.max(m.w,25),ry=Math.max(m.h,20);
   // Hit tests use the same prop placement as rendering, with gentle touch padding.
   const k=((x-m.x)/rx)**2+((y-m.y)/ry)**2;
@@ -1999,7 +2042,7 @@ function battleRange(){
   const tiles=new Map([[S.x+','+S.y,0]]), queue=[[S.x,S.y,0]];
   for(let i=0;i<queue.length;i++){
    const [x,y,d]=queue[i];if(d===steps)continue;
-   for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(isTile(nx,ny)&&!(nx===e.x&&ny===e.y)&&!tiles.has(k)){tiles.set(k,d+1);queue.push([nx,ny,d+1]);}}
+   for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(step52(x,y,nx,ny)&&!(nx===e.x&&ny===e.y)&&!tiles.has(k)){tiles.set(k,d+1);queue.push([nx,ny,d+1]);}}
   }
   reachCache={stamp,tiles};
  }
@@ -2259,11 +2302,16 @@ function draw(){
  if(S.enemy?.apex?.warning)for(const {x,y} of Apex33.warningCells(S.enemy))if(isTile(x,y)){
   const [u,v]=iso(x,y);poly([[u,v-23],[u+48,v],[u,v+23],[u-48,v]],'#b43a2cb0','#ffb085');
  }
- if(S.hp&&(!S.enemy||roadOn()))for(const p of World.gates[S.zone]){
-  if(eligible(p)&&(!S.enemy||p.a==='roadexit'||p.a==='roadback33')){
-   const c=gateCells(p),active=intent===p.a||hoverWorld?.a===p.a;
-   if(KurskWorld50.active(S.zone)||TagWorld51.active(S.zone))ksPaintGate50(g,p,c,active);else Gates23.paint(g,S.zone,p,c,active);
+ if(S.hp&&(!S.enemy||roadOn())){
+  g.save();Navigation52.clip(g,S.zone,layout());
+  for(const p of sceneGates52[S.zone]){
+   if(eligible(p)&&(!S.enemy||p.a==='roadexit'||p.a==='roadback33')){
+    const c=gateCells(p).filter(([x,y])=>isTile(x,y)),active=intent===p.a||hoverWorld?.a===p.a;
+    if(p.portal52)Navigation52.light(g,layout(),S.zone,p,c,active);
+    else if(KurskWorld50.active(S.zone)||TagWorld51.active(S.zone))ksPaintGate50(g,p,c,active);else Gates23.paint(g,S.zone,p,c,active);
+   }
   }
+  g.restore();
  }
  paintFootfalls(now);
  const [x,y]=iso(sx,sy);
@@ -2527,7 +2575,7 @@ Front.mount({
   stopMove();trip=null;panFocus=null;selected=null;inTalk=false;aim=false;drag=null;
   turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';
   tab=!S.origin&&!S.enemy&&!S.onMap&&!S.xp&&S.zone==='square'&&!Object.keys(S.inventory).length?'origin':'story';
-  drawerOpen=tab==='origin';waypoint=null;queuedFoe=null;Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);if(TagWorld51.active(S.zone)){TagStory51.migrate(S);TagRisk51.state(S);if(!TagEvents51.current(S))tgArrival51();}posDiscover(S.x,S.y);
+  drawerOpen=tab==='origin';waypoint=null;queuedFoe=null;Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);if(TagWorld51.active(S.zone)){TagStory51.migrate(S);TagRisk51.state(S);if(!TagEvents51.current(S))tgArrival51();}groundArrival52();posDiscover(S.x,S.y);
   if(roadOn()&&S.road25.exitPending&&exitRoad25())return;
   freePreview28=null;freeHint28='';if(CityTravel30.active()){render();CityUI29.open(true);CityTravel30.resume();return;}resumeFree28();resumeTrip();render();
  },
