@@ -9,6 +9,9 @@ const StrideArt53=(()=>{
   wanderer:     {top:.556,gap:[[.556,.535],[.690,.540],[.805,.512],[.910,.513]],near:[.858,.322,.996],far:[.802,.735,.931]},
   bodylean:     {top:.562,gap:[[.562,.545],[.665,.538],[.777,.488],[.905,.493]],near:[.835,.306,.994],far:[.756,.735,.887]},
   bodymiddle:   {top:.561,gap:[[.561,.546],[.668,.536],[.785,.493],[.906,.484]],near:[.834,.318,.995],far:[.756,.737,.887]},
+  bodymiddle66rear:{top:.561,gap:[[.561,.438],[.632,.46],[.710,.466],[.785,.44],[.860,.394],[.936,.382]],near:[.829,.600,.944],far:[.785,.223,.901],nearRight:true},
+  bodymiddle66side:{top:.561,gap:[[.561,.588],[.691,.560],[.777,.522],[.840,.595],[.907,.748],[.955,.765]],near:[.834,.498,.948],far:[.756,.656,.835]},
+  bodymiddle66front:{top:.561,gap:[[.561,.50],[.675,.503],[.802,.501],[.941,.500]],near:[.824,.365,.981],far:[.823,.614,.983]},
   bodyheavy:    {top:.571,gap:[[.571,.544],[.695,.537],[.792,.493],[.914,.480]],near:[.838,.301,.993],far:[.764,.728,.889]},
   coated:       {top:.780,gap:[[.780,.542],[.835,.528],[.910,.530]],near:[.856,.319,.996],far:[.816,.739,.933],hem:true},
   bodycoat:     {top:.796,gap:[[.796,.515],[.847,.509],[.908,.520]],near:[.860,.298,.995],far:[.814,.717,.889],hem:true},
@@ -22,6 +25,18 @@ const StrideArt53=(()=>{
  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  const mix=(a,b,t)=>a+(b-a)*t;
  const sheets=new WeakMap(),animatedSheets=new WeakMap(),hems63=new WeakMap();
+ const portrait66={};
+ for(const name of ['rear','side','front']){
+  const key='bodymiddle66'+name;
+  const image=new Image();image.src='art/'+key+'.webp';portrait66[name]={key,image};
+ }
+ function angleArt66(key,body){
+  if(key!=='bodymiddle')return null;
+  const name=body.v<-.39?'rear':body.v>.895?'front':Math.abs(body.v)<.39?'side':null;
+  if(!name)return null;
+  const v=portrait66[name];
+  return v.image.complete&&v.image.naturalWidth===130&&v.image.naturalHeight===340?v:null;
+ }
  function splitAt(rig,y){
   const g=rig.gap;if(y<=g[0][0])return g[0][1];
   for(let i=1;i<g.length;i++)if(y<=g[i][0]){
@@ -98,12 +113,20 @@ const StrideArt53=(()=>{
  }
  function draw(c,args){
   const state=project(args);if(!state)return false;
-  const {key,x,y,h,image,pose,gear}=args,{sheet,rig,unit,ux,w,body,flip,lean,px,py,feet,physical}=state;
+  const {key,x,y,h,image,pose,gear}=args,{rig,unit,ux,w,lean,px,py,feet,physical}=state;
+  let {sheet,body,flip}=state;
+  const newGait=!!physical&&!args.previewLegacy&&!!(args.debugActor||args.preview66);
+  const profile=newGait?angleArt66(key,body):null;
+  if(profile){
+   sheet=prepare(profile.image,profile.key,true);
+   body={...body,rear:profile===portrait66.rear,straight66:profile===portrait66.front};
+   if(body.straight66)flip=1;
+  }
 
   Visuals.soft(c,x,y+1,w*.52,4.7,'#17171062');
   if(physical){
    for(const f of physical.feet)if(f.plant)Visuals.soft(c,f.visible.planar[0]+1,f.visible.planar[1]+1,h*.069,2.4,'#12140fd0');
-   LegPaint62.draw(c,rig,sheet,physical,body,flip);
+   LegPaint62.draw(c,rig,sheet,physical,body,flip,newGait);
   }
   c.save();c.translate(px,py);c.rotate(lean);c.scale(ux*flip,unit);
   c.translate(-sheet.w*.5,-sheet.h);
@@ -125,7 +148,8 @@ const StrideArt53=(()=>{
   c.restore();
   }
   // Draw the whole jacket, hands, torso and head from the very same sheet.
-  const upper=body?.rear?(sheet.rear??=RearArt57.create(image,sheet.top,key)):image;
+  const upper=profile?.image??(newGait?RearArt57.turned(image,sheet.top,key,Gait66.turnTexture(body.v)):
+   body?.rear?(sheet.rear??=RearArt57.create(image,sheet.top,key)):image);
   if(body&&sheet.upper){
    const speed=pose.speed??(pose.active*(Locomotion53.speeds.walk+
      (Locomotion53.speeds.run-Locomotion53.speeds.walk)*pose.run));
@@ -141,7 +165,8 @@ const StrideArt53=(()=>{
     motion.pelvisPivotY=sheet.h+(physical.pelvis[1]-py)/unit;
    }
    if(physical&&!frozen){
-    Stride63.upper(motion,physical,pose,body,flip,gear?.hand);
+    if(newGait)Gait66.upper(motion,physical,pose,body,args.heading,gear?.hand);
+    else Stride63.upper(motion,physical,pose,body,flip,gear?.hand);
     if(args.previewCloth)motion.hem63=args.previewCloth;
     else if(rig.hem&&args.actorToken&&Number.isFinite(args.stamp)){
      const prior=hems63.get(args.actorToken);
@@ -154,11 +179,11 @@ const StrideArt53=(()=>{
     if(proof){
      proof.seq++;
      proof.last={rig:physical,bend:motion.arms.map(a=>a.bend),
-      arms:motion.arms.map(a=>a.angle),coat:motion.hem63??null,lean:motion.forward};
+      arms:motion.arms.map(a=>a.angle),coat:motion.hem63??null,lean:motion.forward,view66:profile?.key??key};
      // Optional capture callback; the comparison uses the game's exact
      // live pose and cloth sample, without advancing either simulation.
      if(proof.drawNeutral){
-      const sample={...args,debugActor:false,actorToken:null,previewCloth:motion.hem63};
+      const sample={...args,debugActor:false,actorToken:null,previewCloth:motion.hem63,preview66:newGait};
       proof.drawNeutral(c=>draw(c,sample),x,y,h,sample);
      }
     }
@@ -172,6 +197,7 @@ const StrideArt53=(()=>{
   if(physical)LegPaint62.debug(c,physical,args.debugActor);
   return true;
  }
- const keys=Object.freeze(Object.keys(rigs));
+ // Registered characters stay distinct from their alternate camera art.
+ const keys=Object.freeze(Object.keys(rigs).filter(k=>!/^bodymiddle66(?:front|rear|side)$/.test(k)));
  return Object.freeze({draw,project,keys});
 })();

@@ -93,5 +93,35 @@ const RearArt57=(()=>{
   c.restore();
   return out;
  }
- return Object.freeze({create});
+ const rotations=new WeakMap();
+ function turned(source,top,key,mix){
+  // Match a single shared silhouette instead of swapping the entire
+  // sprite's skin at the front/back threshold. Cached direction samples
+  // need no per-frame pixel work. No composited second actor or afterimage.
+  const bins=10,band=Math.round(clamp(mix,0,1)*bins);
+  if(!band)return source;
+  const w=source.naturalWidth,h=top+1;
+  let state=rotations.get(source);
+  if(!state||state.top!==top){
+   state={top,back:create(source,top,key),bins:new Map()};
+   rotations.set(source,state);
+  }
+  if(band===bins)return state.back;
+  const saved=state.bins.get(band);if(saved)return saved;
+  if(!state.front){
+   const face=make(w,h),ctx=face.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(source,0,0,w,h,0,0,w,h);
+   state.front=ctx.getImageData(0,0,w,h).data;
+   state.rear=state.back.getContext('2d').getImageData(0,0,w,h).data;
+  }
+  const out=make(w,h),c=out.getContext('2d'),img=c.createImageData(w,h),p=band/bins;
+  for(let i=0;i<img.data.length;i+=4){
+   const a=state.front[i+3]*(1-p),b=state.rear[i+3]*p,t=a+b;
+   if(t<1)continue;
+   for(let j=0;j<3;j++)img.data[i+j]=(a*state.front[i+j]+b*state.rear[i+j])/t;
+   img.data[i+3]=t;
+  }
+  c.putImageData(img,0,0);out.dataset.outfit57=key;state.bins.set(band,out);return out;
+ }
+ return Object.freeze({create,turned});
 })();

@@ -8,6 +8,9 @@ const Upper59=(()=>{
   wanderer:     [[.226,.218,.153,.407,.196,.537,.627,.107],[.801,.237,.880,.362,.921,.460,.539,.064]],
   bodylean:     [[.235,.220,.140,.412,.180,.538,.618,.099],[.826,.252,.908,.360,.931,.440,.505,.057]],
   bodymiddle:   [[.249,.216,.147,.410,.204,.523,.602,.107],[.818,.235,.898,.357,.939,.427,.497,.063]],
+  bodymiddle66rear:[[.147,.235,.107,.368,.115,.441,.498,.084],[.727,.226,.804,.377,.854,.482,.552,.082]],
+  bodymiddle66side:[[.348,.235,.295,.382,.326,.494,.582,.119],null],
+  bodymiddle66front:[[.245,.224,.205,.356,.204,.488,.582,.074],[.746,.225,.777,.359,.795,.489,.582,.073]],
   bodyheavy:    [[.245,.205,.135,.408,.206,.554,.645,.112],[.822,.240,.900,.375,.936,.464,.525,.067]],
   coated:       [[.237,.230,.137,.415,.187,.546,.637,.115],[.847,.254,.907,.372,.928,.464,.548,.067]],
   bodycoat:     [[.253,.206,.151,.426,.201,.553,.637,.104],[.837,.238,.891,.381,.929,.470,.537,.067]],
@@ -25,6 +28,9 @@ const Upper59=(()=>{
   wanderer:     [[.138,.192,.250,.241,.247],[.879,.858,.823,.859,.842]],
   bodylean:     [[.141,.200,.252,.230,.224],[.889,.868,.821,.865,.838]],
   bodymiddle:   [[.149,.206,.263,.240,.233],[.885,.854,.817,.860,.825]],
+  bodymiddle66rear:[[.093,.138,.222,.187,.178],[.841,.792,.766,.794,.798]],
+  bodymiddle66side:[[.267,.312,.405,.395,.393],null],
+  bodymiddle66front:[[.233,.269,.306,.30,.297],[.767,.735,.697,.703,.701]],
   bodyheavy:    [[.148,.206,.268,.230,.224],[.892,.865,.830,.868,.833]],
   coated:       [[.132,.172,.226,.198,.097],[.901,.866,.823,.840,.869]],
   bodycoat:     [[.146,.190,.239,.214,.064],[.899,.864,.826,.843,.885]],
@@ -68,7 +74,7 @@ const Upper59=(()=>{
    // Leave the actual shoulder seam in the front chest image. The moved sleeve
    // still has a small hidden overlap below it when the arm swings forward.
    const mov=make(w,Math.ceil(by*h+1)),c=mov.getContext('2d');
-   mov.dataset.arm59=key;
+   mov.dataset.arm59=key.replace(/66(?:front|rear|side)$/,'');
    cut(c,p);c.clip();c.drawImage(image,0,0);
    context.save();cut(context,p);context.fillStyle='#fff';context.fill();
    if(cuff){
@@ -142,7 +148,7 @@ const Upper59=(()=>{
   ctx.drawImage(source,0,0,rig.w,hi,0,0,rig.w,hi);
   ctx.globalCompositeOperation='destination-out';ctx.drawImage(rig.mask,0,0);
   rebuildFlanks(ctx,rig,rig.w,c.height);
-  c.dataset.outfit59=rig.key;rig.cores.set(source,c);return c;
+  c.dataset.outfit59=(rig.key??'').replace(/66(?:front|rear|side)$/,'');rig.cores.set(source,c);return c;
  }
  const rot=(x,y,a)=>{
   const cs=Math.cos(a),sn=Math.sin(a);return [x*cs-y*sn,x*sn+y*cs];
@@ -193,7 +199,7 @@ const Upper59=(()=>{
    const f=motion.arms[k],offset=motion.mass?.shoulders[k];
    // Quiet down the farther shoulder and preserve the original hanging
    // sleeve when it passes behind a coat or a plate carrier.
-   const scale=(i===0)!==bearing.rear?1:.76,bend=-f.bend*(i===0?.85:1)*scale;
+   const scale=(i===0)!==bearing.rear?1:motion.structured66?.58:.76,bend=-f.bend*(i===0?.85:1)*scale;
    return bind(a,f.angle*scale,bend,f.depthY*rig.h,(offset?.x??0)*rig.h*scale,(offset?.y??0)*rig.h*scale);
   });
  }

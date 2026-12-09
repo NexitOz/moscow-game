@@ -184,14 +184,16 @@ const LegPaint62=(()=>{
   out.dataset.legAtlas62=leg.image.dataset.legAtlas62;out.dataset.cloth62='original';
   out.clothWidths64=widths;memory.set(leg.image,{out,material:material.image});return out;
  }
- function clothRings(A,J,B,base,tex,bend){
+ function clothRings(A,J,B,base,tex,bend,waist=false){
   const thigh=unit(A,J),shin=unit(J,B),ntl=normal(thigh),nsl=normal(shin);
   const bisect=unit([0,0],[thigh[0]+shin[0],thigh[1]+shin[1]]);
   const r=Math.min(base*.64,Math.hypot(J[0]-A[0],J[1]-A[1])*.29,
    Math.hypot(B[0]-J[0],B[1]-J[1])*.29);
   const I=add(J,thigh,-r),O=add(J,shin,r);
   const samples=[
-   [0,add(A,thigh,-base*.14),ntl,1.03],
+   // The gait atlas starts its trousers inside a shared waist, not at a
+   // slice perpendicular to a thigh that can swing horizontally.
+   [0,waist?add(A,[0,-1],base*.45):add(A,thigh,-base*.14),waist?[1,0]:ntl,1.03],
    [.17,lerp(A,I,.36),ntl,1.08],
    [.32,lerp(A,I,.72),ntl,.98],
    [.43,I,ntl,.87],
@@ -231,9 +233,9 @@ const LegPaint62=(()=>{
   polygon(c,[d0,d1,d2].map(expand));c.clip();c.transform(a,b,x,y,e,f);
   c.drawImage(img,0,0);c.restore();
  }
- function textile(c,A,J,B,base,img,far){
+ function textile(c,A,J,B,base,img,far,waist){
   const u=unit(A,J),v=unit(J,B),bend=cap((1-u[0]*v[0]-u[1]*v[1])*.65,0,1);
-  const rings=clothRings(A,J,B,base,img,bend);
+  const rings=clothRings(A,J,B,base,img,bend,waist);
   c.save();polygon(c,[...rings.map(q=>q.left),...rings.map(q=>q.right).reverse()]);c.clip();
   // Colour undercoat protects the silhouette in near-edge-on frames without
   // leaving the background visible through subpixel triangle joints.
@@ -254,12 +256,36 @@ const LegPaint62=(()=>{
   if(far){c.fillStyle='rgba(15,13,9,.16)';c.fillRect(x,y,w,h);}
   c.restore();
  }
- function draw(c,rig,sheet,model,body,flip){
-  const ordered=[...model.feet].sort((a,b)=>a.planar[1]-b.planar[1]);
+ function waistCloth(c,model,base,tex){
+  const [x,y]=model.pelvis,hips=model.feet.map(f=>f.visible.hip);
+  const lo=Math.min(...hips.map(p=>p[0]))-base*.42,hi=Math.max(...hips.map(p=>p[0]))+base*.43;
+  const top=Math.min(y,...hips.map(p=>p[1]))-base*.48;
+  const lower=Math.max(y,...hips.map(p=>p[1]))+base*.56;
+  // Under the tunic and the two legs, draw the unbroken waistband from
+  // the same garment. Its lower edge rounds into the leg roots.
+  const round=base*.26;
+  c.save();c.beginPath();c.moveTo(lo+round,top);
+  c.quadraticCurveTo(x,top-1,hi-round,top);
+  c.bezierCurveTo(hi,top+round,hi,lower-round*.25,hi-round*1.35,lower);
+  c.quadraticCurveTo(x,lower+.8,lo+round*1.30,lower-.3);
+  c.bezierCurveTo(lo,lower-round*.25,lo,top+round,lo+round,top);
+  c.closePath();c.clip();c.drawImage(tex,0,0,tex.width,Math.ceil(tex.height*.31),lo,top-1,hi-lo,lower-top+3);
+  c.restore();
+ }
+ function draw(c,rig,sheet,model,body,flip,whole66=false){
+  const ordered=[...model.feet].sort((a,b)=>whole66&&Math.abs(body?.u??0)>.16?
+   a.hip[1]-b.hip[1]:a.planar[1]-b.planar[1]);
+  // Both near and far sleeves share an anatomical depth order with their
+  // thighs. During a step one boot cannot move the whole leg in front.
+  const base=model.h*(rig.hem?.115:.121);
+  if(whole66){
+   const near=sheet.legs[ordered[1].i],material=sheet.trouserLegs?.[ordered[1].i]??near;
+   waistCloth(c,model,base,texture(near,rig,ordered[1].i,material));
+  }
   for(let layer=0;layer<ordered.length;layer++){
    const f=ordered[layer],leg=sheet.legs[f.i],pts=f.visible;
-   const shade=layer===0,tex=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg),base=model.h*(rig.hem?.115:.121);
-   textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade);
+   const shade=layer===0,tex=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg);
+   textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66);
    // Original rigid boot from the equipped sprite. Its sole pivot is the
    // exact debug dot; the cuff centre maps to the ankle solved above.
    const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,span=Math.max(1,leg.sole-leg.cuff);
