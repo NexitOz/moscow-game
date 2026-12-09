@@ -21,16 +21,16 @@ const Footwork58=(()=>{
   const fold=Math.sqrt(Math.max(0,upper*upper-a*a))*sign;
   return {x:hx+u/d*a+v/d*fold,y:hy+v/d*a-u/d*fold,reach:d,fold};
  }
- function joint(hipX,ankleX,cuff,dx,dy,axis,run,hem,height){
+ function joint(hipX,ankleX,cuff,dx,dy,axis,run,hem,height,amplitude=1){
   const span=Math.hypot(ankleX-hipX,cuff);
   const upper=span*.549,lower=span*.471;
   const polarity=axis.u<0?-1:1;
   const rest=bend(hipX,0,ankleX,cuff,upper,lower,polarity);
   const live=bend(hipX,0,ankleX+dx,cuff+dy,upper,lower,polarity);
-  const legMotion=clamp(.39+.61*Math.abs(axis.u),0,1);
+  const legMotion=clamp(.39+.61*Math.abs(axis.u),0,1)*amplitude;
   const k=.54,maxX=(hem?.026:.067)*height,maxY=Math.max(1,cuff*.24);
   const px=k*dx+clamp((live.x-rest.x-k*dx)*legMotion,-maxX,maxX);
-  const py=clamp(k*dy+clamp((live.y-rest.y-k*dy)*(.65+.25*run),-maxY,maxY),
+  const py=clamp(k*dy+clamp((live.y-rest.y-k*dy)*(.65+.25*run)*amplitude,-maxY,maxY),
    -.38*cuff,Math.max(-.37*cuff,.16*cuff+dy));
   // The maximum joint curve is bounded; torso/hem hides the rest of the leg.
   const shift=t=>t<=k?[mix(0,px,t/k),mix(0,py,t/k)]:[mix(px,dx,(t-k)/(1-k)),mix(py,dy,(t-k)/(1-k))];

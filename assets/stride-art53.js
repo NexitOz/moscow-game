@@ -179,7 +179,8 @@ const StrideArt53=(()=>{
   const layers=body?[0,1].sort((a,b)=>feet[a].gy-feet[b].gy):[1,0];
   for(const i of layers){
    const leg=sheet.legs[i],p=feet[i],drive=(p.bearing?.u??pose.dir[0])*flip;
-   const fold=Math.sin(p.f.swing*Math.PI)*drive*pose.active*sheet.h*(rig.hem?.011:.020);
+   const limb=Number.isFinite(pose.speed)?Mass61.amplitude(pose.speed):1;
+   const fold=Math.sin(p.f.swing*Math.PI)*drive*pose.active*sheet.h*limb*(rig.hem?.011:.020);
    const depth=body?Math.sin(p.f.swing*Math.PI)*p.bearing.v*pose.active*sheet.h*.011:0;
    const hipX=leg.x+(sheet.w*.5-leg.x)*.30,ankleX=leg.x-sheet.h*.018;
    if(body){
@@ -188,7 +189,7 @@ const StrideArt53=(()=>{
     const inset=Math.min(0,p.dy+leg.cuff*.57);
     const hemShift=rig.hem?clamp(p.dx*.35,-sheet.h*.040,sheet.h*.040):0;
     const ik=Footwork58.joint(hipX,ankleX,leg.cuff,p.dx,p.dy-inset,
-     {u:p.bearing.u*flip},pose.run,!!rig.hem,sheet.h);
+     {u:p.bearing.u*flip},pose.run,!!rig.hem,sheet.h,limb);
     skin(c,leg,ik,hipX,ankleX,!!rig.hem,inset,hemShift);
     toe(c,leg,p,p.bearing,body,flip,lean);
    }else{
@@ -208,7 +209,9 @@ const StrideArt53=(()=>{
    const speed=pose.speed??(pose.active*(Locomotion53.speeds.walk+
      (Locomotion53.speeds.run-Locomotion53.speeds.walk)*pose.run));
    const motion=Motion59.pose({speed,phase:pose.phase,active:pose.active,
-    crouch:pose.crouch>0,hand:gear?.held===false?null:gear?.hand,bearing:body,calm:pose.calm});
+    crouch:pose.crouch>0,hand:gear?.held===false?null:gear?.hand,bearing:body,calm:pose.calm,
+    strideAmplitude:Mass61.amplitude(speed)});
+   motion.mass=Mass61.upper({mass:pose.mass,phase:pose.phase,speed,bearing:body,flip,hand:gear?.hand,calm:pose.calm});
    const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,
     key,dir:1,bearing57:body,motionHand59,...gear}):null;
    Upper59.paint(c,sheet.upper,upper,{motion,bearing:body,flip,paintGear});

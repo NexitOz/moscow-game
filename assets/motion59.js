@@ -28,7 +28,7 @@ const Motion59=(()=>{
   return {idle:1-move,walk:move*(1-blend),run:move*blend,activity:move};
  }
  const carry=hand=>!hand?'free':['carbine','scatter','glow41','ray41'].includes(hand)?'long':'short';
- function pose({speed=0,phase=0,active=1,crouch=false,hand=null,bearing=null,calm=false}={}){
+ function pose({speed=0,phase=0,active=1,crouch=false,hand=null,bearing=null,calm=false,strideAmplitude=1}={}){
   const w=weights(speed,active,crouch),pr=phase*.5,stance=carry(hand),u=bearing?.u??1,v=bearing?.v??.5;
   const depth=mix(.29,1,clamp(Math.abs(u))),soft=calm?.40:1;
   const values=t=>{const a=sample(walk,t),b=sample(run,t);return a.map((v,i)=>w.walk*v+w.run*b[i]);};
@@ -40,8 +40,8 @@ const Motion59=(()=>{
    // With a downward sleeve in source space, positive shoulder rotation
    // puts it behind the actor. On foot-0 contact (phase 1), its own arm
    // must sweep back and the opposite arm must be forward.
-   return {angle:arc*depth*free*soft,
-    bend:flex*mix(.66,1,depth)*free*soft,
+   return {angle:arc*depth*free*soft*strideAmplitude,
+    bend:flex*mix(.66,1,depth)*free*soft*(.58+.42*strideAmplitude),
     depthY:-arc*v*.067*free*soft};
   });
   const [, ,twist,head]=values(pr);

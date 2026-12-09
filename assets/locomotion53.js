@@ -123,8 +123,9 @@ const Locomotion53=(()=>{
     const t=clamp((n-f.takeoff)/Math.max(.001,f.land-f.takeoff));
     // Toe leaves the floor, draws a low arc over the path, and extends
     // before contact. The two easing ends are also zero-velocity joins.
-    const position=mix(f.from,f.at,ease(t));
-    const profile=Math.pow(Math.sin(Math.PI*t),1.31)*(1.12-.25*t);
+    const sweep=mix(ease(t),t*t*t*(t*(6*t-15)+10),.28);
+    const position=mix(f.from,f.at,sweep);
+    const profile=Math.pow(Math.sin(Math.PI*t),1.52)*(1.10-.22*t);
     const height=(crouch?3.7:tired?3.9:4.7)+run*3.70;
     return {ground:sample(rail,position).xy,axis:footAxis(rail,position),
      lift:profile*height*(calm?.43:1),planted:false,swing:t,

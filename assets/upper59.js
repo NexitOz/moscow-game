@@ -62,14 +62,14 @@ const Upper59=(()=>{
  const rot=(x,y,a)=>{
   const cs=Math.cos(a),sn=Math.sin(a);return [x*cs-y*sn,x*sn+y*cs];
  };
- function bind(arm,angle,bend,rise=0){
+ function bind(arm,angle,bend,rise=0,shift=0,depth=0){
   const [sx,sy]=arm.s,[ex,ey]=arm.e,[wx,wy]=arm.w;
   const [rx,ry]=rot(ex-sx,ey-sy,angle),jx=sx+rx,jy=sy+ry+rise*.42;
   function transform(x,y){
    const blend=ease(clamp((y-ey+8)/16,0,1)),a=angle+bend*blend;
    const [p,q]=rot(x-ex,y-ey,a);
    const up=clamp((y-sy)/Math.max(1,ey-sy),0,1);
-   return [jx+p,jy+q-rise*.42*(1-up)+rise*.58*clamp((y-ey)/Math.max(1,wy-ey),0,1)];
+   return [jx+p+shift,jy+q+depth-rise*.42*(1-up)+rise*.58*clamp((y-ey)/Math.max(1,wy-ey),0,1)];
   }
   const wrist=transform(wx,wy);
   return {transform,wrist,delta:[wrist[0]-wx,wrist[1]-wy],angle:angle+bend};
@@ -99,18 +99,18 @@ const Upper59=(()=>{
  function joints(rig,motion,bearing,flip){
   return rig.arms.map((a,i)=>{
    if(!a)return null;
-   const f=motion.arms[(flip<0)!==bearing.rear?1-i:i];
+   const k=(flip<0)!==bearing.rear?1-i:i,f=motion.arms[k],offset=motion.mass?.shoulders[k];
    // Quiet down the farther shoulder and preserve the original hanging
    // sleeve when it passes behind a coat or a plate carrier.
    const scale=(i===0)!==bearing.rear?1:.76,bend=-f.bend*(i===0?.85:1)*scale;
-   return bind(a,f.angle*scale,bend,f.depthY*rig.h);
+   return bind(a,f.angle*scale,bend,f.depthY*rig.h,(offset?.x??0)*rig.h*scale,(offset?.y??0)*rig.h*scale);
   });
  }
  function paint(c,rig,upper,{motion,bearing,flip,paintGear}){
   const {w,h,top,arms}=rig;
   const whole=core(rig,upper);
   const rear=bearing.rear;
-  if(motion.weight.activity<.005){
+  if(motion.weight.activity<.005&&(motion.mass?.activity??0)<.005){
    // At rest preserve the normal 0.58 composition, not a reconstruction.
    c.drawImage(upper,0,0,w,top+1,0,0,w,top+1);
    // Arms below the waist cut were removed from the leg atlas, put them
@@ -118,20 +118,21 @@ const Upper59=(()=>{
    for(const a of arms)if(a&&a.img.height>top+1)c.drawImage(a.img,0,top,w,a.img.height-top,0,top,w,a.img.height-top);
    paintGear?.(null);return;
   }
-  const chest=motion.chest*flip+motion.forward,center=w*.50;
+  const massPitch=(motion.mass?.pitch??0)*Math.min(1,h*.56/top);
+  const chest=motion.chest*flip+motion.forward+massPitch,center=w*.50;
   c.save();c.translate(center,top);c.rotate(chest);
-  c.scale(motion.width,1);c.translate(-center,-top);
+  c.scale(motion.width,1-(motion.mass?.depth??0));c.translate(-center,-top);
   const tuned=joints(rig,motion,bearing,flip);
   const far=rear?0:1,near=1-far;
   if(arms[far])paintArm(c,arms[far],tuned[far]);
-  const headY=Math.round(h*.162),headX=w*.55;
+  const headY=Math.round(h*.162),headX=w*.55,headRoll=motion.head*flip+(motion.mass?.head??0);
   c.drawImage(whole,0,headY,w,whole.height-headY,0,headY,w,whole.height-headY);
-  c.save();c.translate(headX,headY);c.rotate(motion.head*flip);c.translate(-headX,-headY);
+  c.save();c.translate(headX,headY);c.rotate(headRoll);c.translate(-headX,-headY);
   c.drawImage(whole,0,0,w,headY+1,0,0,w,headY+1);
   c.restore();
   if(arms[near])paintArm(c,arms[near],tuned[near]);
   const grip=tuned[1]??tuned[0],handRig={dx:(grip?.delta[0]||0)/h,dy:(grip?.delta[1]||0)/h,
-   angle:(grip?.angle||0)*.62,headAngle:motion.head*flip};
+   angle:(grip?.angle||0)*.62,headAngle:headRoll};
   paintGear?.(handRig);
   c.restore();
  }

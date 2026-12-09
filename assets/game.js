@@ -70,8 +70,8 @@ if(S.enemy){S.enemy.max??=14;S.enemy.conditions??={};S.enemy.round??=1;}
 let tab='story', inTalk=false, filter='',lineFilter='',packPick=null,packFilter='all',lootPick=null,compareKey=null;
 let waypoint=null,queuedFoe=null,radio24=null,supportFx31=null;
 let motion=null, target=null, intent=null, turnAnim=null, enemyAnim=null, aim=false, selected=null, trip=null, travelNotch=null,facing=1;
-let heroFace57=null,faceOwner57=null,faceZone57='';
-const enemyFace57=new WeakMap();
+let heroFace57=null,faceOwner57=null,faceZone57='',heroMass61=null;
+const enemyFace57=new WeakMap(),enemyMass61=new WeakMap();
 const liveAxis58=(pose,side)=>Facing57.axis(pose?.wanted??pose?.a??(side<0?Math.PI-Facing57.ref:Facing57.ref));
 function face57(previous,axis,now,side,run,calm){
  const old=previous||{a:side<0?Math.PI-Facing57.ref:Facing57.ref,side,now:now-16.7};
@@ -2359,10 +2359,16 @@ function draw(){
  const distance53=motion?motion.distance:turnAnim?.rail?animDistance53(turnAnim,now):0;
  const stride53=walking?.rail?{...Locomotion53.stance(walking.rail,distance53,walking.mode,calm,motion?.runMix),
   speed:motion?.speed??rate59(turnAnim,now),calm}:null;
- if(faceOwner57!==S||faceZone57!==S.zone){faceOwner57=S;faceZone57=S.zone;heroFace57=null;}
+ if(faceOwner57!==S||faceZone57!==S.zone){faceOwner57=S;faceZone57=S.zone;heroFace57=null;heroMass61=null;}
  const lookAt57=act?.object??(S.enemy?iso(S.enemy.x,S.enemy.y):null);
  const axis57=stride53?.dir??(lookAt57?[lookAt57[0]-x,lookAt57[1]-y]:null);
  if(axis57||heroFace57){heroFace57=face57(heroFace57,axis57,now,facing,stride53?.run||0,calm);facing=heroFace57.side;}
+ // Use measured velocity and preserve upper-body inertia when a finished
+ // route no longer owns the actor. Map entry and gear/action changes do not
+ // carry momentum over from another scene.
+ heroMass61=heroFace57?Mass61.step(heroMass61,stride53?.speed||0,heroFace57.a,now,!!stride53,calm):null;
+ if(stride53)stride53.mass=heroMass61?.pose;
+
  const settle=calm||walking||!pendingMotion?0:Math.max(0,1-(now-pendingMotion.at)/122)*(pendingMotion.run?.038:.021);
  const moment=act?SceneCraft.beat(act.p,act.kind,calm):{lead:0,contact:0,carry:0};
  const actionBump=moment.contact, beat=shot?.age>=0?shot.p:-1;
@@ -2393,7 +2399,8 @@ function draw(){
  const usePose=u?Consume23.pose(u.k,useAt,facing<0):null;
  let renderers=[{y,draw:()=>{
   const k=sheetBody(),h=109,d=layout();
-  const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy):null);
+  const rest61=heroMass61?.pose?.activity>0?heroMass61.pose:null;
+  const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?{...Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy),mass:rest61,calm}:null);
   const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&StrideArt53.draw(g,{
    key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
@@ -2537,7 +2544,10 @@ function draw(){
     const heading=face57(old,axis,now,dir,step?.run||0,calm);
     enemyFace57.set(enemy,heading);
     const d=layout(),reacting=(!step&&receiving&&shot.ranged)||hitMotion>.12;
-    const directed=enemy.hp>0&&!reacting?(step??Facing57.idle(ex,ey,heading.wanted)):null;
+    const trace=enemy.hp>0&&!reacting?Mass61.step(enemyMass61.get(enemy),step?.speed||0,heading.a,now,!!step,calm):null;
+    if(trace)enemyMass61.set(enemy,trace);else enemyMass61.delete(enemy);
+    if(trace?.settling&&!calm)requestPaint();
+    const directed=enemy.hp>0&&!reacting?{...(step??Facing57.idle(ex,ey,heading.wanted)),mass:trace?.pose,calm}:null;
     if(!(directed&&StrideArt53.draw(g,{key,x:ex,y:ey,h:108,image:actors[key],dir:heading.side,pose:directed,heading,gear,
       ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100)})))
      sprite(key,ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15,gear49:gear});
@@ -2613,7 +2623,7 @@ function draw(){
   if(attacker&&receiver)Visuals.combatFx(g,shot,attacker,receiver,clip);
  }
  g.restore();
- if(fall47>now||useScene||heroLineUntil||motion||turnAnim||enemyAnim||effects.moving||cameraMoving||footfalls.length||pendingStash||pendingMotion&&now-pendingMotion.at<125)requestPaint();
+ if(fall47>now||useScene||heroLineUntil||motion||turnAnim||enemyAnim||effects.moving||cameraMoving||footfalls.length||pendingStash||(!calm&&heroMass61?.settling)||pendingMotion&&now-pendingMotion.at<125)requestPaint();
 }
 function hitsTile(x,y){return x===S.x&&y===S.y}
 window.addEventListener('resize',()=>requestPaint());
