@@ -21,7 +21,7 @@ const Combat = (() => {
   head:{...targets.head,mark:[49,17]},
   eyes:{...targets.eyes,mark:[50,20]}
  };
- const targetList=e=>typeof Contacts31!=='undefined'&&Contacts31.machine(e?.id)?Contacts31.machineTargets(targets):['lev','roadraider','stationmerc','eastcopper43','sokraider41','sokgang41'].includes(e?.id)?humanTargets:e?.id==='watcher'&&typeof Boss24!=='undefined'?Boss24.targets:targets;
+ const targetList=e=>typeof Contacts31!=='undefined'&&(Contacts31.machine(e?.id)||e?.id==='tagRelay51')?Contacts31.machineTargets(targets):['lev','roadraider','stationmerc','eastcopper43','sokraider41','sokgang41'].includes(e?.id)?humanTargets:e?.id==='watcher'&&typeof Boss24!=='undefined'?Boss24.targets:targets;
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const level=Progression.level;
  const maxHP=s=>26+3*(level(s.xp)-1)+Attributes.health(s)+(Progression.has(s,'hardy')?4:0);

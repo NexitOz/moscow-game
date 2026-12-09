@@ -22,6 +22,7 @@ const KurskWorld50=(()=>{
   [hall]:[
    gate('go:'+street,-4,7,'На вокзал',[[-3,7],[-3,8],[-4,8]]),
    gate('go:'+yard,8,-4,'Лестница во двор',[[8,-3],[9,-3],[9,-4]]),
+   gate('go:tag51-hall',1,12,'Перегон на Таганскую',[[1,11],[1,12],[2,11]]),
    gate('ks50-short-yard',2,2,'За постом',[[2,3],[3,3]],{contract50:true})],
   [yard]:[
    gate('go:'+hall,-3,12,'На Кольцевую',[[-2,12],[-2,11],[-3,11]]),
@@ -29,7 +30,7 @@ const KurskWorld50=(()=>{
  };
  const spawn={
   [street+':citymap']:[2,12], [street+':'+hall]:[7,4], [street+':'+yard]:[14,0],
-  [hall+':'+street]:[-2,8], [hall+':'+yard]:[8,-2],
+  [hall+':'+street]:[-2,8], [hall+':tag51-hall']:[2,10], [hall+':'+yard]:[8,-2],
   [yard+':'+hall]:[-1,11], [yard+':'+street]:[10,-2], [yard+':ks50-short-hall']:[4,0]
  };
  const locator=(a,x,y,n)=>({a,x,y,n});

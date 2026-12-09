@@ -23,7 +23,7 @@ const Campaign24=(()=>{
  const atlasReady=stations.length===expected&&knownStations.size===expected
   &&Object.entries(policy).every(([line,n])=>counts[line]===n)
   &&stations.every(s=>s.id.startsWith(s.line+'.'));
- const zones=Object.freeze({station:'5.55',prospekt:'5.119',vdnh:'6.27',botanic:'6.24',sviblovo:'6.129',babush:'6.13',medved:'6.81',rizh:'6.126',sukha:'6.137',turg34:'6.144',market34:'1.143',sret34:'10.175',redgate:'1.61',redvillage:'1.60',sokol41:'1.134','east43-market':'1.117','cherk44-platform':'1.155','rok45-market':'1.148','mir-orange':'6.120','kitay48-platform':'6.50','kursk50-hall':'5.71'});
+ const zones=Object.freeze({station:'5.55',prospekt:'5.119',vdnh:'6.27',botanic:'6.24',sviblovo:'6.129',babush:'6.13',medved:'6.81',rizh:'6.126',sukha:'6.137',turg34:'6.144',market34:'1.143',sret34:'10.175',redgate:'1.61',redvillage:'1.60',sokol41:'1.134','east43-market':'1.117','cherk44-platform':'1.155','rok45-market':'1.148','mir-orange':'6.120','kitay48-platform':'6.50','kursk50-hall':'5.71','tag51-hall':'5.76'});
  const quests=Object.freeze([
   'prologue','two_lights','last_train','foreign_beacon','botanic_seal','sviblovo_sort','babush_archive',
   'red_corridor','river_lights','eastern_archive','west_supply','violet_caravan',

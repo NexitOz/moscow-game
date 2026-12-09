@@ -38,6 +38,7 @@ const Soundscape=(()=>{
   sviblovo:['tile','sortyard','station'],babush:['metal','floodhall','service'],medved:['tile','sortyard','station'],rizh:['tile','station'],sukha:['tile','station'],
   'mir-passage':['tile','station','station'],'mir-orange':['tile','station','station'],'mir-garden':['gravel','surface','surface'],
   'kitay48-street':['gravel','surface','surface'],'kitay48-platform':['tile','station','station'],'kitay48-market':['tile','sortyard','station'],'kitay48-lantern':['tile','station','hubslow34'],
+  'tag51-street':['gravel','surface','surface'],'tag51-hall':['tile','station','station'],'tag51-vent':['metal','service','service'],
   'kursk50-street':['gravel','surface','surface'],'kursk50-hall':['tile','station','station'],'kursk50-yard':['gravel','sortyard','station'],
   komvest:['tile','station','station'],komkazan:['tile','service','station'],
   square:['gravel','surface'],yard:['gravel','surface'],depot:['gravel','surface'],station:['tile','station'],prospekt:['tile','station'],vdnh:['tile','station'],botanic:['tile','station'],

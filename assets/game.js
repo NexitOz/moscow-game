@@ -11,7 +11,7 @@ const zones={
  ...Rok45.info,
  ...StartRoute46.info,
  ...District48.info,
- ...KurskWorld50.info,
+ ...KurskWorld50.info, ...TagWorld51.info,
  ...Object.fromEntries(Secrets28.sites.map(o=>[o.zone,{name:o.label,tag:'ПОВЕРХНОСТЬ / ПОЛЕВАЯ НАХОДКА',blurb:o.lead,actions:[]}])),
  sviblovo:{name:'Свиблово',tag:'КАЛУЖСКО-РИЖСКАЯ / СУХАЯ СОРТИРОВОЧНАЯ',blurb:'Вокруг тюков и ящиков люди развесили жестяные номерки. Медный свет над прилавками прячет белую плитку. Дальняя створка заклинила.',actions:Field27.raw('sviblovo').map(p=>[p.a,p.n])},
  babush:{name:'Бабушкинская',tag:'КАЛУЖСКО-РИЖСКАЯ / ЗАТОПЛЕННАЯ СВАЛКА',blurb:'Холодная вода приняла старые шкафы, мусор и металл. На настиле цепочка свежих следов, под главным сводом ни голоса.',actions:Field27.raw('babush').map(p=>[p.a,p.n])},
@@ -77,17 +77,17 @@ let gearChoice49=null;
 let selectedPerk='critical',statDetail='strength',legacyDraft=null,talkNode='intro',talkReply='',talkVoice='',npcReply='',levBark=0,levBarked=false;
 const el=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
 const actors={}, plates={}, propArt={}; 
-for(const k of ['square','station','service','relay','yard','prospekt','post','vdnh','depot','botanic','roadyard','railtunnel','sviblovo','babush','medved','rizh','sukha',...Hub34.ids,...Red40.ids,...SiteScene28.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids,...new Set([...Surface30.ids,...Sokol41.ids])]){const i=plates[k]=new Image();i.onload=()=>draw();const staged=['square','station','service'].includes(k)?k+'detail':k;i.onerror=()=>{i.onerror=null;if(staged!==k)i.src='art/'+k+'.webp';};i.src='art/'+staged+'.webp';}
+for(const k of ['square','station','service','relay','yard','prospekt','post','vdnh','depot','botanic','roadyard','railtunnel','sviblovo','babush','medved','rizh','sukha',...Hub34.ids,...Red40.ids,...SiteScene28.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids,...TagWorld51.ids,...new Set([...Surface30.ids,...Sokol41.ids])]){const i=plates[k]=new Image();i.onload=()=>draw();const staged=['square','station','service'].includes(k)?k+'detail':k;i.onerror=()=>{i.onerror=null;if(staged!==k)i.src='art/'+k+'.webp';};i.src='art/'+staged+'.webp';}
 for(const k of ['hero','walk','attack','hit','rat','ratattack','ira','vera','denis','cat','wanderer','wandererwalk','wandererstep','wandererstrike','coated','coatedwalk','coatedstep','coatedstrike','bodylean','bodymiddle','bodyheavy','bodycoat']){const i=actors[k]=new Image();i.onload=()=>draw();i.src='art/'+k+'.png'}
 for(const k of ['wandererreach','wanderertalk','wandererflinch','coatedreach','coatedtalk','coatedflinch','ratready','ratlunge','ratfallen','supplyclosed','supplyhalf','supplyopen','levidle','levtalk','levfire','levhit','wandererfire','coatedfire','wanderercrouch','coatedcrouch','nadya','timur','mutantblind','mutantshell','inga','gardenwatcher','zoya','roadraider','marta','stationmerc','rover31','sentinel31','burrow31','medguide31','medrival31','asya32','apexelite33','apexalpha33','sukhacast33','redtower','redrenat','redsima','sokdog','eastcopper43']){const i=actors[k]=new Image();i.onload=()=>draw();i.src='art/'+k+'.webp';}
 const propKeys=['suitcase','puddle','sign','crates','valve','radiobox','dispatch','medkit'];
 for(const k of propKeys){const i=propArt[k]=new Image();i.onload=()=>draw();i.src='art/prop'+k+'.webp';}
 function detailItems(){return (Dressing[S.zone]||[]).filter(d=>d.id);}
 function visualPoints(){
- return [...d48points(),...ksPoints50(),...Depots49.points(S),...rationPoints47(),...StartLocal46.points(S),...Rok45.points(S),...Cherk44.points(S),...East43.points(S),...Sokol41.points(S),...Red40.points(S),...Hub34.points(S),...POI[S.zone].filter(p=>p.a!=='roadtrade'||roadTrader()),...World.gates[S.zone],...Loot27.points(S),...cashBodyPoints43(),...Dispatch32.points(S),...detailItems().map(d=>({a:'detail:'+d.id,n:d.label,x:d.tx,y:d.ty,sx:d.x,sy:d.y-(d.mount||0)-d.h*.48,d,kind:'detail'}))];
+ return [...d48points(),...ksPoints50(),...tgPoints51(),...Depots49.points(S),...rationPoints47(),...StartLocal46.points(S),...Rok45.points(S),...Cherk44.points(S),...East43.points(S),...Sokol41.points(S),...Red40.points(S),...Hub34.points(S),...POI[S.zone].filter(p=>p.a!=='roadtrade'||roadTrader()),...World.gates[S.zone],...Loot27.points(S),...cashBodyPoints43(),...Dispatch32.points(S),...detailItems().map(d=>({a:'detail:'+d.id,n:d.label,x:d.tx,y:d.ty,sx:d.x,sy:d.y-(d.mount||0)-d.h*.48,d,kind:'detail'}))];
 }
 const POI={
- ...Object.fromEntries([...Hub34.ids,...Red40.ids,...Sokol41.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids].map(z=>[z,[]])),
+ ...Object.fromEntries([...Hub34.ids,...Red40.ids,...Sokol41.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids,...TagWorld51.ids].map(z=>[z,[]])),
  ...Object.fromEntries(Surface30.ids.map(p=>[p,[]])),
  ...Object.fromEntries(SiteScene28.ids.map(id=>[id,SiteScene28.poi(id)])),
  sviblovo:Field27.raw('sviblovo'),babush:Field27.raw('babush'),medved:Medved31.locs,rizh:Rizh32.locs,sukha:Sukha33.locs,
@@ -105,14 +105,14 @@ const POI={
  yard:[{a:'yardcache',n:'Ящик санпоезда',x:6,y:1},{a:'waybill',n:'Накладная',x:1,y:4},{a:'lev',n:'Лев • дозорный',x:6,y:2},{a:'levcache',n:'Склад под навесом',x:6,y:4}]
 };
 const blocked={
- ...Object.fromEntries([...Hub34.ids,...Red40.ids,...Sokol41.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids].map(z=>[z,[]])),
+ ...Object.fromEntries([...Hub34.ids,...Red40.ids,...Sokol41.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids,...TagWorld51.ids].map(z=>[z,[]])),
  ...Object.fromEntries(Surface30.ids.map(p=>[p,[]])),
  ...Object.fromEntries(SiteScene28.ids.map(id=>[id,[]])),sviblovo:[],babush:[],medved:[],rizh:[],sukha:[],roadyard:[],railtunnel:[],botanic:[],depot:Depot22.blocked,vdnh:[[0,0],[1,0],[2,0],[7,0],[7,6]],prospekt:[[0,0],[1,0],[2,0],[0,6],[7,6]],post:[[0,0],[1,0],[2,0],[7,0],[7,6]],square:[[0,0],[1,0],[7,6]],station:[[0,0],[1,0],[7,6]],service:[[0,0],[1,0],[7,6]],relay:[[0,0],[1,0],[7,6]],yard:[[0,0],[1,0],[2,0],[3,0],[7,0],[7,1],[7,5],[7,6],[1,6]]};
 const meetLev=()=>S.zone==='yard'&&!!S.ending&&!!S.flags.yardrat;
 const yardTerrain=Object.freeze([{x:4,y:3,kind:'solid'},{x:5,y:2,kind:'cover'},{x:4,y:5,kind:'cover'},{x:2,y:4,kind:'cover'}]);
-const terrain=()=>KurskWorld50.active(S.zone)?KurskWorld50.obstacles[S.zone]:Rok45.active(S.zone)?Rok45.obstacles[S.zone]:Cherk44.active(S.zone)?Cherk44.obstacles[S.zone]:East43.active(S.zone)?East43.obstacles[S.zone]:Sokol41.active(S.zone)?Sokol41.obstacles[S.zone]:Red40.active(S.zone)?Red40.obstacles[S.zone]:S.zone==='sukha'?Sukha33.obstacles:S.zone==='rizh'?Rizh32.obstacles:S.zone==='medved'?Medved31.obstacles:Field27.active(S.zone)?Field27.obstacles[S.zone]:roadOn()?RoadScene25.terrain(S.zone):S.zone==='botanic'?Garden24.obstacles:S.zone==='depot'?Depot22.obstacles:meetLev()?yardTerrain:[];
+const terrain=()=>TagWorld51.active(S.zone)?TagWorld51.obstacles[S.zone]:KurskWorld50.active(S.zone)?KurskWorld50.obstacles[S.zone]:Rok45.active(S.zone)?Rok45.obstacles[S.zone]:Cherk44.active(S.zone)?Cherk44.obstacles[S.zone]:East43.active(S.zone)?East43.obstacles[S.zone]:Sokol41.active(S.zone)?Sokol41.obstacles[S.zone]:Red40.active(S.zone)?Red40.obstacles[S.zone]:S.zone==='sukha'?Sukha33.obstacles:S.zone==='rizh'?Rizh32.obstacles:S.zone==='medved'?Medved31.obstacles:Field27.active(S.zone)?Field27.obstacles[S.zone]:roadOn()?RoadScene25.terrain(S.zone):S.zone==='botanic'?Garden24.obstacles:S.zone==='depot'?Depot22.obstacles:meetLev()?yardTerrain:[];
 const layout=()=>Depot22.layout(S.zone);
-const isTile=(x,y)=>(KurskWorld50.active(S.zone)?KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?Rok45.floor(S.zone,x,y)&&!Rok45.blocked(S,x,y):Cherk44.active(S.zone)?Cherk44.floor(S.zone,x,y)&&!Cherk44.blocked(S,x,y):East43.active(S.zone)?East43.floor(S.zone,x,y)&&!East43.blocked(S,x,y):Sokol41.active(S.zone)?Sokol41.floor(S.zone,x,y)&&!Sokol41.blocked(S,x,y)&&!Sokol41.blockedFoe(S,x,y):Red40.active(S.zone)?Red40.floor(S.zone,x,y)&&!Red40.blocked(S,x,y):Hub34.active(S.zone)?Hub34.floor(x,y)&&!Hub34.blocked(S,x,y):S.zone==='sukha'?Sukha33.floor(x,y):S.zone==='rizh'?Rizh32.floor(x,y):S.zone==='medved'?Medved31.floor(x,y):Surface30.active(S.zone)?Surface30.floor(S.zone,x,y):Field27.active(S.zone)?Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?RoadScene25.floor(S.zone,x,y):S.zone==='botanic'?Garden24.floor(x,y):((x>=0&&x<layout().cols&&y>=0&&y<layout().rows)||Walk23.allowed(S.zone,x,y)))&&!blocked[S.zone].some(p=>p[0]===x&&p[1]===y)
+const isTile=(x,y)=>(TagWorld51.active(S.zone)?TagWorld51.floor(S.zone,x,y):KurskWorld50.active(S.zone)?KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?Rok45.floor(S.zone,x,y)&&!Rok45.blocked(S,x,y):Cherk44.active(S.zone)?Cherk44.floor(S.zone,x,y)&&!Cherk44.blocked(S,x,y):East43.active(S.zone)?East43.floor(S.zone,x,y)&&!East43.blocked(S,x,y):Sokol41.active(S.zone)?Sokol41.floor(S.zone,x,y)&&!Sokol41.blocked(S,x,y)&&!Sokol41.blockedFoe(S,x,y):Red40.active(S.zone)?Red40.floor(S.zone,x,y)&&!Red40.blocked(S,x,y):Hub34.active(S.zone)?Hub34.floor(x,y)&&!Hub34.blocked(S,x,y):S.zone==='sukha'?Sukha33.floor(x,y):S.zone==='rizh'?Rizh32.floor(x,y):S.zone==='medved'?Medved31.floor(x,y):Surface30.active(S.zone)?Surface30.floor(S.zone,x,y):Field27.active(S.zone)?Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?RoadScene25.floor(S.zone,x,y):S.zone==='botanic'?Garden24.floor(x,y):((x>=0&&x<layout().cols&&y>=0&&y<layout().rows)||Walk23.allowed(S.zone,x,y)))&&!blocked[S.zone].some(p=>p[0]===x&&p[1]===y)
  &&!terrain().some(t=>t.x===x&&t.y===y)
  &&!(S.zone==='sukha'&&point(x,y,Sukha33.points.contact))
  &&!(S.zone==='redrelay'&&!S.enemy&&!Red40.m(S).defeated&&point(x,y,Red40.tower))
@@ -136,13 +136,13 @@ const isGate=p=>p?.kind==='local'||p?.kind==='world';
 const gateCells=p=>Gates23.cells(S.zone,p,isTile);
 const inGate=(p,x,y)=>Gates23.contains(gateCells(p),x,y);
 const gateAt=(x,y)=>World.gates[S.zone].find(p=>eligible(p)&&inGate(p,x,y));
-const bounds=()=>KurskWorld50.active(S.zone)?KurskWorld50.bounds():District48.active(S.zone)?District48.bounds():StartRoute46.active(S.zone)?StartRoute46.bounds():Rok45.active(S.zone)?Rok45.bounds():Cherk44.active(S.zone)?Cherk44.bounds():East43.active(S.zone)?East43.bounds():Sokol41.active(S.zone)?Sokol41.bounds():Red40.active(S.zone)?Red40.bounds():Hub34.active(S.zone)?Hub34.bounds():['medved','rizh','sukha'].includes(S.zone)?{minX:-9,maxX:23,minY:-8,maxY:23}:Surface30.active(S.zone)?Surface30.bounds():Field27.active(S.zone)?Field27.bounds(S.zone):RoadScene25.arena(S.zone)?RoadScene25.bounds():Walk23.bounds(S.zone);
+const bounds=()=>TagWorld51.active(S.zone)?TagWorld51.bounds():KurskWorld50.active(S.zone)?KurskWorld50.bounds():District48.active(S.zone)?District48.bounds():StartRoute46.active(S.zone)?StartRoute46.bounds():Rok45.active(S.zone)?Rok45.bounds():Cherk44.active(S.zone)?Cherk44.bounds():East43.active(S.zone)?East43.bounds():Sokol41.active(S.zone)?Sokol41.bounds():Red40.active(S.zone)?Red40.bounds():Hub34.active(S.zone)?Hub34.bounds():['medved','rizh','sukha'].includes(S.zone)?{minX:-9,maxX:23,minY:-8,maxY:23}:Surface30.active(S.zone)?Surface30.bounds():Field27.active(S.zone)?Field27.bounds(S.zone):RoadScene25.arena(S.zone)?RoadScene25.bounds():Walk23.bounds(S.zone);
 const viewBoxes={};
 function fullView(){
  if(viewBoxes[S.zone])return viewBoxes[S.zone];
  const a=bounds(),l=layout(),xs=[],ys=[];
  for(let y=a.minY;y<=a.maxY;y++)for(let x=a.minX;x<=a.maxX;x++){
-  if(KurskWorld50.active(S.zone)?!KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?!District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?!StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?!Rok45.floor(S.zone,x,y):Cherk44.active(S.zone)?!Cherk44.floor(S.zone,x,y):East43.active(S.zone)?!East43.floor(S.zone,x,y):Sokol41.active(S.zone)?!Sokol41.floor(S.zone,x,y):Red40.active(S.zone)?!Red40.floor(S.zone,x,y):Hub34.active(S.zone)?!Hub34.floor(x,y):S.zone==='sukha'?!Sukha33.floor(x,y):S.zone==='rizh'?!Rizh32.floor(x,y):S.zone==='medved'?!Medved31.floor(x,y):Surface30.active(S.zone)?!Surface30.floor(S.zone,x,y):Field27.active(S.zone)?!Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?!RoadScene25.floor(S.zone,x,y):(!(x>=0&&y>=0&&x<l.cols&&y<l.rows)&&!Walk23.allowed(S.zone,x,y)))continue;
+  if(TagWorld51.active(S.zone)?!TagWorld51.floor(S.zone,x,y):KurskWorld50.active(S.zone)?!KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?!District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?!StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?!Rok45.floor(S.zone,x,y):Cherk44.active(S.zone)?!Cherk44.floor(S.zone,x,y):East43.active(S.zone)?!East43.floor(S.zone,x,y):Sokol41.active(S.zone)?!Sokol41.floor(S.zone,x,y):Red40.active(S.zone)?!Red40.floor(S.zone,x,y):Hub34.active(S.zone)?!Hub34.floor(x,y):S.zone==='sukha'?!Sukha33.floor(x,y):S.zone==='rizh'?!Rizh32.floor(x,y):S.zone==='medved'?!Medved31.floor(x,y):Surface30.active(S.zone)?!Surface30.floor(S.zone,x,y):Field27.active(S.zone)?!Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?!RoadScene25.floor(S.zone,x,y):(!(x>=0&&y>=0&&x<l.cols&&y<l.rows)&&!Walk23.allowed(S.zone,x,y)))continue;
   const [u,v]=iso(x,y);xs.push(u);ys.push(v);
  }
  const x=Math.max(0,Math.min(...xs)-55),y=Math.max(0,Math.min(...ys)-27);
@@ -160,7 +160,7 @@ const bodyArmor=()=>Gear49.armor(S);
 const idleThreat=()=>idleThreats().sort((a,b)=>dist(S,a)-dist(S,b))[0]||null;
 const gun=(k=S.hand)=>Arsenal22.get(k),mag=(k=S.hand)=>Arsenal22.count(S,k),stock=(k=S.hand)=>Arsenal22.reserve(S,k),reachGun=(k=S.hand)=>gun(k)?.range||Tactics.range;
 function posDiscover(x,y,walking=false){
- ksWalk50(x,y);
+ ksWalk50(x,y);tgWalk51(x,y);
  tickD48(x,y);
  if(StartEvents46.active(S.zone)&&!S.enemy&&!S.onMap&&S.hp){
   StartLocal46.arrival(S,isTile);
@@ -217,7 +217,7 @@ function moveToPOI(o){
   return;
  }
  if(o.corpse&&point(S.x,S.y,o)){tapAction(o.a);render();return;}
- if(o.a.startsWith('ks50-')||o.a.startsWith('depot49-')||d48owns(o.a)||rationAt47(o.a)||StartLocal46.owns(o.a)||Rok45.at(S,o.a)?.sprite||Cherk44.at(S,o.a)?.sprite||East43.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.event41||Red40.at(S,o.a)?.sprite||o.a.startsWith('hub34-')||o.corpse||['ira','vera','denis','lev','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact'].includes(o.a)||o.a.startsWith('body-')||gateAt(o.x,o.y)){
+ if(o.a.startsWith('tg51-')||o.a.startsWith('ks50-')||o.a.startsWith('depot49-')||d48owns(o.a)||rationAt47(o.a)||StartLocal46.owns(o.a)||Rok45.at(S,o.a)?.sprite||Cherk44.at(S,o.a)?.sprite||East43.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.sprite||Sokol41.at(S,o.a)?.event41||Red40.at(S,o.a)?.sprite||o.a.startsWith('hub34-')||o.corpse||['ira','vera','denis','lev','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact'].includes(o.a)||o.a.startsWith('body-')||gateAt(o.x,o.y)){
   const paths=dirs.map(([dx,dy])=>({x:o.x+dx,y:o.y+dy})).filter(p=>isTile(p.x,p.y)&&!gateAt(p.x,p.y)).map(p=>({...p,path:route(S,p,idleThreat(),true)})).filter(p=>p.path).sort((a,b)=>a.path.length-b.path.length);
   if(paths.length)moveFree(paths[0].x,paths[0].y,o.a);
  }else moveFree(o.x,o.y,o.a);
@@ -256,6 +256,7 @@ const gardenIDs=new Set(['gardencontact','gardenprep','gardenpanel']);
 const vdnhIDs=new Set(['vdnhcontact','vdnhrecord','vdnhpanel']), depotIDs=new Set(['depotcontact','depotrecord','depotpanel']);
 function sceneAction(id){
  if(!S.hp||S.enemy)return;
+ if(id.startsWith('tg51-'))return tgInteract51(id);
  if(id.startsWith('ks50-'))return ksInteract50(id);
  if(id.startsWith('depot49-')){
   const p=Depots49.points(S).find(v=>v.a===id);if(!p||dist(S,p)>1||motion)return;
@@ -477,11 +478,11 @@ function tickUse(now){
  }
  if(heroLineUntil&&now>=heroLineUntil){heroLineUntil=0;line.hidden=true;}
 }
-function gateOpen(z){const night=KurskWorld50.allowed(S,z);if(night!==null)return night;const chapter48=District48.allowed(S,z);if(chapter48!==null)return chapter48;const starting=StartRoute46.allowed(S,z);if(starting!==null)return starting;return StartRoute46.active(z)||(z===Rok45.street&&S.zone==='cherk44-street'?Rok45.permit(S):Rok45.allowed(S,z))||(z===Cherk44.street&&S.zone==='east43-yard'?Cherk44.permitted(S):Cherk44.allowed(S,z))||(z===East43.street&&S.zone==='yard41'?S.sokol41?.report===true:East43.allowed(S,z))||Sokol41.allowed(S,z)||Red40.allowed(S,z)||Hub34.allowed(S,z)||Surface30.active(z)||z==='yard'||z==='square'||z==='station'||z==='service'&&S.flags.ira||z==='relay'&&S.flags.valve||z==='prospekt'&&!!S.ending||z==='post'&&Chapter.ready(S)||z==='vdnh'&&Chapter21.canEnter(S)||z==='depot'&&Chapter22.canEnter(S)||z==='botanic'&&Garden24.canEnter(S)||z==='sviblovo'&&Sviblovo27.canEnter(S)||z==='babush'&&Babush27.canEnter(S)||z==='medved'&&Medved31.canEnter(S)||z==='rizh'&&Rizh32.canEnter(S)||z==='sukha'&&Sukha33.canEnter(S)}
+function gateOpen(z){const tg=TagWorld51.allowed(S,z);if(tg!==null)return tg;const night=KurskWorld50.allowed(S,z);if(night!==null)return night;const chapter48=District48.allowed(S,z);if(chapter48!==null)return chapter48;const starting=StartRoute46.allowed(S,z);if(starting!==null)return starting;return StartRoute46.active(z)||(z===Rok45.street&&S.zone==='cherk44-street'?Rok45.permit(S):Rok45.allowed(S,z))||(z===Cherk44.street&&S.zone==='east43-yard'?Cherk44.permitted(S):Cherk44.allowed(S,z))||(z===East43.street&&S.zone==='yard41'?S.sokol41?.report===true:East43.allowed(S,z))||Sokol41.allowed(S,z)||Red40.allowed(S,z)||Hub34.allowed(S,z)||Surface30.active(z)||z==='yard'||z==='square'||z==='station'||z==='service'&&S.flags.ira||z==='relay'&&S.flags.valve||z==='prospekt'&&!!S.ending||z==='post'&&Chapter.ready(S)||z==='vdnh'&&Chapter21.canEnter(S)||z==='depot'&&Chapter22.canEnter(S)||z==='botanic'&&Garden24.canEnter(S)||z==='sviblovo'&&Sviblovo27.canEnter(S)||z==='babush'&&Babush27.canEnter(S)||z==='medved'&&Medved31.canEnter(S)||z==='rizh'&&Rizh32.canEnter(S)||z==='sukha'&&Sukha33.canEnter(S)}
 function enterZone(z,from){
  supportFx31=null;
  cancelUse();reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;fall47=0;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};Soundscape.finishTransit(true);stopMove();NpcVoice.endScene();footfalls=[];pendingMotion=null;pendingStash=null;hoverWorld=null;compareKey=null;waypoint=null;queuedFoe=null;npcReply='';panFocus=null;lastTap=null;drawerOpen=false;levBark=0;levBarked=false;turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';S.onMap=false;S.stance='stand';S.zone=z;S.seen[z]=true;Campaign24.trackArrival(S,z);Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);sokBannerUntil41=0;const storyBanner=q('#sok-alert41');if(storyBanner)storyBanner.hidden=true;
- [S.x,S.y]=World.spawn[z+':'+from]||[2,4];hubScreen34='';inTalk=false;tab='story';ksArrival50();posDiscover(S.x,S.y);
+ [S.x,S.y]=World.spawn[z+':'+from]||[2,4];hubScreen34='';inTalk=false;tab='story';ksArrival50();tgArrival51();posDiscover(S.x,S.y);
  Soundscape.world(z,false,false);
  const radial=(['prospekt','mir-orange'].includes(from)&&z==='vdnh')||(from==='vdnh'&&['prospekt','mir-orange'].includes(z));
  const metro=(from==='station'&&z==='prospekt')||(from==='prospekt'&&z==='station');
@@ -532,6 +533,7 @@ function travel(z){
  if(S.enemy||!S.hp||S.onMap||S.zone===z||roadOn()||!gateOpen(z)||!World.gates[S.zone].some(p=>p.a==='go:'+z&&inGate(p,S.x,S.y)))return;
  syncLife47();
  if(z==='kitay48-lantern'&&S.zone==='kitay48-market'){inTalk='l48entry';drawerOpen=false;tab='story';return;}
+ if(TagWorld51.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z===TagWorld51.street)CityTravel30.onAscent('5.76');return;}
  if(KurskWorld50.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z===KurskWorld50.street)CityTravel30.onAscent('5.71');return;}
  if(District48.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z==='kitay48-street'||z==='surfaceprospekt')CityTravel30.onAscent(Surface30.bySurface(z).id);return;}
  if(StartRoute46.instant(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);return;}
@@ -662,6 +664,7 @@ function beginBattle(initiator,choice=null){
  const t=choice||idleThreat();if(!t||!S.hp||S.flags[t.flag]||t.id==='watcher'&&!S.flags.gardenBrief)return;S.stance='stand';
  stopMove();NpcVoice.endScene();compareKey=null;tab='story';inTalk=false;S.enemy=t.id==='watcher'?Boss24.create(t.x,t.y):Apex33.spec(t.id)?Apex33.create(t.id,t.x,t.y):{id:t.id,name:t.name,x:t.x,y:t.y,hp:t.hp,max:t.hp,conditions:{},round:1};if(Sokol41.enemy(t))S.enemy=t;Contacts31.init(S.enemy,t);Loot27.seed(S,S.enemy);S.ap=Combat.maxAP(S);aim=false;
  if(initiator==='enemy'){say(t.name+' нападает!');if(Attributes.initiative(S))say('Интуиция: ты замечаешь выпад и действуешь первым.');else enemyTurn(true);}
+ else if(initiator==='tagrelay')say('Пошаговая схватка. После предупреждения уходи с красных клеток; корпус уязвим после удара.');
  else if(initiator==='sokol')say('В бою несколько целей. Коснись противника или выбери его в журнале.');
  else if(initiator==='east')say('Пошаговая схватка. Начинаешь ты.');
  else if(initiator==='scene')say('Начался пошаговый бой. Следи за полом, когда Шлагбаум заряжает удар.');
@@ -898,6 +901,7 @@ function attack(zone='body',aimed=false){
 }
 function finishBattle(e){
  if(!e.hp){S.enemy=null;S.stance='stand';
+  if(e.id===TagRisk51.foe){tgVictory51(e);return;}
   if(Sokol41.enemy(e)){const r=Sokol41.defeat(S,e);if(r){if(r.next)S.enemy=Loot27.seed(S,r.next);if(r.xp)xp(r.xp);say(r.log);}return;}
   if(e.id==='redtower40'){
    const v=Red40.victory(S,e);if(v){Campaign24.recordBoss(S,v.boss);xp(v.xp);say(v.log);}return;
@@ -993,7 +997,7 @@ function apexTurn33(e,off){
  else if(r.event==='dodged')say('Ты ушёл из-под тяжёлого удара.');
  else if(r.event==='blocked')say('Сплошная преграда приняла удар.');
  else if(r.event==='slam'||r.event==='strike'){
-  const dmg=Math.max(1,r.damage-bodyArmor()-Progression.value(S,'grit'));
+  const dmg=e.id===TagRisk51.foe?TagRisk51.hit(S,r.damage):Math.max(1,r.damage-bodyArmor()-Progression.value(S,'grit'));
   S.hp=Math.max(0,S.hp-dmg);say(e.name+' '+(r.event==='slam'?'обрушивает тяжёлый удар':'атакует')+': −'+dmg+' ОЗ.');
   Visuals.battle('rat',at,e,S,{hit:true,damage:dmg,dead:!S.hp});
  }else if(r.speed>0){
@@ -1098,6 +1102,7 @@ function startPanel46(id){
  return '<section class="start46-card"'+(line?' data-speech="'+voice+'"':'')+'><span class="tag">'+p.tag+'</span><h3>'+p.title+'</h3><p>'+p.text+'</p>'+(line?'<small>«'+line+'»</small>':'')+'</section>'+(line?voiceButton():'')+A(p.choices.map(o=>B(o.name,o.action,o.style||'')));
 }
 function goal(){
+ if(TagWorld51.active(S.zone))return tgHint51();
  if(KurskWorld50.active(S.zone))return ksQuest50().completed?'Курская запомнила твой выбор. Осмотри двор и поговори с жителями.':'Сверь доску на площади и ведомость во дворе. Ника ждёт на Кольцевой.';
  if(S.zone==='mir-passage')return 'Пройди к оранжевой платформе. Пассажирский переход открыт.';
  if(S.zone==='mir-orange')return Chapter21.canEnter(S)?'На север ведёт перегон через Рижскую и Алексеевскую. На поверхность можно выйти через садовый двор.':'Перегон на ВДНХ откроется после отчёта дежурным на Кольцевой. Садовый двор доступен.';
@@ -1342,6 +1347,7 @@ function chosenGear49(base){
 function panel(){
  if(S.onMap)return pulseMap47?pulsePanel47():worldPanel()+pulseButton47();
  if(tab==='survival'&&S.hp)return pulsePanel47();
+ if(!S.enemy&&S.hp&&tgAt51(inTalk))return tgPanel51(inTalk);
  if(!S.enemy&&S.hp&&ksAt50(inTalk))return ksPanel50(inTalk);
  if(!S.enemy&&S.hp&&(d48at(inTalk)||['d48journal','l48entry','l48scene'].includes(inTalk)))return d48panel(inTalk);
  if(typeof inTalk==='string'&&inTalk.startsWith('depot49-')){
@@ -1435,7 +1441,7 @@ function panel(){
   return '<span class="chapter-stamp">ГЛАВА 1 / ДВА ОГНЯ</span><h3>Один источник, две линии</h3><p>Выбери, что будет работать этой ночью. Резервный блок может убрать ограничение.</p><div class="choice-lines">'+Object.entries(Chapter.choices).map(([k,c])=>B(c.name+'<small>'+c.hint+'</small>','power:'+k,k==='both'&&Chapter.pair(S)?'primary':'',k==='both'&&!Chapter.pair(S))).join('')+B('Вернуться к поискам','act:dismiss')+'</div>';
  }
  const z=zones[S.zone], extra32=Dispatch32.points(S), actions=Rok45.active(S.zone)?Rok45.points(S).map(p=>[p.a,p.n]):Cherk44.active(S.zone)?Cherk44.points(S).map(p=>[p.a,p.n]):East43.active(S.zone)?East43.points(S).map(p=>[p.a,p.n]):Sokol41.active(S.zone)?Sokol41.points(S).map(p=>[p.a,p.n]):Red40.active(S.zone)?Red40.points(S).map(p=>[p.a,p.n]):Hub34.active(S.zone)?Hub34.primary(S).map(p=>[p.a,p.n]):S.zone==='sukha'?Sukha33.visibleLocs(S).map(p=>[p.a,p.n]):z.actions;
- let xs=[...story42(),...(mirZones48(S.zone)?[B('Соседние дворы','d48journal','primary')]:[]),...d48points().map(p=>B(p.n,'act:'+p.a,p.a==='mir48-event'?'primary':'')),...ksPoints50().map(p=>B(p.n,'act:'+p.a,p.a==='ks50-event'?'primary':'')),...Depots49.points(S).filter(p=>p.kind==='cache'||dist(S,p)<=5).map(p=>B(p.n,'act:'+p.a,p.kind==='cache'?'primary':'')),...rationPoints47().map(p=>B(p.n,'act:'+p.a)),...(StartRoute46.local(S.zone)?[B('Первые поручения','start46journal','primary'),...StartLocal46.points(S).map(p=>B(p.n,'act:'+p.a,p.startEvent46?'primary':''))]:[]),...(Rok45.active(S.zone)?[B('Поручения района','r45board','primary')]:[]),...[...Loot27.points(S),...cashBodyPoints43()].map(o=>B('Осмотреть · '+o.n,'act:'+o.a,'primary'))].concat(actions.map(([k,label])=>B(k==='pump'&&S.flags.rat?'Открыть вентиль':label,'act:'+k,k==='pump'?'primary':'',!eligible({a:k}))));
+ let xs=[...story42(),...(mirZones48(S.zone)?[B('Соседние дворы','d48journal','primary')]:[]),...d48points().map(p=>B(p.n,'act:'+p.a,p.a==='mir48-event'?'primary':'')),...tgPoints51().map(p=>B(p.n,'act:'+p.a,p.a==='tg51-hazard'?'primary':'')),...ksPoints50().map(p=>B(p.n,'act:'+p.a,p.a==='ks50-event'?'primary':'')),...Depots49.points(S).filter(p=>p.kind==='cache'||dist(S,p)<=5).map(p=>B(p.n,'act:'+p.a,p.kind==='cache'?'primary':'')),...rationPoints47().map(p=>B(p.n,'act:'+p.a)),...(StartRoute46.local(S.zone)?[B('Первые поручения','start46journal','primary'),...StartLocal46.points(S).map(p=>B(p.n,'act:'+p.a,p.startEvent46?'primary':''))]:[]),...(Rok45.active(S.zone)?[B('Поручения района','r45board','primary')]:[]),...[...Loot27.points(S),...cashBodyPoints43()].map(o=>B('Осмотреть · '+o.n,'act:'+o.a,'primary'))].concat(actions.map(([k,label])=>B(k==='pump'&&S.flags.rat?'Открыть вентиль':label,'act:'+k,k==='pump'?'primary':'',!eligible({a:k}))));
  for(const p of extra32)xs.push(B(p.a==='dispatch32'?'Доска вылазок · '+Dispatch32.claim(S).energy+'/'+Dispatch32.max+' энергии':p.n,'act:'+p.a,p.a==='dispatch32'?'':'primary'));
  if(S.dispatch32?.active&&!S.onMap){const j=Dispatch32.jobs.find(j=>j.id===S.dispatch32.active.id);if(j)xs.push('<p class="dispatch-thread32"><b>Вылазка · '+j.title+'</b><br>'+(S.dispatch32.active.found?'Отнеси находку на Рижскую.':'Цель: '+j.site+'.')+'</p>');}
  if(S.zone==='service'&&Cache.available(S,'ratwater'))xs.push(B('Осмотреть находку у насоса','act:ratwater'));
@@ -1597,6 +1603,7 @@ function render(){
   const unavailable=wR?(line.blocked?'Нет линии':line.distance>reachGun()?'Далеко':!mag()?'Пусто':w.w.burst&&mag()<w.w.burst?'Мало зарядов':''):(!near?'Сблизиться':'');
   let extra=B('Толчок <small>2 ОД</small>','shove','',!near||S.ap<2||e.conditions.offBalance);
   if(human)extra+=B((S.stance==='crouch'?'Встать':'Присесть')+' <small>1 ОД</small>','stance',S.stance==='crouch'?'active':'',S.ap<1);
+  if(e.id===TagRisk51.foe)extra+=B('Отойти <small>2 ОД</small>','tg51evade','road-exit-btn',S.ap<2);
   if(roadOn())extra+=B(roadBack33()?'Вперёд':'К выходу','roadexit','road-exit-btn',S.ap<mc&&!roadGateAt(S.x,S.y));
   if(roadBack33())extra+=B('Отступить','roadback33','road-exit-btn',S.ap<mc&&!roadGateAt(S.x,S.y));
   if(Sokol41.enemy(e))extra+=B('Оторваться <small>2 ОД</small>','sokretreat','',!Sokol41.canRetreat(S));
@@ -1718,6 +1725,8 @@ document.addEventListener('click',ev=>{
  if(type==='sokretreat'){if(Sokol41.retreat(S)){turnAnim=null;enemyAnim=null;aim=false;say('За ближайшим поворотом ты оторвался.');}return render();}
  if(type==='soktarget'){if(Sokol41.focus(S,k)){Loot27.seed(S,S.enemy);aim=false;enemyAnim=null;}return render();}
  if(type==='p47')return handlePulse47(k);
+ if(type==='tg51evade')return tgEvade51();
+ if(['tg51choose','tg51event','tg51risk','tg51market'].includes(type))return tgChoose51(type,k);
  if(['ks50choose','ksEvent50','ksMarket50'].includes(type))return ksChoice50(type,k);
  if(['d48journal','l48entry','l48','mirresolve','mirlead48','mirEvent48','market48'].includes(type))return handleDistrict48(type,k);
  if(type==='ration47'){takeRation47(inTalk,k);return render();}
@@ -1825,7 +1834,7 @@ document.addEventListener('keydown',e=>{if(!Front.playing())return;if((e.key==='
 document.addEventListener('input',e=>{if(e.target.id!=='station-search')return;filter=e.target.value;q('#stations').innerHTML=listStations()});
 document.addEventListener('change',e=>{if(e.target.id!=='line')return;lineFilter=e.target.value;q('#route-map').innerHTML=diagram();q('#stations').innerHTML=listStations()});
 const iso=(x,y)=>Depot22.point(S.zone,x,y);
-function eligible(p){if(p.contract50)return ksQuest50().yardShortcutOpen;if(p.a.startsWith('ks50-'))return !!ksAt50(p.a);if(p.a.startsWith('depot49-'))return true;if(d48owns(p.a))return !!d48at(p.a);if(p.a.startsWith('ration-'))return !!rationAt47(p.a);if(StartLocal46.owns(p.a))return !!StartLocal46.find(S,p.a);if(Rok45.active(S.zone)&&(p.a.startsWith('r45-')||p.a==='rok45-event'))return !!Rok45.at(S,p.a);if(Cherk44.active(S.zone)&&(p.a.startsWith('ch44-')||p.a==='east43-encounter'))return !!Cherk44.at(S,p.a);if(East43.active(S.zone)&&p.a.startsWith('east43-'))return !!East43.at(S,p.a);if(Sokol41.active(S.zone)&&p.a.startsWith('sok-'))return !!Sokol41.at(S,p.a);if(Red40.active(S.zone)&&Red40.knows(p.a))return !!Red40.at(S,p.a);if(Hub34.active(S.zone)&&p.a.startsWith('hub34-'))return !!Hub34.person(S,p.a);if(p.a==='roadback33')return !!roadBack33();if(S.zone==='sukha'&&Sukha33.ids.includes(p.a))return Sukha33.visibleLocs(S).some(q=>q.a===p.a);if(p.a==='roadexit')return roadOn();if(p.a==='roadtrade')return roadTrader();if(p.a.startsWith('go:'))return gateOpen(p.a.slice(3));if(p.a==='lev')return meetLev()&&S.yardDeal!=='won';
+function eligible(p){if(p.a.startsWith('tg51-'))return !!tgAt51(p.a);if(p.contract50)return ksQuest50().yardShortcutOpen;if(p.a.startsWith('ks50-'))return !!ksAt50(p.a);if(p.a.startsWith('depot49-'))return true;if(d48owns(p.a))return !!d48at(p.a);if(p.a.startsWith('ration-'))return !!rationAt47(p.a);if(StartLocal46.owns(p.a))return !!StartLocal46.find(S,p.a);if(Rok45.active(S.zone)&&(p.a.startsWith('r45-')||p.a==='rok45-event'))return !!Rok45.at(S,p.a);if(Cherk44.active(S.zone)&&(p.a.startsWith('ch44-')||p.a==='east43-encounter'))return !!Cherk44.at(S,p.a);if(East43.active(S.zone)&&p.a.startsWith('east43-'))return !!East43.at(S,p.a);if(Sokol41.active(S.zone)&&p.a.startsWith('sok-'))return !!Sokol41.at(S,p.a);if(Red40.active(S.zone)&&Red40.knows(p.a))return !!Red40.at(S,p.a);if(Hub34.active(S.zone)&&p.a.startsWith('hub34-'))return !!Hub34.person(S,p.a);if(p.a==='roadback33')return !!roadBack33();if(S.zone==='sukha'&&Sukha33.ids.includes(p.a))return Sukha33.visibleLocs(S).some(q=>q.a===p.a);if(p.a==='roadexit')return roadOn();if(p.a==='roadtrade')return roadTrader();if(p.a.startsWith('go:'))return gateOpen(p.a.slice(3));if(p.a==='lev')return meetLev()&&S.yardDeal!=='won';
  if(Cache.definition(S,p.a))return cashAvailable43(p.a);
  if(['ira','vera','denis','switchgear'].includes(p.a))return true;return !(S.flags[p.a]||(p.a==='pump'&&S.flags.valve))}
 const castNames=new Set(['ira','vera','denis','lev','cat','vdnhcontact','depotcontact','gardencontact','roadtrade','svibcontact','babushcontact','medvedcontact','rizhcontact','sukhacontact']);
@@ -2044,9 +2053,9 @@ function frameCamera(sx,sy){
  const blend=!!(inTalk&&S.zoom&&!panFocus), who=inTalk&&(ksAt50(inTalk)||d48at(inTalk)||StartLocal46.find(S,inTalk)||Rok45.at(S,inTalk)||Cherk44.at(S,inTalk)||East43.at(S,inTalk)||Sokol41.at(S,inTalk)||Red40.at(S,inTalk)||POI[S.zone].find(p=>p.a===inTalk));
  let [px,py]=panFocus||iso(sx,sy);
  if(blend&&who){const wp=iso(who.x,who.y);px=(px+wp[0])/2;py=(py+wp[1])/2;}
- const z=Math.max(view.h/layout().h,Math.min([KurskWorld50.active(S.zone)||District48.active(S.zone)||StartRoute46.active(S.zone)||Rok45.active(S.zone)||Cherk44.active(S.zone)||East43.active(S.zone) ? (S.enemy ? .84 : inTalk ? .78 : .62) : Sokol41.active(S.zone)||Red40.active(S.zone)||Hub34.active(S.zone)||S.zone==='sukha'||S.zone==='rizh'||S.zone==='medved'||S.zone==='botanic'||Field27.active(S.zone)||roadOn()?.86:1,1.56,2.18][S.zoom]||1,Math.max(1,(view.h-38)/114)));
+ const z=Math.max(view.h/layout().h,Math.min([TagWorld51.active(S.zone)||KurskWorld50.active(S.zone)||District48.active(S.zone)||StartRoute46.active(S.zone)||Rok45.active(S.zone)||Cherk44.active(S.zone)||East43.active(S.zone) ? (S.enemy ? .84 : inTalk ? .78 : .62) : Sokol41.active(S.zone)||Red40.active(S.zone)||Hub34.active(S.zone)||S.zone==='sukha'||S.zone==='rizh'||S.zone==='medved'||S.zone==='botanic'||Field27.active(S.zone)||roadOn()?.86:1,1.56,2.18][S.zoom]||1,Math.max(1,(view.h-38)/114)));
  const axis=(v,extent,world)=>world*z<=extent?(extent-world*z)/2:Math.min(0,Math.max(v,extent-world*z));
- const floor=Math.min(view.h-19,Math.max(view.h*(blend?.75:KurskWorld50.active(S.zone)||District48.active(S.zone)||StartRoute46.active(S.zone)||Rok45.active(S.zone)||Cherk44.active(S.zone)||East43.active(S.zone)||Sokol41.active(S.zone)||Red40.active(S.zone)||Hub34.active(S.zone)||S.zone==='sukha'||S.zone==='rizh'||S.zone==='medved'||S.zone==='botanic'||Field27.active(S.zone)||roadOn()?.76:.70),z*115+11));
+ const floor=Math.min(view.h-19,Math.max(view.h*(blend?.75:TagWorld51.active(S.zone)||KurskWorld50.active(S.zone)||District48.active(S.zone)||StartRoute46.active(S.zone)||Rok45.active(S.zone)||Cherk44.active(S.zone)||East43.active(S.zone)||Sokol41.active(S.zone)||Red40.active(S.zone)||Hub34.active(S.zone)||S.zone==='sukha'||S.zone==='rizh'||S.zone==='medved'||S.zone==='botanic'||Field27.active(S.zone)||roadOn()?.76:.70),z*115+11));
  return {z,x:axis(view.w*(blend?.34:.5)-px*z,view.w,layout().w),y:axis(floor-py*z,view.h,layout().h)};
 }
 function sizeScene(){
@@ -2253,7 +2262,7 @@ function draw(){
  if(S.hp&&(!S.enemy||roadOn()))for(const p of World.gates[S.zone]){
   if(eligible(p)&&(!S.enemy||p.a==='roadexit'||p.a==='roadback33')){
    const c=gateCells(p),active=intent===p.a||hoverWorld?.a===p.a;
-   if(KurskWorld50.active(S.zone))ksPaintGate50(g,p,c,active);else Gates23.paint(g,S.zone,p,c,active);
+   if(KurskWorld50.active(S.zone)||TagWorld51.active(S.zone))ksPaintGate50(g,p,c,active);else Gates23.paint(g,S.zone,p,c,active);
   }
  }
  paintFootfalls(now);
@@ -2298,7 +2307,7 @@ function draw(){
  }}];
  for(const d of (Dressing[S.zone]||[]).filter(v=>!v.flat))renderers.push({y:d.y,draw:()=>drawProp(d,act)});
  for(const t of terrain()){
-  if(KurskWorld50.active(S.zone)&&!S.enemy)continue;
+  if((KurskWorld50.active(S.zone)||TagWorld51.active(S.zone))&&!S.enemy)continue;
   const [tx,ty]=iso(t.x,t.y), tall=t.kind==='solid';
   renderers.push({y:ty,draw:()=>{
    if(S.zone==='depot'&&tall)Depot22.barrier(g,tx,ty,t.x===7?'screen':'concrete',t.y);
@@ -2321,7 +2330,7 @@ function draw(){
   const [u,v]=iso(p.x,p.y);renderers.push({y:v,draw:()=>sprite(p.kind==='cache'&&pendingStash?.id===p.a?'supplyhalf':p.sprite,u,v,p.h)});
  }
  drawD48(renderers,x,y,act,now);
- ksDraw50(renderers,x,y,act,now);
+ ksDraw50(renderers,x,y,act,now);tgDraw51(renderers,x,y,act,now);
  for(const p of [...rationPoints47(),...StartLocal46.points(S)]){
   const [u,v]=iso(p.x,p.y);
   renderers.push({y:v,draw:()=>{if(sleepAt47(p.a))drawSleepingPlace47(p,u,v);else if(p.sprite)drawNPC(p.sprite,p.x,p.y,98,'#a78d65',[x,y],act,now);else if(p.prop==='sign')drawStartSign46(p,u,v);else if(p.prop)drawProp({sprite:p.prop,x:u,y:v,h:40},act);}});
@@ -2518,7 +2527,7 @@ Front.mount({
   stopMove();trip=null;panFocus=null;selected=null;inTalk=false;aim=false;drag=null;
   turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';
   tab=!S.origin&&!S.enemy&&!S.onMap&&!S.xp&&S.zone==='square'&&!Object.keys(S.inventory).length?'origin':'story';
-  drawerOpen=tab==='origin';waypoint=null;queuedFoe=null;Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);posDiscover(S.x,S.y);
+  drawerOpen=tab==='origin';waypoint=null;queuedFoe=null;Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);if(TagWorld51.active(S.zone)){TagStory51.migrate(S);TagRisk51.state(S);if(!TagEvents51.current(S))tgArrival51();}posDiscover(S.x,S.y);
   if(roadOn()&&S.road25.exitPending&&exitRoad25())return;
   freePreview28=null;freeHint28='';if(CityTravel30.active()){render();CityUI29.open(true);CityTravel30.resume();return;}resumeFree28();resumeTrip();render();
  },

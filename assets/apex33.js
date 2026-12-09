@@ -2,6 +2,7 @@
 // Fictional monsters for the road encounters; all values are in game tiles/turns.
 const Apex33=(()=>{
  const entries=Object.freeze({
+  tagRelay51:Object.freeze({id:'tagRelay51',name:'Релейный сторож',skin:'sentinel31',hp:42,xp:62,damage:7,heavy:14,armor:3,speed:2,windup:7,recovery:1,openArmor:0,mark:'cross',tells:'Строит крест из красных клеток. Сойди с отметок; после удара защита корпуса исчезает на ход.'}),
   elite33:Object.freeze({id:'elite33',name:'Рваный Гривень',skin:'apexelite33',hp:38,xp:38,damage:6,heavy:10,armor:1,speed:2,windup:3,recovery:1,openArmor:0,mark:'lane',tells:'Перед броском припадает к земле. Уйди поперёк отмеченной полосы; после прыжка открыта грудь.'}),
   apex33:Object.freeze({id:'apex33',name:'Плитолом',skin:'apexalpha33',hp:57,xp:63,damage:8,heavy:15,armor:3,speed:1,windup:3,recovery:2,openArmor:1,mark:'cross',tells:'Поднимает передние лапы перед ударом по площади. Уйди из креста или за преграду; открытые лапы не защищены.'})
  });

@@ -22,8 +22,9 @@ for(const z of W.ids){
   for(const xy of cs){assert.ok(W.floor(z,...xy),z+' gate tile');assert.ok(!blockingPeople.has(key(...xy)));}
   if(g.a.startsWith('go:')){
    const dest=g.a.slice(3);
-   assert.ok(W.gates[dest].some(v=>v.a==='go:'+z),'paired physical portals');
-   assert.ok(W.floor(dest,...W.spawn[dest+':'+z]));
+   const destWorld=W.active(dest)?W:require(require('node:path').resolve(process.env.ASSET_ROOT||'assets','tag-world51.js'));
+   assert.ok(destWorld.gates[dest].some(v=>v.a==='go:'+z),'paired physical portals');
+   assert.ok(destWorld.floor(dest,...destWorld.spawn[dest+':'+z]));
   }
  }
  for(const [id,p] of Object.entries(W.spawn)){
@@ -51,4 +52,4 @@ for(const z of W.ids){
  assert.ok(!W.floor(z,-5,-5)&&!W.floor(z,29,25));
 }
 assert.deepEqual(W.point(-1,12),[336,790]);
-console.log('PASS KurskWorld50: three large connected floors, art projection, blocking scenery, seven traversable physical gates, reciprocal spawns, NPCs and night-event spots.');
+console.log('PASS KurskWorld50: three large connected floors, art projection, blocking scenery, traversable physical gates, reciprocal spawns, interchapter transfer, NPCs and night-event spots.');

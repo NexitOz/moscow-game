@@ -3,6 +3,7 @@
 const Entrances30=(()=>{
  const list=Object.freeze([
   ...(typeof KurskWorld50==='undefined'?[]:[KurskWorld50.portal]),
+  ...(typeof TagWorld51==='undefined'?[]:[TagWorld51.portal]),
   {id:'6.50',zone:'kitay48-platform',surface:'kitay48-street',art:'kitay48-street',label:'Китай-город',landmark:'Солянский проезд и Славянская площадь',lead:'У лестницы висят две старые цветные полосы. Она ведёт к северному залу, рынку и отдельным дверям ночного квартала.',blocked:'Сначала восстанови связь на Комсомольской.'},
   {id:'5.55',zone:'station',surface:'square',art:'squaredetail',label:'Комсомольская',landmark:'Площадь трёх вокзалов',lead:'Между Ленинградским и Ярославским вокзалами — общий вестибюль. К Казанскому ведёт отдельный подуличный переход. С карты можно подойти только к площади.',blocked:''},
   {id:'1.148',zone:'rok45-market',surface:'rok45-street',art:'rok45-street',label:'Бульвар Рокоссовского',landmark:'Открытое шоссе и трамвайное кольцо',lead:'От заснеженной остановки видно спуск под старой буквой М. Вдоль путей можно уйти к трамвайному кругу.',blocked:'Кира просит сверить вызов Ч‑155. Сдай итог Руслану на Черкизовской.'},
