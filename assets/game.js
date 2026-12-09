@@ -233,6 +233,9 @@ function moveFree(x,y,action=null){
 function moveToPOI(o){
  if(useScene)return;
  if(isGate(o)){
+  // Atlas shortcuts and older modules may still pass the original World entry.
+  // Route them to the same calibrated threshold as the canvas and the lights.
+  o=(sceneGates52[S.zone]||[]).find(p=>p.a===o.a)||o;
   const cells=gateCells(o);
   if(locked52(o)){
    const away=cells.flatMap(([x,y])=>dirs.map(([dx,dy])=>({x:x+dx,y:y+dy}))).filter(p=>isTile(p.x,p.y)&&!gateAt(p.x,p.y));

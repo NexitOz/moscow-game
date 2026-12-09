@@ -81,8 +81,18 @@ const out=process.env.PROOF||'build/nav52/proof',root=process.env.ASSET_ROOT||'a
  await p.locator('#zoom').tap();await settled();
  assert.equal(await p.evaluate(()=>isTile(S.x,S.y)),true);
  await shot('06-zoom');
+
+ // The atlas Exit button must resolve the relocated platform door as well.
+ await load({...base,zone:'kitay48-platform',x:5,y:11});
+ await p.locator('.console [data-tab="maps"]').tap();
+ await p.locator('[data-tab="moscow"]:visible').first().tap();
+ await p.waitForFunction(()=>CityUI29.active());
+ await p.locator('[data-city29="street"]:visible').tap();
+ await region('kitay48-street');
+ assert.equal(await p.evaluate(()=>isTile(S.x,S.y)&&!gateAt(S.x,S.y)),true);
+ await shot('07-atlas-platform-exit');
  assert.equal(errors.length,0,errors.join(';'));
  assert.equal(bad.length,0,bad.join('\n'));
- console.log('PASS: screenshot repro with real mobile taps, fence and wall solid, locked stops, open threshold + arrival, old save, return and safe retarget while camera moves.');
+ console.log('PASS: screenshot repro with real mobile taps, fence and wall solid, locked stops, open threshold + arrival, old save, return and safe retarget while camera moves, and atlas exit on relocated steps.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

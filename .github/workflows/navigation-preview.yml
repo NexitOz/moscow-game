@@ -72,7 +72,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: moscow-navigation-052-signed
-          path: ${{ runner.temp }}/nav52-pkg/
+          path: |
+            ${{ runner.temp }}/nav52-pkg/MoscowGame_0.52.0_Navigation.apk
+            ${{ runner.temp }}/nav52-pkg/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 10
 
@@ -91,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           apk=MoscowGame_0.52.0_Navigation.apk
-          tag=v0.52.0-test.1
+          tag=v0.52.0-test.2
           dir="$(mktemp -d)"
           cd "$dir"
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name moscow-navigation-052-signed
