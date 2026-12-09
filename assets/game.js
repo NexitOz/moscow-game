@@ -72,6 +72,7 @@ let waypoint=null,queuedFoe=null,radio24=null,supportFx31=null;
 let motion=null, target=null, intent=null, turnAnim=null, enemyAnim=null, aim=false, selected=null, trip=null, travelNotch=null,facing=1;
 let heroFace57=null,faceOwner57=null,faceZone57='';
 const enemyFace57=new WeakMap();
+const liveAxis58=(pose,side)=>Facing57.axis(pose?.wanted??pose?.a??(side<0?Math.PI-Facing57.ref:Facing57.ref));
 function face57(previous,axis,now,side,run,calm){
  const old=previous||{a:side<0?Math.PI-Facing57.ref:Facing57.ref,side,now:now-16.7};
  const wanted=axis&&Math.hypot(...axis)>.01?Facing57.angle(axis):old.wanted??old.a;
@@ -242,7 +243,7 @@ function moveFree(x,y,action=null,mode=null){
  if(!action)action=gateAt(x,y)?.a??null;
  const prev=[S.x,S.y];intent=action;target={x,y};
  if(!path.length){target=null;intent=null;if(action)tapAction(action);render();return;}
- motion=Locomotion53.start(prev,path,iso,performance.now(),mode==='run'&&Survival47.status(S).canRun?'run':pace53());pendingMotion=null;requestPaint();
+ motion=Locomotion53.start(prev,path,iso,performance.now(),mode==='run'&&Survival47.status(S).canRun?'run':pace53(),liveAxis58(heroFace57,facing));pendingMotion=null;requestPaint();
 }
 function moveToPOI(o){
  if(useScene)return;
@@ -896,7 +897,7 @@ function walk(x,y){if(S.hp<=0||!isTile(x,y)||S.road25?.exitPending||S.enemy&&tur
  if(exit>=0){path=path.slice(0,exit+1);[x,y]=path.at(-1);}
  const cost=path.length*movementCost();if(cost>S.ap)return say('До клетки '+cost+' ОД. Осталось '+S.ap+'.');
  const from=[S.x,S.y];S.x=x;S.y=y;S.ap-=cost;aim=false;
- const rail=Locomotion53.path(from,path,iso),mode=S.stance==='crouch'?'crouch':'tactical';
+ const mode=S.stance==='crouch'?'crouch':'tactical',rail=Locomotion53.path(from,path,iso,mode,liveAxis58(heroFace57,facing));
  turnAnim={from,steps:path,at:performance.now(),rail,mode,ms:rail.total/Locomotion53.speeds[mode]*1000};
  if(exit>=0)S.road25.exitPending=true;requestPaint();
 }
@@ -1006,8 +1007,9 @@ function enemyTurn(opening=false){
   const at=performance.now();
   let moveMs=0;
   if(next){
-   const from=[e.x,e.y],steps=[[next.x,next.y]],rail=Locomotion53.path(from,steps,iso);
+   const from=[e.x,e.y],steps=[[next.x,next.y]];
    const mode=e.conditions.limp||off?'tired':empty&&before.distance>2?'run':e.stance==='crouch'?'crouch':'tactical';
+   const rail=Locomotion53.path(from,steps,iso,mode,liveAxis58(enemyFace57.get(e),Math.sign(iso(S.x,S.y)[0]-iso(...from)[0])||1));
    moveMs=rail.total/Locomotion53.speeds[mode]*1000;
    enemyAnim={from,steps,at,rail,mode,ms:moveMs};e.x=next.x;e.y=next.y;
    say(label+' меняет позицию'+(before.blocked?': мешает преграда.':'.'));
@@ -2385,7 +2387,7 @@ function draw(){
  const usePose=u?Consume23.pose(u.k,useAt,facing<0):null;
  let renderers=[{y,draw:()=>{
   const k=sheetBody(),h=109,d=layout();
-  const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?Facing57.idle(x,y,heroFace57.a,S.stance==='crouch'&&!!S.enemy):null);
+  const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy):null);
   const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&StrideArt53.draw(g,{
    key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
@@ -2529,7 +2531,7 @@ function draw(){
     const heading=face57(old,axis,now,dir,step?.run||0,calm);
     enemyFace57.set(enemy,heading);
     const d=layout(),reacting=(!step&&receiving&&shot.ranged)||hitMotion>.12;
-    const directed=enemy.hp>0&&!reacting?(step??Facing57.idle(ex,ey,heading.a)):null;
+    const directed=enemy.hp>0&&!reacting?(step??Facing57.idle(ex,ey,heading.wanted)):null;
     if(!(directed&&StrideArt53.draw(g,{key,x:ex,y:ey,h:108,image:actors[key],dir:heading.side,pose:directed,heading,gear,
       ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100)})))
      sprite(key,ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15,gear49:gear});

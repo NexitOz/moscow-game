@@ -15,7 +15,7 @@ const root=process.env.ASSET_ROOT||'assets',proof=process.env.PROOF||'build/ward
   await p.evaluate(()=>localStorage.setItem('zero-line-01-v1',JSON.stringify({...defaults(),zone:'surfaceredvillage',x:6,y:9,origin:'rail',ending:'Ответившие',minute:730,
    flags:{ira:true,valve:true,rat:true},red40:{outcome:'public'},inventory:{water:4,bread:4,knife:1,coat:1,raiderjacket:1,plate49:1},hand:'knife',
    profile:{body:'middle'},zoom:1,hp:23,xp:260})));
-  await p.reload();await front('skip');assert.match(await p.locator('.front-edition').innerText(),/0\.57/u);
+  await p.reload();await front('skip');assert.match(await p.locator('.front-edition').innerText(),/0\.58/u);
   await front('load');await front('load:auto');
   await p.waitForFunction(()=>Front.playing()&&cameraZone===S.zone&&plates[S.zone].naturalWidth&&!cameraMoving);
   await p.evaluate(()=>{
