@@ -15,14 +15,14 @@ const root=process.env.ASSET_ROOT||'assets',proof=process.env.PROOF||'build/ward
   await p.evaluate(()=>localStorage.setItem('zero-line-01-v1',JSON.stringify({...defaults(),zone:'surfaceredvillage',x:6,y:9,origin:'rail',ending:'Ответившие',minute:730,
    flags:{ira:true,valve:true,rat:true},red40:{outcome:'public'},inventory:{water:4,bread:4,knife:1,coat:1,raiderjacket:1,plate49:1},hand:'knife',
    profile:{body:'middle'},zoom:1,hp:23,xp:260})));
-  await p.reload();await front('skip');assert.match(await p.locator('.front-edition').innerText(),/0\.56/u);
+  await p.reload();await front('skip');assert.match(await p.locator('.front-edition').innerText(),/0\.57/u);
   await front('load');await front('load:auto');
   await p.waitForFunction(()=>Front.playing()&&cameraZone===S.zone&&plates[S.zone].naturalWidth&&!cameraMoving);
   await p.evaluate(()=>{
    const orig=CanvasRenderingContext2D.prototype.drawImage;
    window.gearTrace56=[];
    CanvasRenderingContext2D.prototype.drawImage=function(i,...rest){
-    if(this.canvas===C&&motion&&i===actors[sheetBody()]&&rest.length===8)
+    if(this.canvas===C&&motion&&(i===actors[sheetBody()]||i.dataset?.outfit57===sheetBody())&&rest.length===8)
      gearTrace56.push({key:sheetBody(),body:S.body,copy:Gear49.current(S,S.body)?.id,mode:motion.mode});
     return orig.call(this,i,...rest);
    };

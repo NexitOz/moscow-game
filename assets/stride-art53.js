@@ -61,28 +61,60 @@ const StrideArt53=(()=>{
   c.drawImage(image,0,start,image.width,end-start,0,start-a,image.width,end-start);
   c.restore();
  }
- function draw(c,{key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1}){
+ // The boot sole stays attached to its ground anchor. Yaw changes the view
+ // of the intact boot; the cuff above it is blended into the original fabric.
+ function toe(c,leg,p,forward,body,flip){
+  const a=Math.max(0,leg.cuff-.50),height=leg.image.height-a;
+  c.save();
+  c.translate(leg.x+p.dx,leg.sole+p.dy);
+  const weight=.89+.11*Math.abs(forward.u);
+  const pitch=clamp((forward.v-body.v*.14)*.29-.10,-.31,.24);
+  c.transform(weight,flip*pitch,0,1,0,0);
+  c.drawImage(leg.image,0,a,leg.image.width,height,-leg.x,a-leg.sole,leg.image.width,height);
+  c.restore();
+ }
+ function draw(c,{key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1,heading=null}){
   // Never borrow another actor's lower body for new content. Until a new
   // sprite has landmarks, its own full sheet remains the safe fallback.
-  if(!Object.hasOwn(rigs,key)||!image?.naturalWidth||!pose||pose.active<.003&&pose.crouch===0)return false;
-  const sheet=prepare(image,key),rig=rigs[key],unit=h/sheet.h,ux=unit*widthScale,w=sheet.w*ux;
-  const flip=dir<0?-1:1,lean=flip*pose.lean*.68,pivot=h*.43,cos=Math.cos(lean),sin=Math.sin(lean);
-  const px=x-sin*pivot,py=y+pose.dip+pose.crouch+pivot*(cos-1);
+  if(!Object.hasOwn(rigs,key)||!image?.naturalWidth||!pose||!heading&&pose.active<.003&&pose.crouch===0)return false;
+  const sheet=prepare(image,key),rig=rigs[key],unit=h/sheet.h,body=heading?Facing57.view(heading.a,heading.side):null,ux=unit*widthScale*(body?.width||1),w=sheet.w*ux;
+  const flip=body?.direction??(dir<0?-1:1);
+  const cadence=body?Math.sin(pose.phase*Math.PI)*pose.active:0;
+  const lean=body?(body.u*pose.lean*.76+cadence*.020):flip*pose.lean*.68;
+  const pivot=h*.43,cos=Math.cos(lean),sin=Math.sin(lean);
+  const liftBody=body?pose.active*(body.v*pose.run*1.1+cadence*.42):0;
+  const px=x-sin*pivot,py=y+pose.dip+pose.crouch+pivot*(cos-1)-liftBody;
+  const midpoint=sheet.legs.reduce((s,leg)=>s+(sheet.top+leg.sole)*unit-h,0)*.5;
+  const local57=(leg,a)=>Facing57.local((leg.x-sheet.w*.5)*unit*widthScale,(sheet.top+leg.sole)*unit-h-midpoint,1,a);
+  // Project the stance first, then assign visible near/far texture panels.
+  // We do not draw a trouser leg diagonally across the pelvis just because
+  // its source pixels were originally in front instead of behind.
+  const sourceOrder=[0,1].sort((a,b)=>flip*(sheet.legs[a].x-sheet.legs[b].x));
+  const stanceOrder=body?[0,1].sort((a,b)=>local57(sheet.legs[a],body.a)[0]-local57(sheet.legs[b],body.a)[0]):[0,1];
   const feet=sheet.legs.map((leg,i)=>{
-   const f=pose.feet[i],bx=(leg.x-sheet.w*.5)*ux*flip,by=(sheet.top+leg.sole)*unit-h;
-   const gx=f.ground[0]+bx,gy=f.ground[1]+by;
-   // At start and stop both feet converge exactly to the standing sprite's
-   // contact points. Otherwise the stance rail anchors them to the map.
-   const anchor=ground&&!ground(gx,gy)?[x+bx,y+by]:[gx,gy];
-   let tx=mix(x+bx,anchor[0],pose.active)-px,ty=mix(y+by,anchor[1],pose.active)-py;
+   // Limb artwork swaps depth when we cross the camera axis; the contacts
+   // do not. Keep the anatomical left/right identities independent of mirroring.
+   const anatomy=body?stanceOrder[sourceOrder.indexOf(i)]:i,original=sheet.legs[anatomy];
+   const f=pose.feet[anatomy],bx=(leg.x-sheet.w*.5)*ux*flip,by=(sheet.top+leg.sole)*unit-h;
+   const sourceX=(original.x-sheet.w*.5)*unit*widthScale,sourceY=(sheet.top+original.sole)*unit-h-midpoint;
+   const sole=body?Facing57.local(sourceX,sourceY,1,body.a).map((u,i)=>i?u+midpoint:u):[bx,by];
+   const groundAngle=body?Facing57.angle(f.axis||pose.dir):0;
+   const flightMix=f.planted?1:Math.max(.25,f.swing);
+   const bearing=body?Facing57.view(body.a+Facing57.wrap(groundAngle-body.a)*flightMix*pose.active,flip):null;
+   const pad=body?Facing57.local(sourceX,sourceY,1,bearing.a).map((u,i)=>i?u+midpoint:u):sole;
+   const gx=f.ground[0]+pad[0],gy=f.ground[1]+pad[1];
+   // The axis of a planted sole comes from its own contact tile. The
+   // torso can turn ahead of it without sweeping it sideways at a corner.
+   const anchor=ground&&!ground(gx,gy)?[x+sole[0],y+sole[1]]:[gx,gy];
+   let tx=mix(x+sole[0],anchor[0],pose.active)-px,ty=mix(y+sole[1],anchor[1],pose.active)-py;
    const lift=f.lift*(rig.hem?.70:.86)*pose.active;
    ty-=lift;
    const dx=(tx*cos+ty*sin)*flip/ux-(leg.x-sheet.w*.5);
    const dy=(-tx*sin+ty*cos-by)/unit;
-   const reach=rig.hem?.102:.134;
-   const ox=clamp(dx,-sheet.h*reach,sheet.h*reach),oy=clamp(dy,-leg.cuff*(rig.hem?.37:.43),leg.cuff*.34);
+   const reach=rig.hem?.108:.153;
+   const ox=clamp(dx,-sheet.h*reach,sheet.h*reach),oy=clamp(dy,-leg.cuff*(rig.hem?.46:.49),leg.cuff*.39);
    const fx=bx+ox*ux*flip,fy=by+oy*unit;
-   return {dx:ox,dy:oy,f,gx:px+fx*cos-fy*sin,gy:py+fx*sin+fy*cos};
+   return {dx:ox,dy:oy,f,bearing,gx:px+fx*cos-fy*sin,gy:py+fx*sin+fy*cos};
   });
   Visuals.soft(c,x,y+1,w*.52,4.7,'#17171062');
   for(const a of feet)if(a.f.planted)Visuals.soft(c,a.gx+1,a.gy+1,h*.069,2.4,'#12140fd0');
@@ -92,22 +124,25 @@ const StrideArt53=(()=>{
   c.save();c.translate(0,sheet.top);
   // Paint hidden/far fabric before the foreground leg, using the source
   // depth order even when the swing foot passes in front on screen.
-  for(const i of [1,0]){
-   const leg=sheet.legs[i],p=feet[i],drive=pose.dir[0]*flip;
+  const layers=body?[0,1].sort((a,b)=>feet[a].gy-feet[b].gy):[1,0];
+  for(const i of layers){
+   const leg=sheet.legs[i],p=feet[i],drive=(p.bearing?.u??pose.dir[0])*flip;
    const fold=Math.sin(p.f.swing*Math.PI)*drive*pose.active*sheet.h*(rig.hem?.011:.020);
-   const pos=t=>[p.dx*t+fold*4*t*(1-t),p.dy*t];
+   const depth=body?Math.sin(p.f.swing*Math.PI)*p.bearing.v*pose.active*sheet.h*.011:0;
+   const pos=t=>[p.dx*t+fold*4*t*(1-t),p.dy*t+depth*4*t*(1-t)];
    const band=7;
    for(let j=0;j<band;j++){
     const t=j/band,u=(j+1)/band;
     patch(c,leg.image,t*leg.cuff,u*leg.cuff,...pos(t),...pos(u));
    }
-   patch(c,leg.image,leg.cuff,leg.image.height,p.dx,p.dy,p.dx,p.dy);
+   if(body)toe(c,leg,p,p.bearing,body,flip);else patch(c,leg.image,leg.cuff,leg.image.height,p.dx,p.dy,p.dx,p.dy);
   }
   c.restore();
   // Draw the whole jacket, hands, torso and head from the very same sheet.
-  c.drawImage(image,0,0,sheet.w,sheet.top+1,0,0,sheet.w,sheet.top+1);
+  const upper=body?.rear?(sheet.rear??=RearArt57.create(image,sheet.top,key)):image;
+  c.drawImage(upper,0,0,sheet.w,sheet.top+1,0,0,sheet.w,sheet.top+1);
   c.restore();
-  if(gear)GearLook49.draw(c,{x:px,y:py,h,w,key,dir:flip,pose:{angle:lean},...gear});
+  if(gear)GearLook49.draw(c,{x:px,y:py,h,w,key,dir:flip,pose:{angle:lean},bearing57:body,...gear});
   return true;
  }
  const keys=Object.freeze(Object.keys(rigs));

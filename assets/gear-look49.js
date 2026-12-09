@@ -157,24 +157,53 @@ const GearLook49=Object.freeze((()=>{
   for(const name of ['crouch','strike','flinch','walk','step','reach','talk'])if(a?.endsWith(name))return profiles[name];
   return profiles.idle;
  }
- function draw(g,{x=0,y=0,h=109,w,key='',body,hand,dir=1,pose={},held=true}={}){
+ // The back is a view of the same equipped coat/rig: same material, shoulder
+ // volume and hardware, with the chest buckle and front pockets out of view.
+ function back(g,id){
+  const [ink,mid,top]=coats[id],coat=id==='coat',jacket=id==='raiderjacket',plate=id==='plate49',rig=id==='rig49';
+  const hem=coat?1.26:jacket?1.0:.94;
+  poly(g,[[-.51,.19],[-.32,.06],[-.15,.016],[.14,.051],[.36,.096],[.52,.23],[.41,.57],[.40,hem-.07],[.23,hem],[-.29,hem-.01],[-.43,hem-.14],[-.45,.54]],shade(g,ink,mid,top),ink,.042);
+  line(g,[[-.34,.10],[-.11,.16],[.14,.18],[.35,.14]],top,.035);
+  if(plate||rig||id==='vest'){
+   line(g,[[-.35,.17],[-.28,.30],[-.22,.55],[-.26,.83]],ink,.085);
+   line(g,[[.35,.17],[.24,.32],[.19,.56],[.25,.84]],ink,.085);
+   poly(g,[[-.24,.23],[.17,.25],[.30,.42],[.25,.76],[.04,.85],[-.30,.74],[-.33,.43]],plate?'#555c56':mid,ink,.039);
+   for(const a of [.43,.52,.62,.72]){
+    line(g,[[-.24,a],[.01,a+.030],[.23,a+.007]],top+'a6',plate?.025:.02);
+   }
+   if(plate){poly(g,[[-.55,.18],[-.36,.09],[-.27,.13],[-.28,.40],[-.48,.49],[-.59,.34]],mid,ink,.04);poly(g,[[.36,.13],[.58,.22],[.55,.44],[.36,.45],[.30,.28]],mid,ink,.035);}
+   if(rig){line(g,[[-.32,.30],[-.24,.74],[-.11,.90]],'#968965',.064);line(g,[[.31,.33],[.22,.74],[.11,.90]],'#968965',.064);}
+  }else{
+   line(g,[[-.36,.28],[-.12,.34],[.14,.35],[.36,.27]],ink,.029);
+   line(g,[[.03,.37],[.016,.71],[-.017,hem-.05]],ink,.032);
+   line(g,[[-.31,hem-.10],[.04,hem-.058],[.33,hem-.114]],top+'6c',.025);
+  }
+  scratches(g,[[-.29,.40,.02,.07],[.22,.47,.03,.08],[-.20,.69,.01,.05],[.16,.83,.03,.045]],top+'77');
+ }
+ function backHelmet(g,heavy){
+  const ink=heavy?'#273135':'#4c513f',rim=heavy?'#606b64':'#888670';
+  poly(g,[[-.083,.022],[-.087,-.038],[-.055,-.075],[-.003,-.089],[.054,-.070],[.082,-.022],[.080,.023],[.055,.046],[-.055,.058]],ink,'#202620',.008);
+  line(g,[[-.082,-.018],[-.048,-.058],[-.001,-.07],[.051,-.052],[.075,-.020]],rim,.011);
+  line(g,[[-.070,.036],[-.017,.043],[.054,.031]],rim,.010);
+ }
+ function draw(g,{x=0,y=0,h=109,w,key='',body,hand,dir=1,pose={},held=true,bearing57=null}={}){
   if(!g||!(h>0)||!(coats[body]||held&&arms[hand]))return;
   const [bX,bY,bW,bH,hX,hY,angle]=profile(key,pose),p=typeof pose==='object'&&pose?pose:{};
   const wid=Number.isFinite(w)?Math.max(.85,Math.min(1.15,w/(h*(key.includes('fire')?.60:key.includes('strike')?.74:key.includes('walk')||key.includes('step')?.54:.38)))):1;
   g.save();g.translate(x+(p.dx||0),y-(p.lift||0));g.rotate(p.angle||0);g.scale(dir<0?-1:1,p.ys||1);g.translate(p.ax||0,0);g.scale(h,h);
   if(coats[body]){
-   g.save();g.translate(bX,bY);g.scale(bW*wid,bH);armour(g,body);shoulderDetail(g,body);g.restore();
+   g.save();g.translate(bearing57?.rear?bX*.45:bX,bY);g.scale(bW*wid,bH);if(bearing57?.rear)back(g,body);else armour(g,body);shoulderDetail(g,body);g.restore();
    if(body==='rig49'||body==='plate49'){
     g.save();
     const isIdle=key.startsWith('body'), xOff=key.endsWith('strike')?.043:key.endsWith('fire')?.080:key.endsWith('crouch')?.031:.028;
     g.translate(bX+xOff,bY-(key.endsWith('strike')?.065:isIdle?.112:.126));
-    g.rotate(key.endsWith('fire')?-.12:key.endsWith('reach')?.13:0);helmet(g,body==='plate49');g.restore();
+    g.rotate(key.endsWith('fire')?-.12:key.endsWith('reach')?.13:0);if(bearing57?.rear)backHelmet(g,body==='plate49');else helmet(g,body==='plate49');g.restore();
    }
   }
   if(held&&arms[hand]){
    // Put the grip at the drawn hand, not at the actor feet. The transforms
    // mirror alongside the animated sprite even on attack and ragdoll frames.
-   g.save();g.translate(hX*wid,hY);g.rotate(angle);weapon(g,hand);g.restore();
+   g.save();g.translate(hX*wid+(bearing57?.rear?.038:0),hY);g.rotate(angle+(bearing57?.rear?.40:0));if(bearing57)g.scale(.76+.24*Math.abs(bearing57.u),1);weapon(g,hand);g.restore();
   }
   g.restore();
  }

@@ -70,6 +70,14 @@ if(S.enemy){S.enemy.max??=14;S.enemy.conditions??={};S.enemy.round??=1;}
 let tab='story', inTalk=false, filter='',lineFilter='',packPick=null,packFilter='all',lootPick=null,compareKey=null;
 let waypoint=null,queuedFoe=null,radio24=null,supportFx31=null;
 let motion=null, target=null, intent=null, turnAnim=null, enemyAnim=null, aim=false, selected=null, trip=null, travelNotch=null,facing=1;
+let heroFace57=null,faceOwner57=null,faceZone57='';
+const enemyFace57=new WeakMap();
+function face57(previous,axis,now,side,run,calm){
+ const old=previous||{a:side<0?Math.PI-Facing57.ref:Facing57.ref,side,now:now-16.7};
+ const wanted=axis&&Math.hypot(...axis)>.01?Facing57.angle(axis):old.wanted??old.a;
+ return {...Facing57.turn(old,wanted,now,run,calm),wanted};
+}
+
 let camera={z:1,x:0,y:0},panFocus=null,drag=null,drawerOpen=false,hudLog=false,lastTap=null;
 const view={w:1040,h:620,d:1};
 let cameraTime=0,cameraZone='',cameraMoving=false;
@@ -2343,8 +2351,10 @@ function draw(){
  const shot=effects.strike, act=effects.act, calm=Visuals.reduced.matches, base=heroLook(), walking=motion||turnAnim;
  const distance53=motion?motion.distance:turnAnim?.rail?animDistance53(turnAnim,now):0;
  const stride53=walking?.rail?Locomotion53.stance(walking.rail,distance53,walking.mode,calm,motion?.runMix):null;
- if(stride53){if(Math.abs(stride53.dir[0])>.17)facing=Math.sign(stride53.dir[0]);}
- else if(S.enemy){const d=iso(S.enemy.x,S.enemy.y)[0]-x;if(Math.abs(d)>4)facing=Math.sign(d);}
+ if(faceOwner57!==S||faceZone57!==S.zone){faceOwner57=S;faceZone57=S.zone;heroFace57=null;}
+ const lookAt57=act?.object??(S.enemy?iso(S.enemy.x,S.enemy.y):null);
+ const axis57=stride53?.dir??(lookAt57?[lookAt57[0]-x,lookAt57[1]-y]:null);
+ if(axis57||heroFace57){heroFace57=face57(heroFace57,axis57,now,facing,stride53?.run||0,calm);facing=heroFace57.side;}
  const settle=calm||walking||!pendingMotion?0:Math.max(0,1-(now-pendingMotion.at)/122)*(pendingMotion.run?.038:.021);
  const moment=act?SceneCraft.beat(act.p,act.kind,calm):{lead:0,contact:0,carry:0};
  const actionBump=moment.contact, beat=shot?.age>=0?shot.p:-1;
@@ -2375,8 +2385,9 @@ function draw(){
  const usePose=u?Consume23.pose(u.k,useAt,facing<0):null;
  let renderers=[{y,draw:()=>{
   const k=sheetBody(),h=109,d=layout();
-  const animated=stride53&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&StrideArt53.draw(g,{
-   key:k,x,y,h,image:actors[k],dir:facing,pose:stride53,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
+  const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?Facing57.idle(x,y,heroFace57.a,S.stance==='crouch'&&!!S.enemy):null);
+  const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&StrideArt53.draw(g,{
+   key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
    gear:{body:S.body,hand:S.hand,held:true}
   });
@@ -2514,8 +2525,12 @@ function draw(){
     const key=readyArt(pose,'denis'),spec=Loot27.specFor(enemy),gear=bodyVisual49(enemy.loadout?.clothing??spec.clothing,enemy.loadout?.weapon??spec.weapon);
     const step=enemy.hp>0&&enemyAnim?.rail&&!hitMotion&&now>=enemyAnim.at
       ?Locomotion53.stance(enemyAnim.rail,animDistance53(enemyAnim,now),enemyAnim.mode,calm):null;
-    const walkDir=step&&Math.abs(step.dir[0])>.16?Math.sign(step.dir[0]):dir,d=layout();
-    if(!(step&&StrideArt53.draw(g,{key,x:ex,y:ey,h:108,image:actors[key],dir:walkDir,pose:step,gear,
+    const old=enemyFace57.get(enemy),axis=step?.dir??[x-ex,y-ey];
+    const heading=face57(old,axis,now,dir,step?.run||0,calm);
+    enemyFace57.set(enemy,heading);
+    const d=layout(),reacting=(!step&&receiving&&shot.ranged)||hitMotion>.12;
+    const directed=enemy.hp>0&&!reacting?(step??Facing57.idle(ex,ey,heading.a)):null;
+    if(!(directed&&StrideArt53.draw(g,{key,x:ex,y:ey,h:108,image:actors[key],dir:heading.side,pose:directed,heading,gear,
       ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100)})))
      sprite(key,ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15,gear49:gear});
    }else{
