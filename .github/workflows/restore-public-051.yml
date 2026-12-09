@@ -1,0 +1,49 @@
+name: Restore public 0.51 APK download
+on:
+  push:
+    branches: ['delivery/taganskaya-0.51']
+permissions: {}
+concurrency:
+  group: public-051-test-download
+  cancel-in-progress: false
+jobs:
+  delivery:
+    if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/delivery/taganskaya-0.51'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify the already tested APK and publish it as a preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          repo=NexitOz/moscow-game
+          tag=v0.51.0-test.1
+          sha=babd6941c62cbd815a068b416e8114dd19c0147f
+          step="$RUNNER_TEMP/public-051"
+          mkdir -p "$step"
+          cd "$step"
+          curl --fail --silent --show-error --location --retry 2 --max-time 100 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            'https://api.github.com/repos/NexitOz/moscow-game/actions/artifacts/16244346366/zip' -o original.zip
+          echo '94774ec825cc8ce7f894e132fc7d09c600e26890ca714ea82e5d41fab536d5bd  original.zip' | sha256sum -c
+          apk=MoscowGame_0.51.0_Taganskaya.apk
+          unzip -p original.zip MoscowGame_0.51.0_Taganskaya_preview.apk > "$apk"
+          echo '7ee5b30d3e3d9b0a4f2834c32740f2364e9df5f58ee5204ecdcc5a19fcbeb917  MoscowGame_0.51.0_Taganskaya.apk' > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          test "$(wc -c < "$apk")" = 32033231
+          if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
+            echo 'This tag already has a release; refusing to overwrite it.'
+            exit 1
+          fi
+          printf '%s\n' 'Тестовая версия «Глухой эфир». Это тот же проверенный APK, который был доступен в GitHub Actions. Подпись и содержимое не менялись.' 'Установите APK поверх 0.49 или 0.50, не удаляя приложение. Перед обновлением сделайте ручное сохранение.' 'Эта публикация не заменяет стабильный выпуск.' > RELEASE_NOTES.md
+          gh release create "$tag" "$apk" SHA256SUMS.txt --repo "$repo" --target "$sha" --title '0.51 «Глухой эфир» (тестовая версия)' --notes-file RELEASE_NOTES.md --draft --prerelease --latest=false
+          gh release view "$tag" --repo "$repo" --json isDraft,assets \
+            | jq -e --arg apk "$apk" '.isDraft and ([.assets[] | select(.name == $apk and .size == 32033231)] | length == 1)' >/dev/null
+          gh release edit "$tag" --repo "$repo" --draft=false --prerelease --latest=false
+          gh api "repos/$repo/releases/tags/$tag" --jq '.assets[].browser_download_url'
