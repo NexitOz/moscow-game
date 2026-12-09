@@ -93,7 +93,6 @@ const Locomotion53=(()=>{
    m.speed=Math.min(next,Math.sqrt(2*brake*after));
   }
   m.runMix+=((mode==='run'?1:0)-m.runMix)*(1-Math.exp(-dt*8.6));
-  m.runMix+=((mode==='run'?1:0)-m.runMix)*(1-Math.exp(-dt*8.6));
   return sample(m.rail,m.distance);
  }
  function changed(a,b){
