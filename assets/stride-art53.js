@@ -78,7 +78,7 @@ const StrideArt53=(()=>{
   c.drawImage(image,0,start,image.width,end-start,0,start-a,image.width,end-start);
   c.restore();
  }
- function project({key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1,heading=null,trouserArt=null}){
+ function project({key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1,heading=null,trouserArt=null,measured=false}){
   // Never borrow another actor's lower body for new content. Until a new
   // sprite has landmarks, its own full sheet remains the safe fallback.
   if(!Object.hasOwn(rigs,key)||!image?.naturalWidth||!pose||!heading&&pose.active<.003&&pose.crouch===0)return false;
@@ -88,7 +88,7 @@ const StrideArt53=(()=>{
   }
   const flip=body?.direction??(dir<0?-1:1);
   if(body){
-   const physical=LegRig62.solve({x,y,h,pose,heading,ground});
+   const physical=LegRig62.solve({x,y,h,pose,heading,ground,measured});
    if(!physical)return false;
    const feet=physical.feet.map(f=>({f:pose.feet[f.i],anatomy:f.i,
      anchor:f.visible.planar,gx:f.visible.sole[0],gy:f.visible.sole[1]}));
@@ -111,25 +111,131 @@ const StrideArt53=(()=>{
   });
   return {sheet,rig,unit,ux,w,body,flip,lean,px,py,feet};
  }
+ // The blend lives on a small character canvas. Both pictures are
+ // grounded by the same world pose. Register the shoulder and collar
+ // outlines before mixing the two illustrations.
+ const portraitMetrics68={
+  base:{width:1,anchor:65},front:{width:1.16,anchor:64.5},
+  side:{width:1.08,anchor:70},rear:{width:1.01,anchor:64},back:{width:1.02,anchor:65}
+ };
+ let surfaces68=null;
+ function scratch68(w,h){
+  if(!surfaces68)surfaces68=[0,1,2].map(()=>document.createElement('canvas').getContext('2d',{willReadFrequently:true}));
+  for(const ctx of surfaces68)if(ctx.canvas.width!==w||ctx.canvas.height!==h){ctx.canvas.width=w;ctx.canvas.height=h;}
+  return surfaces68;
+ }
+ // Row contour registration: align two lit surfaces to the same outline
+ // before mixing. Simple alpha overlays produce translucent duplicate
+ // arms at the exact moment the player complained the hero lost shape.
+ function morph68(dst,images,w,h,t){
+  const [a,b]=images.map(ctx=>ctx.getImageData(0,0,w,h).data);
+  const out=dst.createImageData(w,h),p=out.data,nearest=.45;
+  for(let y=0;y<h;y++){
+   const k=y*w*4;
+   let al=0,ar=w-1,bl=0,br=w-1;
+   while(al<w&&a[k+al*4+3]<38)al++;
+   while(ar>=al&&a[k+ar*4+3]<38)ar--;
+   while(bl<w&&b[k+bl*4+3]<38)bl++;
+   while(br>=bl&&b[k+br*4+3]<38)br--;
+   if(ar<al&&br<bl)continue;
+   if(ar<al||br<bl){
+    const src=ar<al?b:a,l=ar<al?bl:al,r=ar<al?br:ar,weight=ar<al?t:1-t;
+    for(let x=l;x<=r;x++){
+     const i=k+x*4;
+     p[i]=src[i];p[i+1]=src[i+1];p[i+2]=src[i+2];p[i+3]=src[i+3]*weight;
+    }
+    continue;
+   }
+   const lo=mix(al,bl,t),hi=mix(ar,br,t),denom=Math.max(1,hi-lo);
+   for(let x=Math.floor(lo);x<=Math.ceil(hi);x++){
+    const u=clamp((x-lo)/denom,0,1),ax=mix(al,ar,u),bx=mix(bl,br,u),i=k+x*4;
+    const ai=k+Math.floor(ax)*4,bi=k+Math.floor(bx)*4,af=ax-Math.floor(ax),bf=bx-Math.floor(bx);
+    const an=ai+(ax<ar?4:0),bn=bi+(bx<br?4:0);
+    const aa=mix(a[ai+3],a[an+3],af),ba=mix(b[bi+3],b[bn+3],bf);
+    const aw=(1-t)*aa,bw=t*ba,alpha=aw+bw;
+    if(alpha<1)continue;
+    const bound=clamp(Math.min(x-lo+1,hi-x+1),0,1);
+    // Clothing remains solid in the occupied contour. Only the exact
+    // antialiased edge may be soft; no shadow of a second silhouette.
+    p[i+3]=bound*mix(alpha,Math.max(aa,ba),nearest*4*t*(1-t));
+    for(let j=0;j<3;j++)p[i+j]=(aw*mix(a[ai+j],a[an+j],af)+bw*mix(b[bi+j],b[bn+j],bf))/alpha;
+   }
+  }
+  dst.putImageData(out,0,0);
+ }
  function draw(c,args){
-  const state=project(args);if(!state)return false;
+  const measured=!!(args.debugActor||args.preview68)&&!args.previewOld68&&!args.previewLegacy&&!args.previewWaist66;
+  const state=project({...args,measured});if(!state)return false;
+  const {key,x,y,h,image,pose,gear}=args,{body,physical,w}=state;
+  const newGait=!!physical&&!args.previewLegacy&&!!(args.debugActor||args.preview66||args.preview68);
+  const oldProfile=newGait?angleArt66(key,body):null;
+  const views=measured&&body&&key==='bodymiddle'&&Object.values(portrait66).every(p=>p.image.naturalWidth===130)?
+   Gait66.portraits(body.a):null;
+  Visuals.soft(c,x,y+1,w*.52,4.7,'#17171062');
+  if(physical)for(const f of physical.feet)if(f.plant)Visuals.soft(c,f.visible.planar[0]+1,f.visible.planar[1]+1,h*.069,2.4,'#12140fd0');
+  // Compute cloth lag once for the frame. The old/new comparison uses
+  // the actual lag, and two view paintings cannot advance it twice.
+  let hem=args.previewCloth;
+  if(!hem&&newGait&&state.rig.hem&&args.actorToken&&Number.isFinite(args.stamp)){
+   const prior=hems63.get(args.actorToken);
+   hem=Stride63.cloth(prior&&args.stamp-prior.now<360?prior:null,
+    {now:args.stamp,lead:physical.lead,speed:physical.speed,run:physical.events.power,bearing:body,calm:pose.calm});
+   hems63.set(args.actorToken,hem);
+  }
+  let applied;
+  if(views){
+   // Feet, knees and trousers are painted once from the same material
+   // atlas. Camera art can never move the visible sole or change pants.
+   const back=prepare(portrait66.rear.image,portrait66.rear.key,true);
+   const stock=prepare(image,key,true);
+   LegPaint62.draw(c,state.rig,stock,physical,body,body.direction,true,w,back);
+   if(views.length===2){
+    const scale=1.48,originX=x-h*.75-8,originY=y-h*1.125-5,
+     sw=Math.ceil((h*1.5+16)*scale),sh=Math.ceil((h*.94+15)*scale);
+    const [painted,...pieces]=scratch68(sw,sh);
+    views.forEach((v,i)=>{
+     const one=pieces[i];
+     one.setTransform(1,0,0,1,0,0);one.clearRect(0,0,sw,sh);
+     one.setTransform(scale,0,0,scale,-originX*scale,-originY*scale);
+     const z=layer(one,args,state,newGait,hem,portrait66[v.name==='back'?'rear':v.name]??null,v,true);
+     if(v.weight>=.5)applied=z;
+    });
+    morph68(painted,pieces,sw,sh,views[1].weight);
+    c.drawImage(painted.canvas,originX,originY,sw/scale,sh/scale);
+   }else{
+    const v=views[0];applied=layer(c,args,state,newGait,hem,portrait66[v.name==='back'?'rear':v.name]??null,v,true);
+   }
+  }else applied=layer(c,args,state,newGait,hem,oldProfile);
+  if(physical&&applied?.motion&&args.debugActor&&globalThis.gaitProbe63){
+   const proof=globalThis.gaitProbe63,m=applied.motion;
+   proof.seq++;proof.last={rig:physical,bend:m.arms.map(a=>a.bend),arms:m.arms.map(a=>a.angle),
+    coat:m.hem63??null,lean:m.forward,view66:applied.key,views68:views};
+   if(proof.drawNeutral){
+    const sample={...args,debugActor:false,actorToken:null,previewCloth:m.hem63,preview66:newGait,preview68:measured};
+    proof.drawNeutral(ctx=>draw(ctx,sample),x,y,h,sample);
+   }
+  }
+  if(physical)LegPaint62.debug(c,physical,args.debugActor);
+  return true;
+ }
+ function layer(c,args,state,newGait,hem,profile,portrait,upperOnly=false){
   const {key,x,y,h,image,pose,gear}=args,{rig,unit,ux,w,lean,px,py,feet,physical}=state;
-  let {sheet,body,flip}=state;
-  const newGait=!!physical&&!args.previewLegacy&&!!(args.debugActor||args.preview66);
-  const profile=newGait?angleArt66(key,body):null;
+  let {sheet,body,flip}=state,motion=null;
   if(profile){
    sheet=prepare(profile.image,profile.key,true);
    body={...body,rear:profile===portrait66.rear,straight66:profile===portrait66.front};
    if(body.straight66)flip=1;
   }
-
-  Visuals.soft(c,x,y+1,w*.52,4.7,'#17171062');
-  if(physical){
-   for(const f of physical.feet)if(f.plant)Visuals.soft(c,f.visible.planar[0]+1,f.visible.planar[1]+1,h*.069,2.4,'#12140fd0');
+  if(portrait){
+   flip=portrait.flip;
+   body={...body,rear:portrait.name==='rear'||portrait.name==='back',continuous68:true,visualFlip:flip};
+  }
+  if(physical&&!upperOnly){
    LegPaint62.draw(c,rig,sheet,physical,body,flip,newGait,args.previewWaist66?null:w);
   }
-  c.save();c.translate(px,py);c.rotate(lean);c.scale(ux*flip,unit);
-  c.translate(-sheet.w*.5,-sheet.h);
+  const attitude=portraitMetrics68[portrait?.name];
+  c.save();c.translate(px,py);c.rotate(lean);c.scale(ux*flip*(attitude?.width??1),unit);
+  c.translate(-(attitude?.anchor??sheet.w*.5),-sheet.h);
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
   if(!physical){
   c.save();c.translate(0,sheet.top);
@@ -148,12 +254,12 @@ const StrideArt53=(()=>{
   c.restore();
   }
   // Draw the whole jacket, hands, torso and head from the very same sheet.
-  const upper=profile?.image??(newGait?RearArt57.turned(image,sheet.top,key,Gait66.turnTexture(body.v)):
+  const upper=profile?.image??(portrait?image:newGait?RearArt57.turned(image,sheet.top,key,Gait66.turnTexture(body.v)):
    body?.rear?(sheet.rear??=RearArt57.create(image,sheet.top,key)):image);
   if(body&&sheet.upper){
    const speed=pose.speed??(pose.active*(Locomotion53.speeds.walk+
      (Locomotion53.speeds.run-Locomotion53.speeds.walk)*pose.run));
-   const motion=Motion59.pose({speed,phase:pose.phase,active:pose.active,
+   motion=Motion59.pose({speed,phase:pose.phase,active:pose.active,
     crouch:pose.crouch>0,hand:gear?.held===false?null:gear?.hand,bearing:body,calm:pose.calm,
     strideAmplitude:Mass61.amplitude(speed)});
    const frozen=args.debugActor&&globalThis.moscowRig62?.freezeUpper;
@@ -167,25 +273,12 @@ const StrideArt53=(()=>{
    if(physical&&!frozen){
     if(newGait)Gait66.upper(motion,physical,pose,body,args.heading,gear?.hand);
     else Stride63.upper(motion,physical,pose,body,flip,gear?.hand);
-    if(args.previewCloth)motion.hem63=args.previewCloth;
+    if(hem)motion.hem63=hem;
     else if(rig.hem&&args.actorToken&&Number.isFinite(args.stamp)){
      const prior=hems63.get(args.actorToken);
      const cloth=Stride63.cloth(prior&&args.stamp-prior.now<360?prior:null,
       {now:args.stamp,lead:physical.lead,speed,run:physical.events.power,bearing:body,calm:pose.calm});
-     hems63.set(args.actorToken,cloth);
-     motion.hem63=cloth;
-    }
-    const proof=args.debugActor&&globalThis.gaitProbe63;
-    if(proof){
-     proof.seq++;
-     proof.last={rig:physical,bend:motion.arms.map(a=>a.bend),
-      arms:motion.arms.map(a=>a.angle),coat:motion.hem63??null,lean:motion.forward,view66:profile?.key??key};
-     // Optional capture callback; the comparison uses the game's exact
-     // live pose and cloth sample, without advancing either simulation.
-     if(proof.drawNeutral){
-      const sample={...args,debugActor:false,actorToken:null,previewCloth:motion.hem63,preview66:newGait};
-      proof.drawNeutral(c=>draw(c,sample),x,y,h,sample);
-     }
+     hems63.set(args.actorToken,cloth);motion.hem63=cloth;
     }
    }
    const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,
@@ -194,8 +287,7 @@ const StrideArt53=(()=>{
   }else c.drawImage(upper,0,0,sheet.w,sheet.top+1,0,0,sheet.w,sheet.top+1);
   c.restore();
   if(gear&&!(body&&sheet.upper))GearLook49.draw(c,{x:px,y:py,h,w,key,dir:flip,pose:{angle:lean},bearing57:body,...gear});
-  if(physical)LegPaint62.debug(c,physical,args.debugActor);
-  return true;
+  return {motion,key:profile?.key??key};
  }
  // Registered characters stay distinct from their alternate camera art.
  const keys=Object.freeze(Object.keys(rigs).filter(k=>!/^bodymiddle66(?:front|rear|side)$/.test(k)));

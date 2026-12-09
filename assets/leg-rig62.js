@@ -19,14 +19,14 @@ const LegRig62=(()=>{
  const forward=a=>[Math.cos(a),Math.sin(a),0];
  const floor=(a)=>[a[0],a[1]/plane,0];
  const smoother=t=>t*t*t*(t*(6*t-15)+10);
- function swingArc(t,run){
+ function swingArc(t,run,measured=false){
   // The heel folds early in recovery, then the knee opens gradually
   // while the same upcoming floor point stays fixed. Zero join speeds
   // avoid popping the shin either at peak flex or at contact.
   const apex=.40;
   const fast=t<=apex?Math.sin(Math.PI*.5*cap(t/apex))**2:
    Math.cos(Math.PI*.5*cap((t-apex)/(1-apex)))**2;
-  return mix(Math.sin(Math.PI*cap(t))**1.63*.045,fast*.076,run);
+  return mix(Math.sin(Math.PI*cap(t))**1.63*(measured?.037:.045),fast*(measured?.055:.076),run);
  }
  function reachCeiling(a,b,band){
   const d=Math.max(0,band-Math.abs(a-b));
@@ -49,7 +49,7 @@ const LegRig62=(()=>{
   const midway=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-midway*midway));
   return add(hip,add(mul(u,midway),mul(unit(pr),height)));
  }
- function solve({x,y,h,pose,heading,ground}){
+ function solve({x,y,h,pose,heading,ground,measured=false}){
   const root=[x,y/plane,0],yaw=heading.a;
   const speed=pose.speed??0, run=cap(pose.run||0)*ease(cap((speed-68)/75));
   const stance=pose.crouch?profiles.crouch:speed>1&&speed<72&&pose.tired?profiles.tired:profiles.walk;
@@ -61,9 +61,10 @@ const LegRig62=(()=>{
    const v=f.planted?0:(f.swing??0);
    const swing=(t,r)=>{
     const old=Math.pow(Math.max(0,Math.sin(Math.PI*t)),mix(1.63,1.08,r))*mix(stance.leg,profiles.run.leg,r);
+    if(measured)return h*basic*swingArc(t,r,true);
     return h*basic*mix(old,swingArc(t,r),ease(cap((speed-89)/53)));
    };
-   const lift=f.planted?0:Math.max(swing(v,run)+events.lift*h,f.liftSeed?swing(f.liftSeed.swing,cap(f.liftSeed.run))*f.liftSeed.factor:0);
+   const lift=f.planted?0:Math.max(swing(v,run)+events.lift*h*(measured?.67:1),f.liftSeed?swing(f.liftSeed.swing,cap(f.liftSeed.run))*f.liftSeed.factor:0);
    // For a lifted or planted boot, this is the exact sole pivot the painter uses.
    const sole=add(planar,[0,0,lift]),toe=cap(f.roll||0,-.24,.24)*events.power,heel=forward(a);
    const ankle=add(sole,[-heel[0]*Math.sin(toe)*bootH,-heel[1]*Math.sin(toe)*bootH,Math.cos(toe)*bootH]);
@@ -127,7 +128,7 @@ const LegRig62=(()=>{
 if(typeof module==='object'&&module.exports)module.exports=LegRig62;
 
 const LegPaint62=(()=>{
- const memory=new WeakMap(), colors=['#7cedc7','#ffc582'];
+ const memory=new WeakMap(), dye68=new WeakMap(), colors=['#7cedc7','#ffc582'];
  const cap=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),mix=(a,b,t)=>a+(b-a)*t;
  const lerp=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t)];
  const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k];
@@ -135,7 +136,8 @@ const LegPaint62=(()=>{
  const normal=v=>[-v[1],v[0]];
  function imageCanvas(w,h){return Object.assign(document.createElement('canvas'),{width:w,height:h});}
  function texture(leg,rig,index,material=leg){
-  const hit=memory.get(leg.image);if(hit?.material===material.image)return hit.out;
+  if(!memory.has(leg.image))memory.set(leg.image,new WeakMap());
+  const cache=memory.get(leg.image),hit=cache.get(material.image);if(hit)return hit;
   const w=material.image.width,end=Math.max(2,material.cuff);
   const src=material.image.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,end).data;
   const out=imageCanvas(44,100),g=out.getContext('2d'),img=g.createImageData(out.width,out.height);
@@ -182,7 +184,24 @@ const LegPaint62=(()=>{
   }
   g.putImageData(img,0,0);
   out.dataset.legAtlas62=leg.image.dataset.legAtlas62;out.dataset.cloth62='original';
-  out.clothWidths64=widths;memory.set(leg.image,{out,material:material.image});return out;
+  out.clothWidths64=widths;cache.set(material.image,out);return out;
+ }
+ // The back of these trousers catches less light in the original art.
+ // Keep the same cloth mesh and boots throughout the turn; only mix the
+ // source folds and lighting, not a second lower body or its silhouette.
+ function clothDye68(front,back,amount){
+  const step=Math.round(cap(amount,0,1)*18);
+  if(!step)return front;
+  if(!dye68.has(front))dye68.set(front,new WeakMap());
+  const bank=dye68.get(front);
+  if(!bank.has(back))bank.set(back,[]);
+  const layers=bank.get(back);
+  if(!layers[step]){
+   const out=imageCanvas(front.width,front.height),c=out.getContext('2d');
+   c.drawImage(front,0,0);c.globalAlpha=step/18;c.drawImage(back,0,0);c.globalAlpha=1;
+   out.clothWidths64=front.clothWidths64;layers[step]=out;
+  }
+  return layers[step];
  }
  function clothRings(A,J,B,base,tex,bend,waist=false,tailor=null){
   const thigh=unit(A,J),shin=unit(J,B),ntl=normal(thigh),nsl=normal(shin);
@@ -297,10 +316,11 @@ const LegPaint62=(()=>{
   c.globalCompositeOperation='destination-in';c.fillStyle=edge;c.fillRect(0,0,w,h);
   seatImages67.set(art,atlas);return atlas;
  }
- function tailoring(sheet,model,base,w,flip){
+ function tailoring(sheet,model,base,w,flip,neutralProfile){
   const spec=seat67[sheet.key];
   if(!spec||!sheet.art||!Number.isFinite(w)||w<=0)return null;
-  const width=Math.max(base*1.31,w*spec.width),x=model.pelvis[0]+w*spec.bias*flip,y=model.pelvis[1];
+  const width=Math.max(base*1.31,w*(neutralProfile?mix(.445,.60,Math.abs(Math.sin(model.yaw))):spec.width)),
+   x=model.pelvis[0]+(neutralProfile?0:w*spec.bias*flip),y=model.pelvis[1];
   const feet=[...model.feet].sort((a,b)=>a.visible.hip[0]-b.visible.hip[0]);
   const tilt=cap((feet[1].visible.hip[1]-feet[0].visible.hip[1])/width,-.17,.17)*.41;
   const shared=[null,null];
@@ -308,7 +328,7 @@ const LegPaint62=(()=>{
    const px=x+(j===0?-1:1)*width*.226;
    shared[f.i]={root:[mix(f.visible.hip[0],px,.72),y-base*.41+(px-x)*tilt],width:width*.555};
   }
-  return {x,y,width,tilt,cap:base*spec.top,drop:base*spec.drop,flip,shared,image:seatImage(sheet.art,spec)};
+  return {x,y,width,tilt,cap:base*spec.top,drop:base*spec.drop,flip:neutralProfile?1:flip,shared,image:seatImage(sheet.art,spec)};
  }
  function pantsOutline(c,mesh){
   // Use the very same visible leg polygons as the cloth passes. Do not
@@ -345,13 +365,13 @@ const LegPaint62=(()=>{
   c.clip();c.drawImage(image,l,-up,width,up+drop);
   c.restore();
  }
- function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null){
+ function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null,seatSource=null){
   const ordered=[...model.feet].sort((a,b)=>whole66&&Math.abs(body?.u??0)>.16?
    a.hip[1]-b.hip[1]:a.planar[1]-b.planar[1]);
   // Both near and far sleeves share an anatomical depth order with their
   // thighs. During a step one boot cannot move the whole leg in front.
   const base=model.h*(rig.hem?.115:.121);
-  const tailored=whole66?tailoring(sheet,model,base,garmentWidth,flip):null;
+  const tailored=whole66?tailoring(seatSource??sheet,model,base,garmentWidth,flip,!!seatSource):null;
   const mesh=tailored?[]:null;
   if(whole66&&!tailored){
    const near=sheet.legs[ordered[1].i],material=sheet.trouserLegs?.[ordered[1].i]??near;
@@ -360,7 +380,8 @@ const LegPaint62=(()=>{
   if(tailored)paintSeat(c,tailored);
   for(let layer=0;layer<ordered.length;layer++){
    const f=ordered[layer],leg=sheet.legs[f.i],pts=f.visible;
-   const shade=layer===0,tex=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg);
+   const shade=layer===0,material=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg);
+   const tex=seatSource?clothDye68(material,texture(leg,rig,f.i,seatSource.legs[f.i]),(-body.v+.09)/.83):material;
    const rings=textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66,tailored?.shared[f.i]);
    mesh?.push(rings);
    // Original rigid boot from the equipped sprite. Its sole pivot is the
