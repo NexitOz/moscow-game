@@ -1,0 +1,113 @@
+name: Verify and publish the exact 0.60 and 0.61 Android previews
+on:
+  push:
+    branches:
+      - preview/android-verify-061
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: moscow-verify-061
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/preview/android-verify-061'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Retrieve both previously signed and Chromium-tested APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          pkg="$RUNNER_TEMP/upgrade-pkg"
+          mkdir -p "$pkg/0.60" "$pkg/0.61"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48286680960/jobs" --jq '.jobs[] | select(.name=="build") | .conclusion' | grep -Fx success
+          seen="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/48287294953/jobs" --jq '.jobs[] | select(.name=="mobile-qa" or .name=="build") | .conclusion')"
+          test "$(grep -xc success <<< "$seen")" = 2
+          gh run download 48286680960 --repo "$GITHUB_REPOSITORY" --name moscow-braking-060-signed --dir "$pkg/0.60"
+          gh run download 48287294953 --repo "$GITHUB_REPOSITORY" --name moscow-weight-061-signed --dir "$pkg/0.61"
+          for v in 0.60 0.61; do (cd "$pkg/$v" && sha256sum -c SHA256SUMS.txt); done
+          curl -fLSs --retry 3 'https://github.com/NexitOz/moscow-game/releases/download/v0.59.0-test.2/MoscowGame_0.59.0_Motion.apk' -o "$pkg/old.apk"
+          printf '%s\n' '46630640c63f41fe74f001f7b30e599def3752d57e4043a5287c3abcbbe0d311  old.apk' | (cd "$pkg" && sha256sum -c)
+      - name: Check APK updates and menus using visible Android UI
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/android-proof"
+          mkdir -p "$proof"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/zero-line-avd" ANDROID_SERIAL=emulator-5554
+          mkdir -p "$ANDROID_AVD_HOME"
+          image='system-images;android-34;google_apis;x86_64'
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends tesseract-ocr tesseract-ocr-rus python3-pil
+          sdkmanager --install emulator platform-tools "$image"
+          [[ -c /dev/kvm ]]
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          echo no | avdmanager create avd --name zeroline-smoke --package "$image" --device pixel_2
+          emulator -avd zeroline-smoke -port 5554 -accel on -gpu swiftshader_indirect -no-window -no-snapshot -no-boot-anim -no-audio > "$proof/emulator.log" 2>&1 &
+          process=$!
+          trap 'kill "$process" 2>/dev/null || true' EXIT
+          timeout 160 adb wait-for-device
+          for i in {1..100}; do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell wm density 160
+          adb shell wm size 720x1280
+          adb shell svc power stayon true
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          pkg="$RUNNER_TEMP/upgrade-pkg"
+          /usr/bin/python3 ci/android-visible-upgrade.py "$pkg/old.apk" "$pkg/0.60/MoscowGame_0.60.0_Braking.apk" "$pkg/0.61/MoscowGame_0.61.0_Weight.apk" "$proof"
+      - name: Save Android boot and upgrade evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zero-line-android-upgrade-proof
+          path: ${{ runner.temp }}/android-proof/
+          retention-days: 10
+  publish:
+    needs: verify
+    if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/preview/android-verify-061'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Upload the exact approved previews without changing Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          publish_one() {
+            local run="$1" artifact="$2" tag="$3" apk="$4" sha="$5" title="$6" whatsnew="$7" pkg
+            pkg="$(mktemp -d)"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$pkg"
+            (
+              cd "$pkg"
+              grep -Ex "[0-9a-f]{64}  $apk" SHA256SUMS.txt
+              sha256sum -c SHA256SUMS.txt
+              if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                echo "Refusing to overwrite an existing preview"
+                return 1
+              fi
+              printf '%s\n' "$whatsnew" 'Один тап — шаг, два — бег. Обновляй без удаления предыдущей версии; сначала сделай ручное сохранение.' 'Эмулятор Android 14: обновление, запуск, сохранение языка и меню. Сохранения и экипировка проверены в мобильном Chromium. На физическом телефоне не проверялось.' > notes.txt
+              gh release create "$tag" "$apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$sha" --draft --prerelease --latest=false --title "$title" --notes-file notes.txt
+              mkdir check
+              gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$apk" --dir check
+              cmp "$apk" "check/$apk"
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+            )
+          }
+          publish_one 48286680960 moscow-braking-060-signed v0.60.0-test.1 MoscowGame_0.60.0_Braking.apk 73378b3c22cff57d3e1bb47b84c9c48a3b0ca5c1 '0.60 «Мягкая остановка» • тест' 'Разгон с места и торможение до нуля в выбранной точке. Управление и коллизии прежние.'
+          publish_one 48287294953 moscow-weight-061-signed v0.61.0-test.1 MoscowGame_0.61.0_Weight.apk 0b5e3ef796d8c9d09bf45036dc4c1f2cbabe79ad '0.61 «Вес шага» • тест' 'Более тяжёлый шаг, наклон по ускорению, инерция корпуса после остановки, задержка головы и противоход плеч. Опорная стопа не сдвигается.'
