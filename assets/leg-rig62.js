@@ -49,7 +49,39 @@ const LegRig62=(()=>{
   const midway=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-midway*midway));
   return add(hip,add(mul(u,midway),mul(unit(pr),height)));
  }
- function solve({x,y,h,pose,heading,ground,measured=false}){
+ // A boot is rigid. Rotating around the end of the tread that is
+ // bearing weight keeps that point attached to the floor, independently
+ // of the player/camera moving. Negative pitch = heel, positive = toe.
+ function boot69(anchor,a,h,bootH,pitch){
+  const u=forward(a),heel=-h*.039,tip=h*.066,angle=cap(pitch,-.38,.38);
+  const pivot=angle<0?heel:angle>0?tip:0,cs=Math.cos(angle),sn=Math.sin(angle);
+  const local=(v,z)=>{
+   const d=pivot+(v-pivot)*cs+z*sn;
+   return [anchor[0]+u[0]*d,anchor[1]+u[1]*d,anchor[2]+z*cs-(v-pivot)*sn];
+  };
+  return {pitch:angle,contact:local(pivot,0),heel:local(heel,0),tip:local(tip,0),
+   center:local(0,0),ankle:local(0,bootH),length:tip-heel,
+   kind:angle<-.025?'heel':angle>.025?'toe':'flat'};
+ }
+ function pitch69(f,run,active,speed,calm){
+  if(calm||!f.floor69)return 0;
+  const gain=ease(cap(speed/78))*ease(cap(active));
+  const options=f.floor69;
+  const profile=(s,r)=>{
+   const heel=mix(.235,.083,r),toe=mix(.240,.313,r),p=cap(s.t);
+   if(s.lifted){
+    return (s.depart?toe*(1-smoother(cap(p/.32))):0)-heel*smoother(cap((p-.70)/.30));
+   }
+   if(!s.landed)return 0;
+   return -heel*(1-smoother(cap(p/mix(.21,.135,r))))+
+    (s.release?toe*smoother(cap((p-mix(.68,.57,r))/mix(.32,.43,r))):0);
+  };
+  const now=profile(options,run)*gain;
+  const old=options.previous;
+  if(!old||options.lifted)return now;
+  return mix(profile(old,cap(old.run||0))*ease(cap(old.gain)),now,cap(options.settle??1));
+ }
+ function solve({x,y,h,pose,heading,ground,measured=false,footfall69=false}){
   const root=[x,y/plane,0],yaw=heading.a;
   const speed=pose.speed??0, run=cap(pose.run||0)*ease(cap((speed-68)/75));
   const stance=pose.crouch?profiles.crouch:speed>1&&speed<72&&pose.tired?profiles.tired:profiles.walk;
@@ -67,8 +99,9 @@ const LegRig62=(()=>{
    const lift=f.planted?0:Math.max(swing(v,run)+events.lift*h*(measured?.67:1),f.liftSeed?swing(f.liftSeed.swing,cap(f.liftSeed.run))*f.liftSeed.factor:0);
    // For a lifted or planted boot, this is the exact sole pivot the painter uses.
    const sole=add(planar,[0,0,lift]),toe=cap(f.roll||0,-.24,.24)*events.power,heel=forward(a);
-   const ankle=add(sole,[-heel[0]*Math.sin(toe)*bootH,-heel[1]*Math.sin(toe)*bootH,Math.cos(toe)*bootH]);
-   return {i,a,planar,sole,ankle,plant:f.planted,lift,window:f.window??null};
+   const roll=footfall69?boot69(sole,a,h,bootH,pitch69(f,run,active,speed,pose.calm)):null;
+   const ankle=roll?.ankle??add(sole,[-heel[0]*Math.sin(toe)*bootH,-heel[1]*Math.sin(toe)*bootH,Math.cos(toe)*bootH]);
+   return {i,a,planar,sole,ankle,roll,plant:f.planted,lift,window:f.window??null};
   });
   const lead=style.lead(feet.map(f=>f.ankle),front,h);
   const right=sideVector(yaw-events.power*lead*.101);
@@ -123,7 +156,7 @@ const LegRig62=(()=>{
   }
   return {x,y,h,center,pelvis:p(center),feet,bootH,thigh,shin,yaw,run,speed,events,lead,phase:gait,phaseDistance:pose.distance??null};
  }
- return Object.freeze({solve,solveKnee,profiles,project:p,plane,contact});
+ return Object.freeze({solve,solveKnee,profiles,project:p,plane,contact,boot69,pitch69});
 })();
 if(typeof module==='object'&&module.exports)module.exports=LegRig62;
 
@@ -389,10 +422,15 @@ const LegPaint62=(()=>{
    const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,span=Math.max(1,leg.sole-leg.cuff);
    const side=Math.abs(Math.cos(f.a))>.12?Math.sign(Math.cos(f.a)):flip;
    const ux=model.h/sheet.h*(.85+.15*Math.abs(Math.cos(f.a)));
-   c.save();c.translate(...pts.sole);
-   // Tip about the same registered sole point; the painted cuff still
-   // lands on the ankle solved above, even at full push-off.
-   c.transform(ux*side,0,(pts.sole[0]-pts.ankle[0])/span,(pts.sole[1]-pts.ankle[1])/span,0,0);
+   const contact=f.roll;
+   const boot=contact?LegRig62.project(contact.center):pts.sole;
+   // Pitch the boot along the ground heading, but keep front-on shoes
+   // wide enough to remain visible near the isometric depth axis. Its
+   // painted cuff and mechanical ankle still share the exact same point.
+   const pitch=contact?.pitch??0,cs=Math.cos(pitch),sn=Math.sin(pitch);
+   c.save();c.translate(...boot);
+   c.transform(ux*side*cs,-ux*sn*(.63+.37*Math.abs(Math.cos(f.a))),
+    (boot[0]-pts.ankle[0])/span,(boot[1]-pts.ankle[1])/span,0,0);
    c.drawImage(leg.image,0,srcY,leg.image.width,qh,-leg.x,srcY-leg.sole,leg.image.width,qh);
    c.restore();
   }
@@ -413,6 +451,12 @@ const LegPaint62=(()=>{
    dot(q.hip,3,color);dot(q.knee,3.8,color);dot(q.ankle,3.2,color);
    if(!f.plant){c.strokeStyle=color;c.lineWidth=1;c.setLineDash([2,3]);c.beginPath();c.moveTo(...q.sole);c.lineTo(...q.planar);c.stroke();c.setLineDash([]);}
    dot(q.sole,f.plant?4.5:2.6,f.plant?'#91f266':color);
+   if(f.roll){
+    const from=LegRig62.project(f.roll.heel),to=LegRig62.project(f.roll.tip);
+    c.strokeStyle=f.plant?'#f8e98b':color;c.lineWidth=1.5;
+    c.beginPath();c.moveTo(...from);c.lineTo(...to);c.stroke();
+    if(f.plant)dot(LegRig62.project(f.roll.contact),3.7,'#f8e98b');
+   }
   }
   c.restore();
  }

@@ -142,6 +142,7 @@ const Locomotion53=(()=>{
     }:null;
     return {ground,axis:blendAxis?blendAxis(sweep):a,
      lift:profile*height*(calm?.43:1),liftSeed,planted:false,swing:t,window:f.land,
+     floor69:{lifted:true,t,depart:!!landed||!!seed?.floor69?.landed},
      roll:calm?0:(f.from>0?(.15+run*.07)*(1-ease(clamp(t/.29))):0)+Math.sin(2*Math.PI*t)*(.11+run*.08)};
    }
    const progress=landed&&following?clamp((n-landed.land)/Math.max(.001,following.takeoff-landed.land)):0;
@@ -149,8 +150,13 @@ const Locomotion53=(()=>{
    // advanced along the path again when the heel comes up.
    const roll=landed&&following&&!calm ? (.15+run*.07)*ease(clamp((progress-.64)/.36)) : 0;
    const carried=!landed&&seed;
+   const holdEnd=following?.takeoff??Math.min(rail.total,(landed?.land??0)+rail.stride*.68);
+   const rollProgress=landed?clamp((n-landed.land)/Math.max(.001,holdEnd-landed.land)):0;
    return {ground:carried?carried.ground:sample(rail,anchor).xy,axis:carried?carried.axis:footAxis(rail,anchor),
-    lift:0,planted:carried?carried.planted:true,swing:carried?carried.swing:0,window:landed?.land??seed?.window??0,roll};
+    lift:0,planted:carried?carried.planted:true,swing:carried?carried.swing:0,window:landed?.land??seed?.window??0,roll,
+    floor69:{lifted:!!(carried&&!carried.planted),landed:!!landed,release:!!following,t:rollProgress,
+     previous:carried?.floor69&&e<1?{...carried.floor69,previous:null,run:rail.seed.run,gain:rail.seed.active??1}:null,
+     settle:e}};
 
   };
   const last=countContacts(rail,n),before=rail.contacts[last-1]?.land??0,after=rail.contacts[last]?.land??rail.total;

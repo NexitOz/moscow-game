@@ -78,7 +78,7 @@ const StrideArt53=(()=>{
   c.drawImage(image,0,start,image.width,end-start,0,start-a,image.width,end-start);
   c.restore();
  }
- function project({key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1,heading=null,trouserArt=null,measured=false}){
+ function project({key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1,heading=null,trouserArt=null,measured=false,footfall69=false}){
   // Never borrow another actor's lower body for new content. Until a new
   // sprite has landmarks, its own full sheet remains the safe fallback.
   if(!Object.hasOwn(rigs,key)||!image?.naturalWidth||!pose||!heading&&pose.active<.003&&pose.crouch===0)return false;
@@ -88,7 +88,7 @@ const StrideArt53=(()=>{
   }
   const flip=body?.direction??(dir<0?-1:1);
   if(body){
-   const physical=LegRig62.solve({x,y,h,pose,heading,ground,measured});
+   const physical=LegRig62.solve({x,y,h,pose,heading,ground,measured,footfall69});
    if(!physical)return false;
    const feet=physical.feet.map(f=>({f:pose.feet[f.i],anatomy:f.i,
      anchor:f.visible.planar,gx:f.visible.sole[0],gy:f.visible.sole[1]}));
@@ -165,14 +165,21 @@ const StrideArt53=(()=>{
  }
  function draw(c,args){
   const measured=!!(args.debugActor||args.preview68)&&!args.previewOld68&&!args.previewLegacy&&!args.previewWaist66;
-  const state=project({...args,measured});if(!state)return false;
+  const footfall69=measured&&!args.previewOld69;
+  const state=project({...args,measured,footfall69});if(!state)return false;
   const {key,x,y,h,image,pose,gear}=args,{body,physical,w}=state;
   const newGait=!!physical&&!args.previewLegacy&&!!(args.debugActor||args.preview66||args.preview68);
   const oldProfile=newGait?angleArt66(key,body):null;
   const views=measured&&body&&key==='bodymiddle'&&Object.values(portrait66).every(p=>p.image.naturalWidth===130)?
    Gait66.portraits(body.a):null;
   Visuals.soft(c,x,y+1,w*.52,4.7,'#17171062');
-  if(physical)for(const f of physical.feet)if(f.plant)Visuals.soft(c,f.visible.planar[0]+1,f.visible.planar[1]+1,h*.069,2.4,'#12140fd0');
+  if(physical)for(const f of physical.feet)if(f.plant){
+   const q=f.roll?LegRig62.project(f.roll.contact):f.visible.planar;
+   // Contact shadow hugs the tread, not an oval permanently centered
+   // under the moving ankle. A flat sole has a slightly broader patch.
+   const flat=!f.roll||f.roll.kind==='flat';
+   Visuals.soft(c,q[0]+.65,q[1]+.65,h*(flat?.063:.043),flat?2.45:1.75,'#12140fd0');
+  }
   // Compute cloth lag once for the frame. The old/new comparison uses
   // the actual lag, and two view paintings cannot advance it twice.
   let hem=args.previewCloth;
