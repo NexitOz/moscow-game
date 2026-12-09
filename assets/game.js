@@ -215,8 +215,14 @@ function route(a,b,avoid=null,free=false){
  return null;
 }
 let pendingRoute52=null;
+const pace53=()=>Survival47.status(S).weak?'tired':'walk';
+const running53=()=>motion?.mode==='run'&&Survival47.status(S).canRun;
+function hurry53(){
+ if(!motion||!Survival47.status(S).canRun)return false;
+ motion.mode='run';requestPaint();return true;
+}
 function stopMove(){motion=null;target=null;intent=null;pendingRoute52=null;}
-function moveFree(x,y,action=null){
+function moveFree(x,y,action=null,mode=null){
  if(S.onMap||S.enemy||!S.hp||useScene||performance.now()<fall47)return;
  if(pendingStash){pendingStash=null;Visuals.clear();}
  // Apply retaps from the next planted foot; never draw a chord through a corner.
@@ -228,7 +234,7 @@ function moveFree(x,y,action=null){
  if(!action)action=gateAt(x,y)?.a??null;
  const prev=[S.x,S.y];intent=action;target={x,y};
  if(!path.length){target=null;intent=null;if(action)tapAction(action);render();return;}
- const clock=performance.now();motion={from:prev,draw:prev,steps:path,start:clock,length:S.run&&Survival47.status(S).canRun?76:Survival47.status(S).weak?188:152,done:0};pendingMotion=null;requestPaint();
+ motion=Locomotion53.start(prev,path,iso,performance.now(),mode==='run'&&Survival47.status(S).canRun?'run':pace53());pendingMotion=null;requestPaint();
 }
 function moveToPOI(o){
  if(useScene)return;
@@ -413,16 +419,18 @@ let paintPending=false;
 function requestPaint(){if(paintPending)return;paintPending=true;requestAnimationFrame(()=>{paintPending=false;draw()});}
 function smoothXY(){
  if(!motion)return [S.x,S.y];
- const m=motion,frac=(performance.now()-m.start)/m.length,until=Math.min(m.steps.length,Math.floor(frac));
- if(m.done<until){
-  Soundscape.step(S.zone,m.length<100?'run':'walk');
-  if(!Visuals.reduced.matches){const [x,y]=iso(...m.steps[until-1]);footfalls.push({x,y,at:performance.now(),fast:m.length<100});}
+ const m=motion,now=performance.now(),mode=running53()?'run':pace53(),sample=Locomotion53.advance(m,now,mode);
+ let until=m.done;while(until<m.steps.length&&m.rail.ends[until+1]<=m.distance+1e-5)until++;
+ const count=Math.floor(m.distance/m.rail.stride);
+ if(count>m.sounded){
+  m.sounded=count;Soundscape.step(S.zone,mode==='run'?'run':'walk');
+  if(!Visuals.reduced.matches){const [x,y]=sample.xy;footfalls.push({x,y,at:now,fast:mode==='run'});}
  }
  while(m.done<until){
    const [u,v]=m.steps[m.done];
    if(!step52(S.x,S.y,u,v)){stopMove();queueMicrotask(render);return [S.x,S.y];}
    [S.x,S.y]=m.steps[m.done++];
-   const stepZone=S.zone,t=m.length<100;
+   const stepZone=S.zone,t=m.mode==='run';
    // District modules already clock their own animated steps. Elsewhere use four tiles per minute.
    if(!Sokol41.active(stepZone)&&!East43.active(stepZone)&&!Cherk44.active(stepZone)&&!Rok45.active(stepZone)){
     const o=S.survival47; o.localSteps=((o.localSteps||0)+1)%4;if(!o.localSteps)S.minute++;
@@ -430,11 +438,11 @@ function smoothXY(){
    posDiscover(S.x,S.y,true);syncLife47(terrain47());
    lifeWarnings47(Survival47.exert(S,{tiles:.55,running:t}));
    if(stopForExhaustion47())return [S.x,S.y];
-   if(t&&!Survival47.status(S).canRun){m.length=188;m.start=performance.now()-m.done*188;return [S.x,S.y];}
+   if(t&&!Survival47.status(S).canRun){m.mode=pace53();queueMicrotask(render);}
    const threat=idleThreats().sort((a,b)=>dist(S,a)-dist(S,b)).find(e=>{
     const f=Fauna22.entries[e.id];
-    const radius=f?Fauna22.aggression(e.id,m.length<100):e.id==='watcher'?Boss24.definition.sight:(m.length<100||S.zone==='yard'&&S.yardAlerted?3:2);
-    const notice=Math.max(1,radius-(m.length>=100?Math.max(-2,Math.min(2,Gear49.bonus(S,'stealth'))):0));
+    const radius=f?Fauna22.aggression(e.id,m.mode==='run'):e.id==='watcher'?Boss24.definition.sight:(m.mode==='run'||S.zone==='yard'&&S.yardAlerted?3:2);
+    const notice=Math.max(1,radius-(m.mode!=='run'?Math.max(-2,Math.min(2,Gear49.bonus(S,'stealth'))):0));
     return dist(S,e)<=notice&&(e.id!=='watcher'||S.flags.gardenBrief)&&(!f&&e.id!=='watcher'||!Tactics.tile(S,e,terrain()).blocked);
    });
    if(threat&&!(intent==='engage'&&queuedFoe?.id===threat.id)){
@@ -449,11 +457,10 @@ function smoothXY(){
    }
  }
  if(until>=m.steps.length){
-   const a=intent;pendingMotion={at:performance.now(),run:m.length<100};stopMove();if(a){tapAction(a);queueMicrotask(render)}else{save();queueMicrotask(render);}
+   const a=intent;pendingMotion={at:performance.now(),run:m.mode==='run'};stopMove();if(a){tapAction(a);queueMicrotask(render)}else{save();queueMicrotask(render);}
    return [S.x,S.y];
  }
- const prev=until===0?m.from:m.steps[until-1],dest=m.steps[until],t=frac%1;
- return m.draw=[prev[0]+(dest[0]-prev[0])*t,prev[1]+(dest[1]-prev[1])*t];
+ return m.draw=sample.tile;
 }
 
 function save(){if(!Front.playing())return;Gear49.sync(S);syncLife47();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
@@ -869,7 +876,7 @@ function shove(){
  const e=S.enemy;
  if(!e||!S.hp||S.ap<2||dist(S,e)!==1||e.conditions.offBalance)return;
  const p={x:e.x+(e.x-S.x),y:e.y+(e.y-S.y)},at=performance.now();
- const travelDelay=turnAnim?Math.max(0,turnAnim.at+105*turnAnim.steps.length-at):0;
+ const travelDelay=turnAnim?Math.max(0,turnAnim.at+(turnAnim.ms||105*turnAnim.steps.length)-at):0;
  S.ap-=2;e.conditions.offBalance=true;aim=false;
  Visuals.battle('hero',at,e,S,{hit:true,shove:true},travelDelay);
  if(step52(e.x,e.y,p.x,p.y)){enemyAnim={from:[e.x,e.y],steps:[[p.x,p.y]],at:at+travelDelay+175};e.x=p.x;e.y=p.y;say('Толчок: противник отступает на клетку и теряет равновесие.');}
@@ -884,7 +891,8 @@ function walk(x,y){if(S.hp<=0||!isTile(x,y)||S.road25?.exitPending||S.enemy&&tur
  if(exit>=0){path=path.slice(0,exit+1);[x,y]=path.at(-1);}
  const cost=path.length*movementCost();if(cost>S.ap)return say('До клетки '+cost+' ОД. Осталось '+S.ap+'.');
  const from=[S.x,S.y];S.x=x;S.y=y;S.ap-=cost;aim=false;
- turnAnim={from,steps:path,at:performance.now()};
+ const rail=Locomotion53.path(from,path,iso),mode=S.stance==='crouch'?'crouch':'tactical';
+ turnAnim={from,steps:path,at:performance.now(),rail,mode,ms:rail.total/Locomotion53.speeds[mode]*1000};
  if(exit>=0)S.road25.exitPending=true;requestPaint();
 }
 function approach(){
@@ -927,7 +935,7 @@ function attack(zone='body',aimed=false){
  const r=Combat.strike(S,zone,aimed,Math.random,line);
  if(!r)return say('Для атаки не хватает ОД.');
  aim=false;S.ap-=r.ap;if(range)Arsenal22.set(S,S.hand,mag()-ammo);
- const at=performance.now(), delay=turnAnim?Math.max(0,turnAnim.at+105*turnAnim.steps.length-at):0;
+ const at=performance.now(), delay=turnAnim?Math.max(0,turnAnim.at+(turnAnim.ms||105*turnAnim.steps.length)-at):0;
  const lethal=r.hit&&r.damage>=e.hp;
  if(lethal&&!Sokol41.enemy(e))Corpse27.record(S,e,Math.sign(iso(e.x,e.y)[0]-iso(S.x,S.y)[0])||((e.x+e.y)%2?-1:1));
  Visuals.battle('hero',at,e,S,{hit:r.hit,damage:r.damage,critical:r.critical,dead:lethal,knife:S.hand==='knife',ranged:range,laser:!!weapon?.laser,crouched:S.stance==='crouch'},delay);requestPaint();
@@ -1622,7 +1630,7 @@ function render(){
  const roadHud=q('#road-hud');if(roadHud){roadHud.hidden=!roadOn()||!S.hp;if(roadOn())roadHud.textContent=(S.enemy?(Apex33.spec(S.enemy.id)?.name.toUpperCase()||(S.enemy.id==='roadraider'?'МАРОДЁР':'СЛЕПЕНЬ'))+' · ОТХОД К ЗЕЛЁНОЙ ЗОНЕ':'МАРШРУТ: '+roadTitle(S.road25));}
  const life=Survival47.status(S),dPhase=Daylight47.conditions(S);
  q('#state').dataset.phase47=dPhase.phase;
- q('#state').textContent=!S.hp?'СВЯЗЬ ПОТЕРЯНА':S.enemy?'ВАШ ХОД / '+S.enemy.round:(life.exhausted?'ИСТОЩЕНИЕ':life.weak?'СЛАБОСТЬ':S.run?'БЕГ':'ШАГ')+' / '+clockLabel()+' · '+dPhase.label.toUpperCase();
+ q('#state').textContent=!S.hp?'СВЯЗЬ ПОТЕРЯНА':S.enemy?'ВАШ ХОД / '+S.enemy.round:(life.exhausted?'ИСТОЩЕНИЕ':life.weak?'СЛАБОСТЬ':running53()?'БЕГ':'ШАГ')+' / '+clockLabel()+' · '+dPhase.label.toUpperCase();
  const pb=q('#pulse47-btn');pb.classList.toggle('p47-danger',life.weak);pb.textContent=life.weak?'Пульс !':'Пульс';pb.disabled=!S.hp;
  const maxHP=Combat.maxHP(S),maxAP=Combat.maxAP(S),wd=currentAttack();readyState();
  const metric=(k,v,urgent=false)=>'<span class="metric'+(urgent?' p47-high':'')+'">'+k+' <b>'+v+'</b></span>';
@@ -1659,7 +1667,7 @@ function render(){
   dock.innerHTML='<div class="combatactions">'+B('Шаг <small>'+mc+' ОД</small>','close','',near||S.ap<mc)+B(actionWord+' <small>'+(unavailable||w.ap+' ОД · '+w.chance+'%')+'</small>','attack','',!canHit||S.ap<w.ap)+B('Прицел <small>'+ac+' ОД</small>','aim',aim?'active':'',!aim&&(!canAim||S.ap<ac))+B('Конец хода <small>↵</small>','turn','primary')+'</div><div class="tac-row">'+extra+'<span class="tac-status">'+contact+'</span></div>';
  }
  q('#spots').hidden=!!S.enemy||!S.hp;
- q('#spots').innerHTML=S.onMap?'<span class="route-status">ВНЕШНИЙ КОНТУР <b>'+clockLabel()+'</b></span>':(B(!life.canRun?'Бег недоступен':S.run?'Бег · включён':'Шаг · включён','pace',S.run?'active':'',!life.canRun)+sceneGates52[S.zone].map(p=>B(p.n,p.a,'exit-'+p.kind,!eligible(p))).join(''));
+ q('#spots').innerHTML=S.onMap?'<span class="route-status">ВНЕШНИЙ КОНТУР <b>'+clockLabel()+'</b></span>':(B(!life.canRun?'Бег недоступен':running53()?'Бег':'Двойной тап · бег','pace',running53()?'active':'',!life.canRun)+sceneGates52[S.zone].map(p=>B(p.n,p.a,'exit-'+p.kind,!eligible(p))).join(''));
  document.querySelectorAll('.console [data-tab]').forEach(x=>x.classList.toggle('active',panelShown&&(x.dataset.tab===tab||(x.closest('.console')&&x.dataset.tab==='stats'&&['perks','origin','crew','attributes'].includes(tab))||(x.dataset.tab==='maps'&&['metro','region','campaign','moscow'].includes(tab)))));
  q('#panel').innerHTML=panel();
  if(panelShown&&tab==='pack'&&!compareKey&&!lootAt())paintGearPreview49();
@@ -1870,7 +1878,7 @@ document.addEventListener('click',ev=>{
  if(type==='sound'||type==='audio'){const channel=type==='sound'?'effects':k;Soundscape.set(channel,!Soundscape.on(channel));return render();}
  if(type==='title')return Front.fromGame();
  if(type==='save-slot'){save();say(Front.saveManual()?'Ручное сохранение записано.':'Не удалось записать ручное сохранение.');return render();}
- if(type==='go'||type==='ks50-short-yard')moveToAction(a);else if(type==='act')moveToAction(k);else if(type==='inspect')moveToAction('detail:'+k);else if(type==='map')moveToAction('map');else if(type==='citymap')moveToAction('citymap');else if(type==='pace'){if(Survival47.status(S).canRun)S.run=!S.run;}
+ if(type==='go'||type==='ks50-short-yard')moveToAction(a);else if(type==='act')moveToAction(k);else if(type==='inspect')moveToAction('detail:'+k);else if(type==='map')moveToAction('map');else if(type==='citymap')moveToAction('citymap');else if(type==='pace'){if(!hurry53()&&Survival47.status(S).canRun){const note='Коснись земли один раз, чтобы идти. Два раза подряд, чтобы бежать.';say(note);showDistrictNotice(note);}}
  else if(type==='engage')engage();else if(type==='select')return selectNode(k);else if(type==='trip')startTrip(k);else if(type==='enter')enterWorld();
  else if(type==='use')use(k);else if(type==='lev')chooseYard(k);else if(type==='reload')reloadPistol();else if(type==='stance')changeStance();else if(type==='shove')shove();else if(type==='turn')enemyTurn();else if(type==='attack')attack();else if(type==='aim')toggleAim();else if(type==='target')attack(k,true);else if(type==='power')resolveChapter(k);else if(type==='report')reportChapter();else if(type==='skill')upgrade(k);else if(type==='focusstat'&&Attributes.defs[k])statDetail=k;else if(type==='trainstat'){const [a,d]=k.split(',');changePlayerAttribute(a,Number(d));}else if(type==='commitstats')commitLegacyBuild();else if(type==='origin')pickOrigin(k);else if(type==='perkview')selectedPerk=k;else if(type==='perk')takePerk(k);else if(type==='craft')improveKnife();else if(type==='close')approach();else if(type==='restart')return Front.fromGame();
  render();
@@ -1964,22 +1972,28 @@ C.addEventListener('pointermove',e=>{
 });
 C.addEventListener('pointercancel',()=>{drag=null;hoverWorld=null;requestPaint();});
 C.addEventListener('pointerleave',()=>{hoverWorld=null;requestPaint();});
-C.addEventListener('pointerup',e=>{if(drag?.moved){drag=null;lastTap=null;return;}drag=null;const [x,y]=boardCoords(e);
+C.addEventListener('pointerup',e=>{if(!e.isPrimary||e.button>0)return;if(drag?.moved){drag=null;lastTap=null;return;}drag=null;const [x,y]=boardCoords(e);
  if(S.hp<=0||S.onMap||useScene||S.road25?.exitPending)return;
  if(!S.enemy){
  const t=idleThreats().find(t=>{const [tx,ty]=iso(t.x,t.y);return Math.hypot(tx-x,ty-22-y)<36;});
  if(t){engage(t);render();return;}
- const pick=hitPoint(x,y);if(pick){moveToPOI(pick);return;}}
+ const pick=hitPoint(x,y),[tx,ty]=Depot22.tile(S.zone,x,y);
+ const tap={zone:S.zone,at:performance.now(),x:e.clientX,y:e.clientY,key:pick?.a??[tx,ty].join(',')};
+ if(motion&&Locomotion53.changed(lastTap,tap)){
+  lastTap=null;
+  // Fatigue may veto the sprint, but must not redirect or rewind the walk.
+  if(pendingRoute52)pendingRoute52[3]=Survival47.status(S).canRun?'run':null;else hurry53();
+  render();return;
+ }
+ lastTap=pick||isTile(tx,ty)?tap:null;
+ if(pick){moveToPOI(pick);return;}
+ walk(tx,ty);render();return;}
  if(Sokol41.enemy(S.enemy)){
   const f=Sokol41.other(S).find(v=>{const [u,w]=iso(v.x,v.y);return Math.hypot(u-x,w-y-(v.id==='sokdog41'?22:52))<35;});
   if(f&&Sokol41.focus(S,f.slot41)){Loot27.seed(S,S.enemy);aim=false;enemyAnim=null;render();return;}
  }
  if(S.enemy){let [ex,ey]=iso(S.enemy.x,S.enemy.y);if(Math.hypot(ex-x,ey-(S.enemy.id==='lev'?48:23)-y)<(S.enemy.id==='lev'?50:36)){toggleAim();render();return}}
- const [tx,ty]=Depot22.tile(S.zone,x,y);
- const now=performance.now(), repeat=!S.enemy&&lastTap&&now-lastTap.at<310&&lastTap.x===tx&&lastTap.y===ty;
- lastTap={x:tx,y:ty,at:now};
- if(repeat&&Survival47.status(S).canRun&&motion&&target&&target.x===tx&&target.y===ty){motion.length=76;motion.start=now-motion.done*76;}
- else walk(tx,ty);
+ const [tx,ty]=Depot22.tile(S.zone,x,y);walk(tx,ty);
  render();
 });
 function poly(p,c,stroke){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=c;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke()}}
@@ -2214,6 +2228,7 @@ function atmosphere(ms){
 }
 const animatePose=(anim,fallback)=>{
  if(!anim)return fallback;
+ if(anim.rail)return Locomotion53.sample(anim.rail,(performance.now()-anim.at)*Locomotion53.speeds[anim.mode]/1000).tile;
  const f=Math.max(0,(performance.now()-anim.at)/105),n=Math.floor(f);
  if(n>=anim.steps.length)return fallback;
  const from=anim.steps[n-1]||anim.from,to=anim.steps[n],t=f%1;
@@ -2234,7 +2249,7 @@ function bodyVisual49(body,hand,held=true){return {body,hand,held};}
 const readyArt=(key,old)=>actors[key]?.naturalWidth?key:old;
 function draw(){
  if(!Front.playing()||Dance35.active()||Dream41.active()||Film42.active()||KurskFilm50.active()||Encounters42.active())return;
- if(roadOn()&&S.road25.exitPending&&(!turnAnim||performance.now()>=turnAnim.at+105*turnAnim.steps.length)){
+ if(roadOn()&&S.road25.exitPending&&(!turnAnim||performance.now()>=turnAnim.at+(turnAnim.ms||105*turnAnim.steps.length))){
   if(exitRoad25())return;
   delete S.road25.exitPending;
  }
@@ -2245,7 +2260,7 @@ function draw(){
  const now=performance.now(), effects=Visuals.sample(now);tickStash(now);tickUse(now);
  for(const [anim,who] of [[turnAnim,'hero'],[enemyAnim,'foe']]){
   if(!anim)continue;
-  const count=Math.min(anim.steps.length,Math.floor((now-anim.at+42)/105));
+  const count=anim.rail?Math.floor(Math.min(anim.rail.total,(now-anim.at)*Locomotion53.speeds[anim.mode]/1000)/anim.rail.stride):Math.min(anim.steps.length,Math.floor((now-anim.at+42)/105));
   if(count>(anim.sounded||0)){anim.sounded=count;Soundscape.step(S.zone,who==='hero'&&S.stance==='crouch'?'stalk':'walk',who);}
  }
  sizeScene();updateCamera(camX,camY,now);updateMiniMarker(camX,camY);
@@ -2274,7 +2289,7 @@ function draw(){
  if(!art&&S.zone==='service')pump(765,315);
  if(!art&&S.zone==='relay')consoleBox(726,322);
  let [sx,sy]=[nextX,nextY];
- if(turnAnim&&performance.now()-turnAnim.at>=105*turnAnim.steps.length)turnAnim=null;
+ if(turnAnim&&performance.now()-turnAnim.at>=(turnAnim.ms||105*turnAnim.steps.length))turnAnim=null;
  if(enemyAnim&&performance.now()-enemyAnim.at>=105*enemyAnim.steps.length)enemyAnim=null;
  if(turnAnim)[sx,sy]=animatePose(turnAnim,[sx,sy]);
 
@@ -2318,13 +2333,12 @@ function draw(){
  }
  paintFootfalls(now);
  const [x,y]=iso(sx,sy);
- if(motion||turnAnim){
-  const step=motion?motion.steps[motion.done]:turnAnim.steps.at(-1), dx=step?iso(...step)[0]-x:0;
-  if(Math.abs(dx)>3)facing=Math.sign(dx);
- }else if(S.enemy){const d=iso(S.enemy.x,S.enemy.y)[0]-x;if(Math.abs(d)>4)facing=Math.sign(d);}
  const shot=effects.strike, act=effects.act, calm=Visuals.reduced.matches, base=heroLook(), walking=motion||turnAnim;
- const run=!!motion&&motion.length<100, gait=SceneCraft.gait(walking,now,run,calm),
-  settle=calm||walking||!pendingMotion?0:Math.max(0,1-(now-pendingMotion.at)/122)*(pendingMotion.run?.038:.021);
+ const distance53=motion?motion.distance:turnAnim?(now-turnAnim.at)*Locomotion53.speeds[turnAnim.mode]/1000:0;
+ const stride53=walking?.rail?Locomotion53.stance(walking.rail,distance53,walking.mode,calm):null;
+ if(stride53){if(Math.abs(stride53.dir[0])>.17)facing=Math.sign(stride53.dir[0]);}
+ else if(S.enemy){const d=iso(S.enemy.x,S.enemy.y)[0]-x;if(Math.abs(d)>4)facing=Math.sign(d);}
+ const settle=calm||walking||!pendingMotion?0:Math.max(0,1-(now-pendingMotion.at)/122)*(pendingMotion.run?.038:.021);
  const moment=act?SceneCraft.beat(act.p,act.kind,calm):{lead:0,contact:0,carry:0};
  const actionBump=moment.contact, beat=shot?.age>=0?shot.p:-1;
  const attacking=shot?.type==='hero'&&beat>=0&&beat<1, receiving=shot?.type==='rat'&&beat>=0&&beat<1;
@@ -2340,12 +2354,12 @@ function draw(){
  const stagger=fall47>now&&!calm&&!S.enemy, st=stagger?Math.min(1,(fall47-now)/980):0;
  const pose=stagger?{angle:facing*.53*st,dx:-facing*11*st,ys:1-.20*st,ax:-6}:fallen?{angle:facing*1.25,dx:-facing*17,ys:.8,ax:-18}:{
    dx:(victim?(ranged?-facing*wind*4:(victim[0]-x)*wind*.31):0)-facing*recoil*(shot?.hit?12:19)+facing*actionBump*(isReach?4:1),
-   lift:(victim&&!ranged?(y-victim[1])*wind*.30:0)+gait.lift+moment.carry*.85,
-   ys:gait.stretch+breathing+recoil*.025-settle+actionBump*(isReach?-.067:.016),
-   angle:facing*(wind*.12-recoil*.16+gait.lean+settle+actionBump*(isReach?.108:.028)-moment.lead*.023)
+   lift:(victim&&!ranged?(y-victim[1])*wind*.30:0)+moment.carry*.85,
+   ys:1+breathing+recoil*.025-settle+actionBump*(isReach?-.067:.016),
+   angle:facing*(wind*.12-recoil*.16+settle+actionBump*(isReach?.108:.028)-moment.lead*.023)
  };
  const heroSprite=stagger?base+'crouch':ranged?base+'fire':attacking&&beat>.25&&beat<.73?base+'strike':receiving&&beat>.34&&beat<.84?base+'flinch':
-  reaching?base+'reach':isTalk&&actionBump>.24?base+'talk':S.stance==='crouch'&&S.enemy?base+'crouch':walking&&gait.frame?base+gait.frame:sheetBody();
+  reaching?base+'reach':isTalk&&actionBump>.24?base+'talk':S.stance==='crouch'&&S.enemy?base+'crouch':sheetBody();
  const heroArt=useScene?sheetBody():actors[heroSprite]?.naturalWidth?heroSprite:(ranged?base+'talk':attacking?base+'strike':reaching?base+'step':sheetBody());
  const u=useScene,elapsed=u?now-u.at:0;
  const heroH=heroArt.endsWith('strike')?98:heroArt.endsWith('reach')?89:heroArt.endsWith('crouch')?79:heroArt.endsWith('fire')&&S.stance==='crouch'?85:109;
@@ -2353,7 +2367,13 @@ function draw(){
  const useAt=calm?Math.max(500,Math.min(915,elapsed)):elapsed;
  const usePose=u?Consume23.pose(u.k,useAt,facing<0):null;
  let renderers=[{y,draw:()=>{
-  drawHeroFigure(heroArt,x,y,heroH,attacking&&shot.knife,facing,usePose||pose);
+  const k=sheetBody(),h=109,d=layout();
+  const animated=stride53&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&StrideArt53.draw(g,{
+   key:k,x,y,h,image:actors[k],images:actors,dir:facing,pose:stride53,
+   ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
+   gear:{body:S.body,hand:S.hand,held:true}
+  });
+  if(!animated)drawHeroFigure(heroArt,x,y,heroH,attacking&&shot.knife,facing,usePose||pose);
   if(u)Consume23.draw(g,x,y,heroArt.startsWith('body')?heroH:heroH*Creator.scale(S.profile),u.k,useAt,facing<0,usePose);
  }}];
  for(const d of (Dressing[S.zone]||[]).filter(v=>!v.flat))renderers.push({y:d.y,draw:()=>drawProp(d,act)});
