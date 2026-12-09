@@ -18,6 +18,20 @@ const LegRig62=(()=>{
  const sideVector=a=>[-Math.sin(a),Math.cos(a),0];
  const forward=a=>[Math.cos(a),Math.sin(a),0];
  const floor=(a)=>[a[0],a[1]/plane,0];
+ const smoother=t=>t*t*t*(t*(6*t-15)+10);
+ function swingArc(t,run){
+  // The heel folds early in recovery, then the knee opens gradually
+  // while the same upcoming floor point stays fixed. Zero join speeds
+  // avoid popping the shin either at peak flex or at contact.
+  const apex=.40;
+  const fast=t<=apex?Math.sin(Math.PI*.5*cap(t/apex))**2:
+   Math.cos(Math.PI*.5*cap((t-apex)/(1-apex)))**2;
+  return mix(Math.sin(Math.PI*cap(t))**1.63*.045,fast*.076,run);
+ }
+ function reachCeiling(a,b,band){
+  const d=Math.max(0,band-Math.abs(a-b));
+  return Math.min(a,b)-(band>0?d*d/(4*band):0);
+ }
  function contact(ground,a,i,h,contains){
   const side=i===0?-1:1,base=floor(ground),right=sideVector(a);
   for(const k of [1,.75,.45,0]){
@@ -45,7 +59,10 @@ const LegRig62=(()=>{
   const feet=pose.feet.map((f,i)=>{
    const a=angle(f.axis||pose.dir), planar=contact(f.ground,a,i,h,ground);
    const v=f.planted?0:(f.swing??0);
-   const swing=(t,r)=>Math.pow(Math.max(0,Math.sin(Math.PI*t)),mix(1.63,1.08,r))*h*mix(stance.leg,profiles.run.leg,r)*basic;
+   const swing=(t,r)=>{
+    const old=Math.pow(Math.max(0,Math.sin(Math.PI*t)),mix(1.63,1.08,r))*mix(stance.leg,profiles.run.leg,r);
+    return h*basic*mix(old,swingArc(t,r),ease(cap((speed-89)/53)));
+   };
    const lift=f.planted?0:Math.max(swing(v,run)+events.lift*h,f.liftSeed?swing(f.liftSeed.swing,cap(f.liftSeed.run))*f.liftSeed.factor:0);
    // For a lifted or planted boot, this is the exact sole pivot the painter uses.
    const sole=add(planar,[0,0,lift]),toe=cap(f.roll||0,-.24,.24)*events.power,heel=forward(a);
@@ -54,7 +71,19 @@ const LegRig62=(()=>{
   });
   const lead=style.lead(feet.map(f=>f.ankle),front,h);
   const right=sideVector(yaw-events.power*lead*.101);
-  const a=feet[0],b=feet[1],fw=a.plant&&b.plant?cap(pose.support??.5):a.plant?0:b.plant?1:.5;
+  const a=feet[0],b=feet[1],oldWeight=a.plant&&b.plant?cap(pose.support??.5):a.plant?0:b.plant?1:.5;
+  const step=pose.step63;
+  // The old neutral (.5) during flight snapped to 0/1 on touchdown.
+  // Transfer over the real time between release and contact, reaching
+  // the incoming leg by touchdown instead of teleporting the pelvis.
+  const handover=events.flight&&!a.plant&&!b.plant&&
+   (step?.fromLeg===0||step?.fromLeg===1)&&(step?.toLeg===0||step?.toLeg===1)&&step.fromLeg!==step.toLeg;
+  // Where both boots touch, finish transfer within their *actual* overlap.
+  // A fixed phase length outlasts the short running overlap and snaps when
+  // the trailing boot releases before that arbitrary phase is complete.
+  const overlap=a.plant&&b.plant&&step?.overlap>0&&(step.fromLeg===0||step.fromLeg===1);
+  const fw=handover?mix(step.fromLeg,step.toLeg,smoother(cap(events.progress))):
+   overlap?mix(1-step.fromLeg,step.fromLeg,smoother(cap(step.phase/step.overlap))):oldWeight;
   const supported=a.planar.map((v,i)=>mix(v,b.planar[i],fw));
   const diff=sub(supported,root),lateral=cap(dot(diff,right)*mix(stance.shift,profiles.run.shift,run),-h*.022,h*.022);
   const fore=cap(dot(diff,front)*mix(.12,.07,run),-h*.021,h*.021);
@@ -75,7 +104,10 @@ const LegRig62=(()=>{
   let z=h*mix(stance.hip,profiles.run.hip,run)+spring;
   for(const f of feet){
    const o=orbit[f.i],dx=f.ankle[0]-center[0]-o[0],dy=f.ankle[1]-center[1]-o[1];
-   z=Math.min(z,f.ankle[2]+Math.sqrt(Math.max(0,maxReach*maxReach-dx*dx-dy*dy))-hipOff[f.i]);
+   const ceiling=f.ankle[2]+Math.sqrt(Math.max(0,maxReach*maxReach-dx*dx-dy*dy))-hipOff[f.i];
+   // A conservative soft minimum stays inside both reach limits while
+   // avoiding a hinge at the point where the limiting leg changes.
+   z=reachCeiling(z,ceiling,h*.021*events.power*active);
   }
   center[2]=z;
   for(const f of feet){

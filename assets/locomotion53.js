@@ -157,12 +157,14 @@ const Locomotion53=(()=>{
   const gap=Math.max(.001,after-before),f=clamp((n-before)/gap);
   const release=rail.contacts[last+1]?.takeoff;
   const takeoff=Number.isFinite(release)&&release<after&&release>before?(release-before)/gap:null;
+  const heldUntil=rail.contacts[last]?.takeoff;
+  const overlap=last>0&&heldUntil>before&&heldUntil<=after?(heldUntil-before)/gap:null;
   const feet=[foot(0),foot(1)],accepted=rail.contacts[last-1]?.side??(1-(rail.seed?.first??0));
   const transfer=ease(clamp(f/(.29-run*.10)));
   const loading=1-Math.sin(Math.PI*f);
   const support=feet[0].planted&&feet[1].planted?mix(1-accepted,accepted,transfer):feet[0].planted?0:feet[1].planted?1:.5;
   const weight=[mix(feet[0].ground[0],feet[1].ground[0],support)-root.xy[0],mix(feet[0].ground[1],feet[1].ground[1],support)-root.xy[1]];
-  return {root:root.xy,dir,feet,weight,support,tired,step63:{phase:f,takeoff,landings:last},flight:feet.every(f=>!f.planted),distance:n+(rail.seed?.distance??0),dip:calm?0:active*(loading*(1.9+1.15*run)-run*.35),
+  return {root:root.xy,dir,feet,weight,support,tired,step63:{phase:f,takeoff,overlap,landings:last,fromLeg:accepted,toLeg:rail.contacts[last]?.side??accepted},flight:feet.every(f=>!f.planted),distance:n+(rail.seed?.distance??0),dip:calm?0:active*(loading*(1.9+1.15*run)-run*.35),
    lean:calm?0:active*(tired?.058:.028+.113*run),
    sway:calm?0:(support-.5)*active*(crouch?2.2:3.3-run*.90),push:calm?0:active*(.26+run*.82)*Math.sin(Math.PI*f),
    crouch:crouch?7:0,active,run,phase:(rail.seed?.phase??rail.seed?.first??0)+last+f};

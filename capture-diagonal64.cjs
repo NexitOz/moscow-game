@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium,devices}=require('playwright');
+const beforeFile=process.env.KNEE_BASELINE;
 const {serve,host}=require('./test-v17.cjs');
 const dir=path.resolve(process.env.PROOF||'../stride64-proof'),root=process.env.ASSET_ROOT||'assets';
 (async()=>{
@@ -63,14 +64,17 @@ const dir=path.resolve(process.env.PROOF||'../stride64-proof'),root=process.env.
    assert.deepEqual(pinfo.tile,route.to);assert.equal(pinfo.element,'board',JSON.stringify(pinfo));assert.equal(pinfo.action,undefined);
    await p.touchscreen.tap(...pxy);
   };
-  await p.evaluate(()=>{
+  const before=beforeFile?{rig:fs.readFileSync(beforeFile,'utf8'),draw:fs.readFileSync(path.join(root,'stride-art53.js'),'utf8')}:null;
+  await p.evaluate(before=>{
+   const original=before?new Function(before.rig+'\n'+before.draw+'\nreturn StrideArt53;')():null;
    const out=Object.assign(document.createElement('canvas'),{width:1280,height:640});
    const ctx=out.getContext('2d',{alpha:false}),chunks=[];
-   const plate=Object.assign(document.createElement('canvas'),{width:492,height:556});
-   const flat=plate.getContext('2d',{alpha:false});
-   const W=492,H=556,L=22,T=62,R=534,RW=724;
+   const W=original?346:492,H=556,L=22,T=62,R=original?755:534,RW=1258-R;
+   const make=()=>Object.assign(document.createElement('canvas'),{width:W,height:H});
+   const plate=make(),prevPlate=original?make():null;
+   const flat=plate.getContext('2d',{alpha:false}),previous=prevPlate?.getContext('2d',{alpha:false});
    let closeFrames=0;
-   gaitProbe63.drawNeutral=(paint,x,y,h)=>{
+   const onNeutral=(flat,paint,x,y)=>{
     flat.setTransform(1,0,0,1,0,0);
     const bg=flat.createLinearGradient(0,0,0,H);
     bg.addColorStop(0,'#939a96');bg.addColorStop(.79,'#757f79');bg.addColorStop(1,'#66716b');
@@ -78,7 +82,12 @@ const dir=path.resolve(process.env.PROOF||'../stride64-proof'),root=process.env.
     flat.save();
     const scale=3.82;
     flat.setTransform(scale,0,0,scale,W*.50-scale*x,H*.875-scale*y);
-    paint(flat);flat.restore();closeFrames++;
+    paint(flat);flat.restore();
+   };
+   gaitProbe63.drawNeutral=(paint,x,y,h,sample)=>{
+    onNeutral(flat,paint,x,y);
+    if(original)onNeutral(previous,c=>original.draw(c,sample),x,y);
+    closeFrames++;
    };
    const rec=new MediaRecorder(out.captureStream(60),{mimeType:'video/webm;codecs=vp8',videoBitsPerSecond:8400000});
    window.film63={stop:false,start:performance.now(),samples:[],done:new Promise(done=>{
@@ -90,14 +99,17 @@ const dir=path.resolve(process.env.PROOF||'../stride64-proof'),root=process.env.
     const [wx,wy]=iso(...(motion?.draw??[S.x,S.y]));
     const sx=(wx*camera.z+camera.x)*view.d,sy=(wy*camera.z+camera.y)*view.d;
     const min=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-    const cw=Math.min(C.width,C.height*RW/H,334),ch=cw*H/RW;
+    const cw=Math.min(C.width,C.height*RW/H,original?239:334),ch=cw*H/RW;
     const x=min(sx-cw*.5,0,C.width-cw),y=min(sy-ch*.79,0,C.height-ch);
     ctx.fillStyle='#192320';ctx.fillRect(0,0,out.width,out.height);
     ctx.font='600 25px sans-serif';ctx.fillStyle='#ecf5ed';ctx.textBaseline='middle';
-    ctx.fillText('Крупный план',L,32);ctx.fillText('В игре',R,32);
+    ctx.fillText(original?'До':'Крупный план',L,32);
+    if(original)ctx.fillText('После',L+W+20,32);
+    ctx.fillText('В игре',R,32);
     ctx.font='500 20px sans-serif';ctx.fillStyle='#c1d9c9';ctx.textAlign='right';
     ctx.fillText('Один проход   ·   1×',R+RW,33);ctx.textAlign='left';
-    ctx.drawImage(plate,L,T);
+    if(original)ctx.drawImage(prevPlate,L,T);
+    ctx.drawImage(plate,original?L+W+20:L,T);
     ctx.drawImage(C,x,y,cw,ch,R,T,RW,H);
     if(closeFrames)film63.closeFrames=closeFrames;
     if(gaitProbe63.last&&last!==gaitProbe63.seq){
@@ -111,7 +123,7 @@ const dir=path.resolve(process.env.PROOF||'../stride64-proof'),root=process.env.
     if(film63.stop)rec.stop();else requestAnimationFrame(frame);
    };
    rec.start();requestAnimationFrame(frame);
-  });
+  },before);
   await p.waitForTimeout(380);await tap();
   // Walk resets camera panning. Restore the framing, not the route or input,
   // so the genuine sprint retaps stay above the game's touch HUD.

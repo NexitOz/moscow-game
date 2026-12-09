@@ -157,8 +157,10 @@ const StrideArt53=(()=>{
       arms:motion.arms.map(a=>a.angle),coat:motion.hem63??null,lean:motion.forward};
      // Optional capture callback; the comparison uses the game's exact
      // live pose and cloth sample, without advancing either simulation.
-     proof.drawNeutral?.(c=>draw(c,{...args,debugActor:false,actorToken:null,
-      previewCloth:motion.hem63}),x,y,h);
+     if(proof.drawNeutral){
+      const sample={...args,debugActor:false,actorToken:null,previewCloth:motion.hem63};
+      proof.drawNeutral(c=>draw(c,sample),x,y,h,sample);
+     }
     }
    }
    const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,
