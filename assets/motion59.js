@@ -37,9 +37,12 @@ const Motion59=(()=>{
    // anatomical keys keep the exact phase under a walk-to-run crossfade.
    const [arc,flex]=values(pr+(i===0?0:.5));
    const free=stance==='free'?1:stance==='long'?.39:i===1?.63:1;
-   return {angle:-arc*depth*free*soft,
+   // With a downward sleeve in source space, positive shoulder rotation
+   // puts it behind the actor. On foot-0 contact (phase 1), its own arm
+   // must sweep back and the opposite arm must be forward.
+   return {angle:arc*depth*free*soft,
     bend:flex*mix(.66,1,depth)*free*soft,
-    depthY:arc*v*.067*free*soft};
+    depthY:-arc*v*.067*free*soft};
   });
   const [, ,twist,head]=values(pr);
   const axial=twist*soft,stabilize=head*soft;

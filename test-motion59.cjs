@@ -13,6 +13,9 @@ assert.deepEqual(weights(0),{idle:1,walk:0,run:0,activity:0});
 assert.ok(weights(89).walk>.90&&weights(89).run<.05);
 assert.ok(weights(119).run>.40&&weights(119).walk>.45);
 assert.ok(weights(165).run>.95);
+const contact=M.pose({speed:89,phase:1,bearing:axis});
+assert.ok(contact.arms[0].angle>0&&contact.arms[1].angle<0,'first heel needs the matching arm back');
+assert.ok(contact.arms[0].depthY<0&&contact.arms[1].depthY>0,'project diagonal shoulder motion opposite to the foot');
 const W=[],R=[],CL=[],HE=[],left=[],right=[];
 for(let p=0;p<2;p+=.031){
  const a=M.pose({speed:89,phase:p,bearing:axis}),b=M.pose({speed:169,phase:p,bearing:axis});
