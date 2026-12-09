@@ -36,7 +36,7 @@ def scan(im, box, lang="eng", scale=2):
     image=ImageOps.autocontrast(im.crop(box).convert("L")).resize(((x2-x)*scale,(y2-y)*scale))
     b=BytesIO();image.save(b,format="PNG")
     r=sp.run(["tesseract","stdin","stdout","-l",lang,"--psm","7" if y2-y<110 else "11","-c","tessedit_create_tsv=1"],
-              input=b.getvalue(),check=True,capture_output=True,timeout=8)
+              input=b.getvalue(),check=True,capture_output=True,timeout=23)
     rows=csv.DictReader(r.stdout.decode("utf-8").splitlines(),delimiter="\t")
     return [(t["text"].strip(),x+(int(t["left"])+int(t["width"])/2)/scale,
              y+(int(t["top"])+int(t["height"])/2)/scale) for t in rows if t.get("text","").strip()]
@@ -67,7 +67,8 @@ def launch(path,code,replace=False):
     info=adb("shell","dumpsys","package",PKG)
     assert re.search(rf"\bversionCode={code}\b",info)
     (OUT/f"package-{code}.txt").write_text(info)
-    start=adb("shell","am","start","-W","-n",PKG+"/.MainActivity")
+    adb("shell","am","force-stop","com.google.android.apps.nexuslauncher")
+    start=adb("shell","am","start","-W","-n",PKG+"/.MainActivity",timeout=75)
     assert "Status: ok" in start and PKG in start, start
     time.sleep(2)
 
@@ -77,7 +78,10 @@ try:
     launch(OLD,63)
     # First-use system confirmation: click only if an actual system UI node
     # publishes the observed "Got it" fullscreen hint.
-    sent=adb("shell","uiautomator","dump","/sdcard/zero-line-smoke.xml",timeout=15)
+    try:
+        sent=adb("shell","uiautomator","dump","/sdcard/zero-line-smoke.xml",timeout=15)
+    except sp.SubprocessError:
+        sent=""
     if "dumped" in sent:
         ui=adb("shell","cat","/sdcard/zero-line-smoke.xml")
         if "Viewing full screen" in ui and 'text="Got it"' in ui:

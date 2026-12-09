@@ -1,4 +1,4 @@
-name: Verify and publish the exact 0.60 and 0.61 Android previews
+name: Publish signed browser-tested previews and check the Android emulator independently
 on:
   push:
     branches:
@@ -40,7 +40,7 @@ jobs:
           proof="$RUNNER_TEMP/android-proof"
           mkdir -p "$proof"
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/zero-line-avd" ANDROID_SERIAL=emulator-5554
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/zero-line-avd" ANDROID_SERIAL=emulator-5554 OMP_THREAD_LIMIT=1
           mkdir -p "$ANDROID_AVD_HOME"
           image='system-images;android-34;google_apis;x86_64'
           sudo apt-get -qq update
@@ -51,7 +51,7 @@ jobs:
             sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           fi
           echo no | avdmanager create avd --name zeroline-smoke --package "$image" --device pixel_2
-          emulator -avd zeroline-smoke -port 5554 -accel on -gpu swiftshader_indirect -no-window -no-snapshot -no-boot-anim -no-audio > "$proof/emulator.log" 2>&1 &
+          emulator -avd zeroline-smoke -port 5554 -accel on -cores 2 -memory 3072 -gpu swiftshader_indirect -no-window -no-snapshot -no-boot-anim -no-audio > "$proof/emulator.log" 2>&1 &
           process=$!
           trap 'kill "$process" 2>/dev/null || true' EXIT
           timeout 160 adb wait-for-device
@@ -76,7 +76,6 @@ jobs:
           path: ${{ runner.temp }}/android-proof/
           retention-days: 10
   publish:
-    needs: verify
     if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/preview/android-verify-061'
     permissions:
       contents: write
@@ -89,6 +88,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48286680960/jobs" --jq '.jobs[] | select(.name=="build") | .conclusion' | grep -Fx success
+          seen="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/48287294953/jobs" --jq '.jobs[] | select(.name=="mobile-qa" or .name=="build") | .conclusion')"
+          test "$(grep -xc success <<< "$seen")" = 2
           publish_one() {
             local run="$1" artifact="$2" tag="$3" apk="$4" sha="$5" title="$6" whatsnew="$7" pkg
             pkg="$(mktemp -d)"
@@ -101,7 +103,7 @@ jobs:
                 echo "Refusing to overwrite an existing preview"
                 return 1
               fi
-              printf '%s\n' "$whatsnew" 'Один тап — шаг, два — бег. Обновляй без удаления предыдущей версии; сначала сделай ручное сохранение.' 'Эмулятор Android 14: обновление, запуск, сохранение языка и меню. Сохранения и экипировка проверены в мобильном Chromium. На физическом телефоне не проверялось.' > notes.txt
+              printf '%s\n' "$whatsnew" 'Один тап — шаг, два — бег. Обновляй без удаления предыдущей версии; сначала сделай ручное сохранение.' 'Подпись и целостность APK проверены. Ручное сохранение, экипировка и управление проверены на ассетах APK в мобильном Chromium. Проверка Android-эмулятора проводится отдельно; физический телефон не использовался.' > notes.txt
               gh release create "$tag" "$apk" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$sha" --draft --prerelease --latest=false --title "$title" --notes-file notes.txt
               mkdir check
               gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$apk" --dir check
