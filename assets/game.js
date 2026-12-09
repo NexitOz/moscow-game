@@ -3,6 +3,7 @@ const q=s=>document.querySelector(s), C=q('#board'), g=C.getContext('2d');
 const KEY='zero-line-01-v1';
 // Instrumentation is opt-in. The same renderer supplies both versions
 // of the QA clip; the clean one merely hides the overlay.
+if(new URLSearchParams(location.search).has('gaitProbe'))window.gaitProbe63={last:null,seq:0};
 if(new URLSearchParams(location.search).has('rig62')){
  window.moscowRig62={on:true,freezeUpper:true,last:null,seq:0};
  window.addEventListener('keydown',e=>{if(e.code==='F8'){e.preventDefault();window.moscowRig62.on=!window.moscowRig62.on;requestPaint();}});
@@ -244,7 +245,12 @@ function moveFree(x,y,action=null,mode=null,carry=null){
  if(S.onMap||S.enemy||!S.hp||useScene||performance.now()<fall47)return;
  if(pendingStash){pendingStash=null;Visuals.clear();}
  // Apply retaps from the next planted foot; never draw a chord through a corner.
- if(motion){pendingRoute52=[x,y,action];return;}
+ if(motion){
+  // The first tap of a double-tap on the same distant goal must not
+  // queue a route restart. The second can accelerate the existing run.
+  if(target?.x===x&&target?.y===y&&(!action||action===intent)){pendingRoute52=null;return;}
+  pendingRoute52=[x,y,action];return;
+ }
  const path=route(S,{x,y},idleThreat(),true);if(!path)return;
  Soundscape.finishTransit(true);
  if(!action||inTalk&&action!==inTalk){compareKey=null;inTalk=false;drawerOpen=false;npcReply='';NpcVoice.sync('');}
@@ -2424,7 +2430,7 @@ function draw(){
   const rest61=heroMass61?.pose?.activity>0?heroMass61.pose:null, contacts62=stillFeet62();
   const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?{...Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy),...(contacts62?{feet:contacts62.feet,phase:contacts62.phase,distance:contacts62.distance}:{}),mass:rest61,calm}:null);
   const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&StrideArt53.draw(g,{
-   key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,debugActor:true,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
+   key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,debugActor:true,actorToken:S,stamp:now,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
    gear:{body:S.body,hand:S.hand,held:true}
   });
@@ -2570,7 +2576,7 @@ function draw(){
     if(trace)enemyMass61.set(enemy,trace);else enemyMass61.delete(enemy);
     if(trace?.settling&&!calm)requestPaint();
     const directed=enemy.hp>0&&!reacting?{...(step??Facing57.idle(ex,ey,heading.wanted)),mass:trace?.pose,calm}:null;
-    if(!(directed&&StrideArt53.draw(g,{key,x:ex,y:ey,h:108,image:actors[key],dir:heading.side,pose:directed,heading,gear,
+    if(!(directed&&StrideArt53.draw(g,{key,x:ex,y:ey,h:108,image:actors[key],dir:heading.side,pose:directed,heading,gear,actorToken:enemy,stamp:now,
       ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100)})))
      sprite(key,ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15,gear49:gear});
    }else{

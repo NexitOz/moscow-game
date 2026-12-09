@@ -2,6 +2,7 @@
 // Coordinates are (ground X, ground depth, height). Only the projector knows
 // about isometric compression. The collision root never moves in this solver.
 const LegRig62=(()=>{
+ const style=typeof Stride63!=='undefined'?Stride63:require('./stride63.js');
  const plane=.56, cap=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mix=(a,b,t)=>a+(b-a)*t;
  const ease=t=>t*t*(3-2*t);
  const profiles=Object.freeze({
@@ -38,18 +39,21 @@ const LegRig62=(()=>{
   const root=[x,y/plane,0],yaw=heading.a;
   const speed=pose.speed??0, run=cap(pose.run||0)*ease(cap((speed-68)/75));
   const stance=pose.crouch?profiles.crouch:speed>1&&speed<72&&pose.tired?profiles.tired:profiles.walk;
-  const right=sideVector(yaw),front=forward(yaw);
+  const front=forward(yaw),events=style.events(pose.step63,speed,run,pose.calm);
   const thigh=h*.214,shin=h*.207,bootH=h*.075,maxReach=(thigh+shin)*.988;
   const active=pose.active||0,basic=pose.calm?.62:1;
   const feet=pose.feet.map((f,i)=>{
    const a=angle(f.axis||pose.dir), planar=contact(f.ground,a,i,h,ground);
    const v=f.planted?0:(f.swing??0);
    const swing=(t,r)=>Math.pow(Math.max(0,Math.sin(Math.PI*t)),mix(1.63,1.08,r))*h*mix(stance.leg,profiles.run.leg,r)*basic;
-   const lift=f.planted?0:Math.max(swing(v,run),f.liftSeed?swing(f.liftSeed.swing,cap(f.liftSeed.run))*f.liftSeed.factor:0);
+   const lift=f.planted?0:Math.max(swing(v,run)+events.lift*h,f.liftSeed?swing(f.liftSeed.swing,cap(f.liftSeed.run))*f.liftSeed.factor:0);
    // For a lifted or planted boot, this is the exact sole pivot the painter uses.
-   const sole=add(planar,[0,0,lift]),ankle=add(sole,[0,0,bootH]);
+   const sole=add(planar,[0,0,lift]),toe=cap(f.roll||0,-.24,.24)*events.power,heel=forward(a);
+   const ankle=add(sole,[-heel[0]*Math.sin(toe)*bootH,-heel[1]*Math.sin(toe)*bootH,Math.cos(toe)*bootH]);
    return {i,a,planar,sole,ankle,plant:f.planted,lift,window:f.window??null};
   });
+  const lead=style.lead(feet.map(f=>f.ankle),front,h);
+  const right=sideVector(yaw-events.power*lead*.101);
   const a=feet[0],b=feet[1],fw=a.plant&&b.plant?cap(pose.support??.5):a.plant?0:b.plant?1:.5;
   const supported=a.planar.map((v,i)=>mix(v,b.planar[i],fw));
   const diff=sub(supported,root),lateral=cap(dot(diff,right)*mix(stance.shift,profiles.run.shift,run),-h*.022,h*.022);
@@ -67,7 +71,7 @@ const LegRig62=(()=>{
   const split=cap(active*transfer*h*(.009+.003*run),-h*.014,h*.014);
   const hipOff=[-split,split];
   const gait=pose.phase||0,impact=Math.pow(Math.abs(Math.cos(Math.PI*gait)),2);
-  const spring=pose.calm?0:active*h*(mix(.010,.018,run)-impact*mix(.018,.034,run));
+  const spring=active*h*((pose.calm?0:(1-events.power)*(mix(.010,.018,run)-impact*mix(.018,.034,run)))+events.rise);
   let z=h*mix(stance.hip,profiles.run.hip,run)+spring;
   for(const f of feet){
    const o=orbit[f.i],dx=f.ankle[0]-center[0]-o[0],dy=f.ankle[1]-center[1]-o[1];
@@ -84,7 +88,7 @@ const LegRig62=(()=>{
    if(!knee)return null;
    f.hip=hip;f.knee=knee;f.visible={hip:p(hip),knee:p(knee),ankle:p(f.ankle),sole:p(f.sole),planar:p(f.planar)};
   }
-  return {x,y,h,center,pelvis:p(center),feet,bootH,thigh,shin,yaw,run,speed,phase:gait,phaseDistance:pose.distance??null};
+  return {x,y,h,center,pelvis:p(center),feet,bootH,thigh,shin,yaw,run,speed,events,lead,phase:gait,phaseDistance:pose.distance??null};
  }
  return Object.freeze({solve,solveKnee,profiles,project:p,plane,contact});
 })();
@@ -139,10 +143,13 @@ const LegPaint62=(()=>{
    bone(c,pts.knee,pts.ankle,base*.84,base*.60,tex,16,20,shade);
    // Original rigid boot from the equipped sprite. Its sole pivot is the
    // exact debug dot; the cuff centre maps to the ankle solved above.
-   const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,sy=model.bootH/Math.max(1,leg.sole-leg.cuff);
+   const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,span=Math.max(1,leg.sole-leg.cuff);
    const side=Math.abs(Math.cos(f.a))>.12?Math.sign(Math.cos(f.a)):flip;
    const ux=model.h/sheet.h*(.85+.15*Math.abs(Math.cos(f.a)));
-   c.save();c.translate(...pts.sole);c.scale(ux*side,sy);
+   c.save();c.translate(...pts.sole);
+   // Tip about the same registered sole point; the painted cuff still
+   // lands on the ankle solved above, even at full push-off.
+   c.transform(ux*side,0,(pts.sole[0]-pts.ankle[0])/span,(pts.sole[1]-pts.ankle[1])/span,0,0);
    c.drawImage(leg.image,0,srcY,leg.image.width,qh,-leg.x,srcY-leg.sole,leg.image.width,qh);
    c.restore();
   }

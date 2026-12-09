@@ -106,11 +106,30 @@ const Upper59=(()=>{
    return bind(a,f.angle*scale,bend,f.depthY*rig.h,(offset?.x??0)*rig.h*scale,(offset?.y??0)*rig.h*scale);
   });
  }
+ function clothBody(c,whole,w,h,top,headY,hem){
+  const cut=Math.min(top,Math.round(h*.553));
+  if(!hem||top-cut<4||Math.abs(hem.x)+Math.abs(hem.y)<.0008){
+   c.drawImage(whole,0,headY,w,whole.height-headY,0,headY,w,whole.height-headY);
+   return;
+  }
+  c.drawImage(whole,0,headY,w,cut-headY+.5,0,headY,w,cut-headY+.5);
+  const end=whole.height,span=end-cut,k=6;
+  for(let i=0;i<k;i++){
+   const a=cut+span*i/k,b=cut+span*(i+1)/k,dy=b-a;
+   const f=t=>t*t*(3-2*t);
+   const p=f(i/k)*h,q=f((i+1)/k)*h;
+   c.save();
+   c.transform(1,0,(q-p)*hem.x/dy,1+(q-p)*hem.y/dy,p*hem.x,a+p*hem.y);
+   const lo=Math.max(cut,a-.55),hi=Math.min(end,b+.55);
+   c.drawImage(whole,0,lo,w,hi-lo,0,lo-a,w,hi-lo);
+   c.restore();
+  }
+ }
  function paint(c,rig,upper,{motion,bearing,flip,paintGear}){
   const {w,h,top,arms}=rig;
   const whole=core(rig,upper);
   const rear=bearing.rear;
-  if(motion.weight.activity<.005&&(motion.mass?.activity??0)<.005){
+  if(motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
    // At rest preserve the normal 0.58 composition, not a reconstruction.
    c.drawImage(upper,0,0,w,top+1,0,0,w,top+1);
    // Arms below the waist cut were removed from the leg atlas, put them
@@ -126,7 +145,7 @@ const Upper59=(()=>{
   const far=rear?0:1,near=1-far;
   if(arms[far])paintArm(c,arms[far],tuned[far]);
   const headY=Math.round(h*.162),headX=w*.55,headRoll=motion.head*flip+(motion.mass?.head??0);
-  c.drawImage(whole,0,headY,w,whole.height-headY,0,headY,w,whole.height-headY);
+  clothBody(c,whole,w,h,top,headY,motion.hem63);
   c.save();c.translate(headX,headY);c.rotate(headRoll);c.translate(-headX,-headY);
   c.drawImage(whole,0,0,w,headY+1,0,0,w,headY+1);
   c.restore();

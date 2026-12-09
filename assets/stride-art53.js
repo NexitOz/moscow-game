@@ -21,7 +21,7 @@ const StrideArt53=(()=>{
  });
  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  const mix=(a,b,t)=>a+(b-a)*t;
- const sheets=new WeakMap(),animatedSheets=new WeakMap();
+ const sheets=new WeakMap(),animatedSheets=new WeakMap(),hems63=new WeakMap();
  function splitAt(rig,y){
   const g=rig.gap;if(y<=g[0][0])return g[0][1];
   for(let i=1;i<g.length;i++)if(y<=g[i][0]){
@@ -131,6 +131,22 @@ const StrideArt53=(()=>{
     strideAmplitude:Mass61.amplitude(speed)});
    const frozen=args.debugActor&&globalThis.moscowRig62?.freezeUpper;
    if(!frozen)motion.mass=Mass61.upper({mass:pose.mass,phase:pose.phase,speed,bearing:body,flip,hand:gear?.hand,calm:pose.calm});
+   if(physical&&!frozen){
+    Stride63.upper(motion,physical,pose,body,flip,gear?.hand);
+    if(rig.hem&&args.actorToken&&Number.isFinite(args.stamp)){
+     const prior=hems63.get(args.actorToken);
+     const cloth=Stride63.cloth(prior&&args.stamp-prior.now<360?prior:null,
+      {now:args.stamp,lead:physical.lead,speed,run:physical.events.power,bearing:body,calm:pose.calm});
+     hems63.set(args.actorToken,cloth);
+     motion.hem63=cloth;
+    }
+    const proof=args.debugActor&&globalThis.gaitProbe63;
+    if(proof){
+     proof.seq++;
+     proof.last={rig:physical,bend:motion.arms.map(a=>a.bend),
+      arms:motion.arms.map(a=>a.angle),coat:motion.hem63??null,lean:motion.forward};
+    }
+   }
    const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,
     key,dir:1,bearing57:body,motionHand59,...gear}):null;
    Upper59.paint(c,sheet.upper,upper,{motion,bearing:body,flip,paintGear});

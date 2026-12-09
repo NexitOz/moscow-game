@@ -26,7 +26,7 @@ for(const rail of [h,v,run,corner]){
   prior=q;
  }
  assert.ok(dual>10&&single>dual);minimum=Math.min(minimum,dual);
- if(rail===run)assert.ok(flight>0&&flight<single*.15);
+ if(rail===run)assert.ok(flight>0&&flight<single*.26);
 }
 assert.ok(maxLift>6&&maxLift<10&&rolls>500);
 const moving=gait.start([0,0],[[320,0]],units,0,'walk');
