@@ -28,6 +28,11 @@ const capture=process.env.RECORD==='1';
     ['medrival31','raiderjacket','pistol','Часовой']
    ];
    const mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+   // The sample route starts at local origin, but the actor is in a centered
+   // preview box. Move root and contacts together or the test draws both boots
+   // as far left as the clamp allows, not under their real path.
+   const place=(pose,x,y)=>({...pose,feet:pose.feet.map(f=>({...f,ground:[x+f.ground[0]-pose.root[0],y+f.ground[1]-pose.root[1]]}))});
+
    // Trace the production renderer, rather than snapshot a fixture that could
    // use the wrong art while rendering a plausibly brown pair of boots.
    const copy=CanvasRenderingContext2D.prototype.drawImage,sources=new Map();
@@ -52,7 +57,7 @@ const capture=process.env.RECORD==='1';
     const area=arr=>{let count=0;for(let i=3;i<arr.length;i+=4)if(arr[i]>225)count++;return count;};
     const base=area(region()),length=[];
     for(const mode of ['walk','run','crouch'])for(let d=20;d<120;d+=2){
-     const stance=Locomotion53.stance(rail,d,mode);
+     const stance=place(Locomotion53.stance(rail,d,mode),px,py);
      ctx.clearRect(0,0,320,270);
      const drawn=StrideArt53.draw(ctx,{key,x:px,y:py,h,image,dir,pose:stance,gear,ground:()=>true});
      if(!drawn)throw Error('missing rig for '+key);
@@ -81,13 +86,13 @@ const capture=process.env.RECORD==='1';
      c.fillStyle='#ddd0ac';c.font='bold 30px sans-serif';c.textAlign='left';
      c.fillText('Одежда не меняется в движении',39,57);
      c.font='18px sans-serif';c.fillStyle='#b8aa89';
-     c.fillText('Кадры игрового рендера  ·  0.56',40,87);
+     c.fillText('Кадры игрового рендера',40,87);
      sets.forEach(([key,body,hand,name],i)=>{
       const x=cols[i],y=ty[i]+61,h=203, img=actors[key],w=h*img.naturalWidth/img.naturalHeight;
       c.fillStyle='#30332a';c.fillRect(x-98,115,196,250);
       c.fillStyle='#24281f';c.fillRect(x-98,326,196,38);
       c.fillStyle='#ddd2b0';c.font='bold 17px sans-serif';c.textAlign='center';c.fillText(name,x,402);
-      const pose=Locomotion53.stance(travel.rail,travel.distance,cmd,false,travel.runMix);
+      const pose=place(Locomotion53.stance(travel.rail,travel.distance,cmd,false,travel.runMix),x,y);
       if(!StrideArt53.draw(c,{key,x,y,h,image:img,dir:1,pose,gear:{body,hand}})){
        c.drawImage(img,x-w/2,y-h,w,h);GearLook49.draw(c,{x,y,h,w,key,dir:1,body,hand});
       }
