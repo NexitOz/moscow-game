@@ -2431,6 +2431,7 @@ function draw(){
   const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?{...Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy),...(contacts62?{feet:contacts62.feet,phase:contacts62.phase,distance:contacts62.distance}:{}),mass:rest61,calm}:null);
   const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&StrideArt53.draw(g,{
    key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,debugActor:true,actorToken:S,stamp:now,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
+   trouserArt:k==='coated'?{key:'wanderer',image:actors.wanderer}:k==='bodycoat'?{key:'bodymiddle',image:actors.bodymiddle}:null,
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
    gear:{body:S.body,hand:S.hand,held:true}
   });

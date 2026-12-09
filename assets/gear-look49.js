@@ -187,11 +187,15 @@ const GearLook49=Object.freeze((()=>{
   line(g,[[-.070,.036],[-.017,.043],[.054,.031]],rim,.010);
  }
  function draw(g,{x=0,y=0,h=109,w,key='',body,hand,dir=1,pose={},held=true,bearing57=null,motionHand59=null}={}){
-  if(!g||!(h>0)||!(coats[body]||held&&arms[hand]))return;
+  // These sheets already show the equipped coat (including its restored
+  // flank and real buttons). The legacy vector layer would paint a second
+  // coat over the same torso and hide both the sleeve seam and the cloth.
+  const outer=coats[body]&&!(body==='coat'&&/^(?:coated|bodycoat)/.test(key));
+  if(!g||!(h>0)||!(outer||held&&arms[hand]))return;
   const [bX,bY,bW,bH,hX,hY,angle]=profile(key,pose),p=typeof pose==='object'&&pose?pose:{};
   const wid=Number.isFinite(w)?Math.max(.85,Math.min(1.15,w/(h*(key.includes('fire')?.60:key.includes('strike')?.74:key.includes('walk')||key.includes('step')?.54:.38)))):1;
   g.save();g.translate(x+(p.dx||0),y-(p.lift||0));g.rotate(p.angle||0);g.scale(dir<0?-1:1,p.ys||1);g.translate(p.ax||0,0);g.scale(h,h);
-  if(coats[body]){
+  if(outer){
    g.save();g.translate(bearing57?.rear?bX*.45:bX,bY);g.scale(bW*wid,bH);if(bearing57?.rear)back(g,body);else armour(g,body);shoulderDetail(g,body);g.restore();
    if(body==='rig49'||body==='plate49'){
     g.save();

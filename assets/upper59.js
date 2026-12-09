@@ -18,6 +18,32 @@ const Upper59=(()=>{
   eastcopper43: [[.189,.229,.106,.423,.094,.515,.577,.095],[.823,.248,.917,.415,.889,.537,.599,.066]],
   medrival31:   [[.197,.248,.130,.452,.171,.577,.656,.102],null]
  };
+ // Original garment flank contours hidden by posed sleeves: cap, shoulder
+ // root, armpit, waist and hem. Each is a fraction of its own sprite width.
+ // In particular, a long coat widens below the waist; it is not a vest.
+ const flanks={
+  wanderer:     [[.138,.192,.250,.241,.247],[.879,.858,.823,.859,.842]],
+  bodylean:     [[.141,.200,.252,.230,.224],[.889,.868,.821,.865,.838]],
+  bodymiddle:   [[.149,.206,.263,.240,.233],[.885,.854,.817,.860,.825]],
+  bodyheavy:    [[.148,.206,.268,.230,.224],[.892,.865,.830,.868,.833]],
+  coated:       [[.132,.172,.226,.198,.097],[.901,.866,.823,.840,.869]],
+  bodycoat:     [[.146,.190,.239,.214,.064],[.899,.864,.826,.843,.885]],
+  denis:        [[.135,.181,.227,.211,.207],[.904,.865,.832,.859,.857]],
+  levidle:      [[.156,.223,.275,.277,.243],[.892,.866,.829,.865,.862]],
+  roadraider:   [[.119,.165,.234,.207,.169],[.893,.872,.830,.864,.868]],
+  stationmerc:  [[.136,.180,.235,.215,.194],[.880,.850,.811,.835,.847]],
+  eastcopper43: [[.111,.165,.217,.179,.146],[.899,.866,.833,.862,.890]],
+  medrival31:   [[.111,.164,.225,.209,.166],null]
+ };
+ // The near hand overlaps the painted skirt on these source coats. A cut
+ // extending to the canvas edge would move a rectangular chunk of skirt;
+ // a narrow straight cut would instead leave the thumb baked into the coat.
+ const foldedCuffs={
+  coated:[[.273,.502],[.289,.537],[.285,.567],[.292,.594],[.273,.614],[.250,.624],
+   [.222,.611],[.154,.593],[.115,.562],[.083,.543],[.049,.522],[.014,.496],[-.008,.455]],
+  bodycoat:[[.312,.498],[.321,.537],[.356,.552],[.372,.574],[.363,.592],[.343,.617],
+   [.323,.627],[.261,.620],[.204,.601],[.175,.576],[.136,.547],[.086,.517],[.025,.485]]
+ };
  const maskCache=new WeakMap(),clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
  const mix=(a,b,t)=>a+(b-a)*t;
  const ease=t=>t*t*(3-2*t);
@@ -34,21 +60,79 @@ const Upper59=(()=>{
    const q=arm===0?1:-1,edge=arm===0?-1:w+1;
    const [sx,sy,ex,ey,wx,wy,by,aw]=row;
    const hS=[sx*w,sy*h],hE=[ex*w,ey*h],hW=[wx*w,(wy+.022)*h];
+   const cuff=arm===0&&foldedCuffs[key];
    const p=[[edge,(sy-.008)*h],[(sx+q*aw*.95)*w,(sy-.011)*h],
     [(mix(sx,ex,.52)+q*aw)*w,(mix(sy,ey,.52))*h],
-    [(ex+q*aw)*w,ey*h],[(wx+q*aw*.92)*w,wy*h],
-    [(wx+q*aw*.80)*w,(by-.022)*h],[(wx+q*aw*.37)*w,by*h],[edge,by*h]];
+    [(ex+q*aw)*w,ey*h],...(cuff?cuff.map(([x,y])=>[x*w,y*h]):[[(wx+q*aw*.92)*w,wy*h],
+    [(wx+q*aw*.80)*w,(by-.022)*h],[(wx+q*aw*.37)*w,by*h],[edge,by*h]])];
    // Leave the actual shoulder seam in the front chest image. The moved sleeve
    // still has a small hidden overlap below it when the arm swings forward.
    const mov=make(w,Math.ceil(by*h+1)),c=mov.getContext('2d');
    mov.dataset.arm59=key;
    cut(c,p);c.clip();c.drawImage(image,0,0);
-   context.save();cut(context,p);context.fillStyle='#fff';context.fill();context.restore();
-   return {img:mov,s:hS,e:hE,w:hW,lo:Math.min(...p.map(v=>v[1])),hi:by*h,
+   context.save();cut(context,p);context.fillStyle='#fff';context.fill();
+   if(cuff){
+    // Remove the premultiplied edge of the baked hand from the body as
+    // well, without adding that fringe to the independently moving sleeve.
+    context.save();
+    context.beginPath();context.rect(0,(wy-.014)*h,w,h);context.clip();
+    context.strokeStyle='#fff';context.lineWidth=Math.max(2,w*.027);context.lineJoin='round';
+    cut(context,p);context.stroke();context.restore();
+   }
+   context.restore();
+   return {img:mov,s:hS,e:hE,w:hW,lo:Math.min(...p.map(v=>v[1])),hi:by*h,flank:flanks[key][arm],
     bx0:Math.max(0,arm===0?0:Math.floor(Math.min(...p.filter(v=>v[0]<w).map(v=>v[0])))-4),
     bx1:Math.min(w,arm===1?w:Math.ceil(Math.max(...p.map(v=>v[0])))+4)};
   });
   const m={key,w,h,top:upperTop,arms,mask,cores:new WeakMap()};maskCache.set(image,m);return m;
+ }
+ function rebuildFlanks(ctx,rig,w,h){
+  if(!flanks[rig.key])return;
+  const core=ctx.getImageData(0,0,w,h),dst=core.data,src=new Uint8ClampedArray(dst);
+  const cutMask=rig.mask.getContext('2d').getImageData(0,0,w,h).data;
+  for(const [i,arm] of rig.arms.entries()){
+   if(!arm?.flank)continue;
+   const side=i===0?1:-1;
+   const end=arm.hi+(i===0&&foldedCuffs[rig.key]?2:0);
+   const ys=[arm.lo,arm.s[1]+rig.h*.047,arm.s[1]+rig.h*.135,Math.min(end-3,arm.s[1]+rig.h*.259),end];
+   for(let y=Math.max(0,Math.floor(arm.lo));y<Math.min(h,Math.ceil(end));y++){
+    const py=y+.5;
+    let b=1;
+    while(b<4&&py>ys[b])b++;
+    const f=clamp((py-ys[b-1])/(ys[b]-ys[b-1]),0,1);
+    const edge=mix(arm.flank[b-1],arm.flank[b],ease(f))*w;
+    // Sample the intact side of the same garment; mirror a small strip of
+    // nearby cloth, with darkening towards the hidden roll at the edge.
+    // The alpha and bounds come from the restored torso, never the old arm.
+    const begin=clamp(Math.round(edge)-side,0,w-1);
+    let seam=begin,found=false;
+    const valid=x=>x>=0&&x<w&&(x-w*.5)*side<0;
+    const idx=x=>(y*w+x)*4;
+    for(let x=begin;valid(x);x+=side)if(cutMask[idx(x)+3]>2){seam=x+side;found=true;}
+    if(!found)continue;
+    while(valid(seam)&&src[idx(seam)+3]<241)seam+=side;
+    if(!valid(seam))continue;
+    if(i===0&&foldedCuffs[rig.key]&&py>arm.s[1]+rig.h*.053){
+     for(let x=0;x<begin;x++)dst[idx(x)+3]=0;
+     dst[idx(begin)+3]*=clamp(begin+1-edge,0,1);
+    }
+    for(let x=begin;x!==seam+side;x+=side){
+     if(x<0||x>=w)continue;
+     const pos=idx(x),mask=cutMask[pos+3];
+     if(!mask)continue;
+     const alpha=clamp(side*(x+.5-edge)+.5,0,1)*255;
+     if(alpha<=dst[pos+3])continue;
+     const width=Math.max(1,Math.abs(seam-edge)),distance=Math.abs(seam-x);
+     const fade=ease(clamp(distance/width,0,1)),shade=1-.18*fade;
+     let sample=seam+side*Math.min(Math.round(w*.075),Math.round(distance*.55));
+     if(!valid(sample)||src[idx(sample)+3]<241)sample=seam;
+     const q=idx(sample),keep=src[pos+3]/alpha;
+     for(let ch=0;ch<3;ch++)dst[pos+ch]=src[pos+ch]*keep+src[q+ch]*shade*(1-keep);
+     dst[pos+3]=alpha;
+    }
+   }
+  }
+  ctx.putImageData(core,0,0);
  }
  function core(rig,source){
   const saved=rig.cores.get(source);if(saved)return saved;
@@ -57,6 +141,7 @@ const Upper59=(()=>{
   const hi=Math.min(r,rig.top+1);
   ctx.drawImage(source,0,0,rig.w,hi,0,0,rig.w,hi);
   ctx.globalCompositeOperation='destination-out';ctx.drawImage(rig.mask,0,0);
+  rebuildFlanks(ctx,rig,rig.w,c.height);
   c.dataset.outfit59=rig.key;rig.cores.set(source,c);return c;
  }
  const rot=(x,y,a)=>{
@@ -99,7 +184,13 @@ const Upper59=(()=>{
  function joints(rig,motion,bearing,flip){
   return rig.arms.map((a,i)=>{
    if(!a)return null;
-   const k=(flip<0)!==bearing.rear?1-i:i,f=motion.arms[k],offset=motion.mass?.shoulders[k];
+   const legacy=(flip<0)!==bearing.rear?1-i:i;
+   // The grounded rig numbers its lateral lanes opposite to the source
+   // sleeve order. Bind each visible arm to its own anatomical leg before
+   // applying the counter-swing; otherwise the visible near arm and leg
+   // move together even though the numerical channels oppose each other.
+   const k=motion.physicalLegIndices?1-legacy:legacy;
+   const f=motion.arms[k],offset=motion.mass?.shoulders[k];
    // Quiet down the farther shoulder and preserve the original hanging
    // sleeve when it passes behind a coat or a plate carrier.
    const scale=(i===0)!==bearing.rear?1:.76,bend=-f.bend*(i===0?.85:1)*scale;
@@ -127,7 +218,6 @@ const Upper59=(()=>{
  }
  function paint(c,rig,upper,{motion,bearing,flip,paintGear}){
   const {w,h,top,arms}=rig;
-  const whole=core(rig,upper);
   const rear=bearing.rear;
   if(motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
    // At rest preserve the normal 0.58 composition, not a reconstruction.
@@ -137,10 +227,14 @@ const Upper59=(()=>{
    for(const a of arms)if(a&&a.img.height>top+1)c.drawImage(a.img,0,top,w,a.img.height-top,0,top,w,a.img.height-top);
    paintGear?.(null);return;
   }
+  const whole=core(rig,upper);
   const massPitch=(motion.mass?.pitch??0)*Math.min(1,h*.56/top);
   const chest=motion.chest*flip+motion.forward+massPitch,center=w*.50;
-  c.save();c.translate(center,top);c.rotate(chest);
-  c.scale(motion.width,1-(motion.mass?.depth??0));c.translate(-center,-top);
+  // `top` is a texture cut, which lies near the knee on a long coat.
+  // A physical pose supplies the actual pelvis pivot in source space.
+  const pivotY=motion.pelvisPivotY??top;
+  c.save();c.translate(center,pivotY);c.rotate(chest);
+  c.scale(motion.width,1-(motion.mass?.depth??0));c.translate(-center,-pivotY);
   const tuned=joints(rig,motion,bearing,flip);
   const far=rear?0:1,near=1-far;
   if(arms[far])paintArm(c,arms[far],tuned[far]);

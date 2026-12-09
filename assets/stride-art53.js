@@ -63,11 +63,14 @@ const StrideArt53=(()=>{
   c.drawImage(image,0,start,image.width,end-start,0,start-a,image.width,end-start);
   c.restore();
  }
- function project({key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1,heading=null}){
+ function project({key,x,y,h,image,dir=1,pose,gear,ground,widthScale=1,heading=null,trouserArt=null}){
   // Never borrow another actor's lower body for new content. Until a new
   // sprite has landmarks, its own full sheet remains the safe fallback.
   if(!Object.hasOwn(rigs,key)||!image?.naturalWidth||!pose||!heading&&pose.active<.003&&pose.crouch===0)return false;
   const sheet=prepare(image,key,!!heading),rig=rigs[key],unit=h/sheet.h,body=heading?Facing57.view(heading.a,heading.side):null,ux=unit*widthScale*(body?.width||1),w=sheet.w*ux;
+  if(body&&rig.hem&&trouserArt?.image?.naturalWidth&&Object.hasOwn(rigs,trouserArt.key)){
+   sheet.trouserLegs??=prepare(trouserArt.image,trouserArt.key,true).legs;
+  }
   const flip=body?.direction??(dir<0?-1:1);
   if(body){
    const physical=LegRig62.solve({x,y,h,pose,heading,ground});
@@ -131,9 +134,16 @@ const StrideArt53=(()=>{
     strideAmplitude:Mass61.amplitude(speed)});
    const frozen=args.debugActor&&globalThis.moscowRig62?.freezeUpper;
    if(!frozen)motion.mass=Mass61.upper({mass:pose.mass,phase:pose.phase,speed,bearing:body,flip,hand:gear?.hand,calm:pose.calm});
+   if(physical){
+    motion.physicalLegIndices=true;
+    // Invert the source-to-world Y transform used by project()/draw().
+    // A garment's texture cut is not an anatomical joint.
+    motion.pelvisPivotY=sheet.h+(physical.pelvis[1]-py)/unit;
+   }
    if(physical&&!frozen){
     Stride63.upper(motion,physical,pose,body,flip,gear?.hand);
-    if(rig.hem&&args.actorToken&&Number.isFinite(args.stamp)){
+    if(args.previewCloth)motion.hem63=args.previewCloth;
+    else if(rig.hem&&args.actorToken&&Number.isFinite(args.stamp)){
      const prior=hems63.get(args.actorToken);
      const cloth=Stride63.cloth(prior&&args.stamp-prior.now<360?prior:null,
       {now:args.stamp,lead:physical.lead,speed,run:physical.events.power,bearing:body,calm:pose.calm});
@@ -145,6 +155,10 @@ const StrideArt53=(()=>{
      proof.seq++;
      proof.last={rig:physical,bend:motion.arms.map(a=>a.bend),
       arms:motion.arms.map(a=>a.angle),coat:motion.hem63??null,lean:motion.forward};
+     // Optional capture callback; the comparison uses the game's exact
+     // live pose and cloth sample, without advancing either simulation.
+     proof.drawNeutral?.(c=>draw(c,{...args,debugActor:false,actorToken:null,
+      previewCloth:motion.hem63}),x,y,h);
     }
    }
    const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,

@@ -96,51 +96,138 @@ if(typeof module==='object'&&module.exports)module.exports=LegRig62;
 
 const LegPaint62=(()=>{
  const memory=new WeakMap(), colors=['#7cedc7','#ffc582'];
+ const cap=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),mix=(a,b,t)=>a+(b-a)*t;
+ const lerp=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t)];
+ const add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k];
+ const unit=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);return d>.001?[(b[0]-a[0])/d,(b[1]-a[1])/d]:[0,1];};
+ const normal=v=>[-v[1],v[0]];
  function imageCanvas(w,h){return Object.assign(document.createElement('canvas'),{width:w,height:h});}
- const mix=(a,b,t)=>a+(b-a)*t;
- function texture(leg,rig,index){
-  const hit=memory.get(leg.image);if(hit)return hit;
-  const ctx=leg.image.getContext('2d',{willReadFrequently:true}),w=leg.image.width,end=Math.max(2,leg.cuff);
-  const src=ctx.getImageData(0,0,w,end).data, out=imageCanvas(24,36),g=out.getContext('2d');
-  const img=g.createImageData(24,36),fallback=rig.hem?[57,52,40]:[66,63,51];
+ function texture(leg,rig,index,material=leg){
+  const hit=memory.get(leg.image);if(hit?.material===material.image)return hit.out;
+  const w=material.image.width,end=Math.max(2,material.cuff);
+  const src=material.image.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,end).data;
+  const out=imageCanvas(44,100),g=out.getContext('2d'),img=g.createImageData(out.width,out.height);
+  const fallback=rig.hem?[57,52,40]:[66,63,51];
   const samples=[];
   for(let y=0;y<end;y++){
-   const center=mix((leg.x+w*.50)*.5,leg.x,end>1?y/(end-1):0),pts=[];
+   const t=y/Math.max(1,end-1);
+   const center=mix((material.x+w*.49)*.53,material.x,t),runs=[];
+   let a=-1;
    for(let x=Math.max(0,Math.floor(center-w*.22));x<=Math.min(w-1,Math.ceil(center+w*.22));x++){
-    const n=(y*w+x)*4;if(src[n+3]>185)pts.push(x);
+    const opaque=src[(y*w+x)*4+3]>185;
+    if(opaque&&a<0){a=x;runs.push([x,x]);}
+    if(opaque)runs.at(-1)[1]=x;
+    else a=-1;
    }
-   if(pts.length<2)continue;
-   samples.push({y,a:pts[Math.floor(pts.length*.09)],b:pts[Math.floor(pts.length*.91)]});
+   const best=runs.reduce((a,b)=>{
+    const score=q=>q[1]-q[0]-.85*Math.abs((q[0]+q[1])*.5-center);
+    return !a||score(b)>score(a)?b:a;
+   },null);
+   if(!best||best[1]-best[0]<2)continue;
+   const width=best[1]-best[0],trim=Math.max(1,width*.06);
+   samples.push({a:best[0]+trim,b:best[1]-trim,y,width});
   }
-  for(let row=0;row<36;row++){
-   const q=samples[Math.min(samples.length-1,Math.floor(row/36*samples.length))];
-   for(let col=0;col<24;col++){
-    const k=(row*24+col)*4,pos=q?(q.y*w+Math.round(mix(q.a,q.b,col/23)))*4:-1;
-    const edge=.86+.14*Math.sin(Math.PI*col/23);
-    for(let i=0;i<3;i++)img.data[k+i]=edge*(pos>=0&&src[pos+3]>40?src[pos+i]:fallback[i]);
+  const span=samples.map(q=>q.width).sort((a,b)=>a-b);
+  const scale=span[Math.floor(span.length*.55)]||1;
+  function channel(q,u,i){
+   if(!q)return fallback[i];
+   const p=mix(q.a,q.b,u),l=Math.floor(p),r=Math.ceil(p);
+   return mix(src[(q.y*w+l)*4+i],src[(q.y*w+r)*4+i],p-l);
+  }
+  const widths=[];
+  for(let row=0;row<out.height;row++){
+   const s=row/(out.height-1),r=s*Math.max(0,samples.length-1);
+   const a=samples[Math.floor(r)],b=samples[Math.ceil(r)],t=r-Math.floor(r);
+   widths.push(cap(mix(a?.width??scale,b?.width??scale,t)/scale,.75,1.3));
+   for(let col=0;col<out.width;col++){
+    const u=col/(out.width-1),k=(row*out.width+col)*4;
+    // Cloth from the original outfit, wrapped across a rounded section.
+    // The soft broad highlight stays continuous through the knee.
+    const wrap=.78+.22*Math.pow(Math.sin(Math.PI*u),.58)+.035*Math.exp(-((u-.35)**2)/.031);
+    for(let i=0;i<3;i++)img.data[k+i]=wrap*mix(channel(a,u,i),channel(b,u,i),t);
     img.data[k+3]=255;
    }
   }
-  g.putImageData(img,0,0);out.dataset.legAtlas62=leg.image.dataset.legAtlas62;out.dataset.cloth62="original";
-  memory.set(leg.image,out);return out;
+  g.putImageData(img,0,0);
+  out.dataset.legAtlas62=leg.image.dataset.legAtlas62;out.dataset.cloth62='original';
+  out.clothWidths64=widths;memory.set(leg.image,{out,material:material.image});return out;
  }
- function bone(c,A,B,w0,w1,img,sy,lines,depth){
-  const dx=B[0]-A[0],dy=B[1]-A[1],l=Math.max(1,Math.hypot(dx,dy)),margin=.55;
-  const s=Math.max(w0,w1);
-  c.save();c.translate(...A);c.rotate(Math.atan2(dy,dx)-Math.PI/2);
-  c.beginPath();c.moveTo(-w0/2,-margin);c.lineTo(w0/2,-margin);c.lineTo(w1/2,l+margin);
-  c.lineTo(-w1/2,l+margin);c.closePath();c.clip();
-  c.drawImage(img,0,sy,img.width,lines,-s/2,-margin,s,l+margin*2);
-  if(depth){c.fillStyle='rgba(15,13,9,.16)';c.fillRect(-s/2,-margin,s,l+2*margin);}
+ function clothRings(A,J,B,base,tex,bend){
+  const thigh=unit(A,J),shin=unit(J,B),ntl=normal(thigh),nsl=normal(shin);
+  const bisect=unit([0,0],[thigh[0]+shin[0],thigh[1]+shin[1]]);
+  const r=Math.min(base*.64,Math.hypot(J[0]-A[0],J[1]-A[1])*.29,
+   Math.hypot(B[0]-J[0],B[1]-J[1])*.29);
+  const I=add(J,thigh,-r),O=add(J,shin,r);
+  const samples=[
+   [0,add(A,thigh,-base*.14),ntl,1.03],
+   [.17,lerp(A,I,.36),ntl,1.08],
+   [.32,lerp(A,I,.72),ntl,.98],
+   [.43,I,ntl,.87],
+   [.48,lerp(lerp(I,J,.28),lerp(J,O,.28),.28),normal(unit(lerp(I,J,.28),lerp(J,O,.28))),.88],
+   [.53,lerp(lerp(I,J,.50),lerp(J,O,.50),.50),normal(bisect),.91],
+   [.58,lerp(lerp(I,J,.73),lerp(J,O,.73),.73),normal(unit(lerp(I,J,.73),lerp(J,O,.73))),.88],
+   [.63,O,nsl,.86],
+   [.75,lerp(O,B,.36),nsl,.88],
+   [.91,lerp(O,B,.86),nsl,.70],
+   [1,add(B,shin,base*.18),nsl,.63]
+  ];
+  return samples.map(([t,p,n,f])=>{
+   const profile=tex.clothWidths64[Math.round(t*(tex.height-1))];
+   const half=base*.5*f*mix(1,profile,.24);
+   // A bent knee fills on the exposed side, without an unbounded miter or a
+   // circular patch pasted onto two flat shafts. Art/articulation only.
+   const cross=thigh[0]*shin[1]-thigh[1]*shin[0];
+   const round=(Math.abs(t-.53)<.11)?base*.105*bend*(1-Math.abs(t-.53)/.11):0;
+   return {t,p,left:add(p,n,-half-(cross>0?round:0)),right:add(p,n,half+(cross<0?round:0))};
+  });
+ }
+ function polygon(c,points){c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.closePath();}
+ function area(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+ function triangle(c,img,s0,s1,s2,d0,d1,d2){
+  if(Math.abs(area(d0,d1,d2))<.025)return;
+  // Source triangles are right angled; solve their affine map without
+  // touching the skeleton or re-sampling a synthetic generic garment.
+  const sh=s2[1]-s0[1],ow=s1[0]-s0[0];
+  const a=(d1[0]-d0[0])/ow,b=(d1[1]-d0[1])/ow;
+  const x=(d2[0]-d0[0]-a*(s2[0]-s0[0]))/sh,y=(d2[1]-d0[1]-b*(s2[0]-s0[0]))/sh;
+  const e=d0[0]-a*s0[0]-x*s0[1],f=d0[1]-b*s0[0]-y*s0[1];
+  // Small overlap eliminates anti-aliased mesh stitches. The one outer
+  // silhouette clip prevents that overlap from thickening the leg.
+  const mid=[(d0[0]+d1[0]+d2[0])/3,(d0[1]+d1[1]+d2[1])/3];
+  const expand=p=>add(p,unit(mid,p),.45);
+  c.save();
+  polygon(c,[d0,d1,d2].map(expand));c.clip();c.transform(a,b,x,y,e,f);
+  c.drawImage(img,0,0);c.restore();
+ }
+ function textile(c,A,J,B,base,img,far){
+  const u=unit(A,J),v=unit(J,B),bend=cap((1-u[0]*v[0]-u[1]*v[1])*.65,0,1);
+  const rings=clothRings(A,J,B,base,img,bend);
+  c.save();polygon(c,[...rings.map(q=>q.left),...rings.map(q=>q.right).reverse()]);c.clip();
+  // Colour undercoat protects the silhouette in near-edge-on frames without
+  // leaving the background visible through subpixel triangle joints.
+  const x=Math.min(A[0],J[0],B[0])-base*2,y=Math.min(A[1],J[1],B[1])-base*2;
+  const w=Math.max(A[0],J[0],B[0])-x+base*2,h=Math.max(A[1],J[1],B[1])-y+base*2;
+  c.drawImage(img,x,y,w,h);
+  for(let i=1;i<rings.length;i++){
+   const q=rings[i-1],r=rings[i],sy=q.t*img.height,ty=r.t*img.height,iw=img.width;
+   triangle(c,img,[0,sy],[iw,sy],[0,ty],q.left,q.right,r.left);
+   triangle(c,img,[iw,ty],[0,ty],[iw,sy],r.right,r.left,q.right);
+  }
+  if(bend>.01&&typeof c.createRadialGradient==='function'){
+   // Compression shadow, not a hard transverse seam.
+   const p=lerp(rings[5].p,J,.35),radius=base*.59,g=c.createRadialGradient(...p,0,...p,radius);
+   g.addColorStop(0,'rgba(24,16,11,'+(.11*bend)+')');g.addColorStop(1,'rgba(24,16,11,0)');
+   c.fillStyle=g;c.fillRect(p[0]-radius,p[1]-radius,radius*2,radius*2);
+  }
+  if(far){c.fillStyle='rgba(15,13,9,.16)';c.fillRect(x,y,w,h);}
   c.restore();
  }
  function draw(c,rig,sheet,model,body,flip){
   const ordered=[...model.feet].sort((a,b)=>a.planar[1]-b.planar[1]);
   for(let layer=0;layer<ordered.length;layer++){
    const f=ordered[layer],leg=sheet.legs[f.i],pts=f.visible;
-   const shade=layer===0,tex=texture(leg,rig,f.i),base=model.h*(rig.hem?.101:.115);
-   bone(c,pts.hip,pts.knee,base*1.07,base*.84,tex,0,20,shade);
-   bone(c,pts.knee,pts.ankle,base*.84,base*.60,tex,16,20,shade);
+   const shade=layer===0,tex=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg),base=model.h*(rig.hem?.115:.121);
+   textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade);
    // Original rigid boot from the equipped sprite. Its sole pivot is the
    // exact debug dot; the cuff centre maps to the ankle solved above.
    const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,span=Math.max(1,leg.sole-leg.cuff);
