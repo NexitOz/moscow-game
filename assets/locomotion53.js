@@ -49,7 +49,7 @@ const Locomotion53=(()=>{
  }
  function start(from,steps,project,now,mode,startAxis=null){
   return {rail:path(from,steps,project,mode,startAxis),from,steps,draw:from,start:now,clock:now,mode,
-   speed:speeds[mode]*.30,runMix:mode==='run'?.24:0,distance:0,done:0,sounded:0};
+   speed:0,runMix:mode==='run'?.24:0,distance:0,done:0,sounded:0};
  }
  function cornerFactor(rail,d,run=0){
   const sm=sample(rail,d),a=sm.at-1,here=rail.units[a];if(!here)return 1;
@@ -71,13 +71,28 @@ const Locomotion53=(()=>{
   if(rail.total-(keep.at(-1)?.land??0)>(lengths[mode]||step)*1.45)configure(rail,mode,keep);
  }
  function advance(m,now,mode=m.mode){
-  const dt=Math.max(0,now-m.clock)*.001;
+  const dt=clamp((now-m.clock)*.001,0,.05);
   m.clock=now;m.mode=mode;
   retune(m.rail,m.distance,mode);
-  const limit=cornerFactor(m.rail,m.distance,m.runMix);
-  const goal=speeds[mode]*limit*mix(.30,1,Math.sqrt(clamp((m.rail.total-m.distance)/39)));
-  const response=1-Math.exp(-dt*11),end=m.speed+(goal-m.speed)*response;
-  m.distance=clamp(m.distance+goal*dt+(m.speed-end)/11,0,m.rail.total);m.speed=end;
+  // The controller advances only along the verified chain of cells.
+  // Turn/look-ahead belong to rendering; they never steer into a wall.
+  const accel=750,brake=405;
+  for(let left=dt;left>1e-7;){
+   const h=Math.min(left,1/120),remain=m.rail.total-m.distance;
+   left-=h;
+   if(remain<1e-7){m.distance=m.rail.total;m.speed=0;break;}
+   const top=speeds[mode]*cornerFactor(m.rail,m.distance,m.runMix);
+   const goal=Math.min(top,Math.sqrt(2*brake*remain));
+   const next=m.speed+clamp(goal-m.speed,-brake*h,accel*h);
+   // Integrate within the endpoint braking curve. If frame duration
+   // straddles arrival, all remaining time is spent stationary.
+   const stop=Math.max(0,Math.sqrt(remain)-Math.sqrt(brake/2)*h)**2;
+   const progress=Math.min(remain-stop,(m.speed+next)*.5*h);
+   const after=remain-progress;
+   m.distance=m.rail.total-after;
+   m.speed=Math.min(next,Math.sqrt(2*brake*after));
+  }
+  m.runMix+=((mode==='run'?1:0)-m.runMix)*(1-Math.exp(-dt*8.6));
   m.runMix+=((mode==='run'?1:0)-m.runMix)*(1-Math.exp(-dt*8.6));
   return sample(m.rail,m.distance);
  }
