@@ -47,8 +47,9 @@ const Locale54=(()=>{
   if(!ru.test(s)||depth>3)return s;
   if(Object.hasOwn(EN54,s))return EN54[s];
   if(s[0]==='«'&&s.endsWith('»'))return '“'+inner(s.slice(1,-1),depth+1)+'”';
-  const prefix=/^([›▸→•] +)(.*)$/u.exec(s);
+  const prefix=/^([›▸→•·] +)(.*)$/u.exec(s);
   if(prefix)return prefix[1]+inner(prefix[2],depth+1);
+  if(s.includes(' → '))return s.split(' → ').map(part=>inner(part,depth+1)).join(' → ');
 
   if(cached.has(s))return cached.get(s);
   prepare();let value;
