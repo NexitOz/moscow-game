@@ -44,7 +44,7 @@
    evidence:clean(v.evidence,['board','ledger','lamps','tags','cabinet']),
    people:clean(v.people,['dispatcher','broker','loader','medic']),
    sides:{stairs:one(v.sides?.stairs,['marked']),labels:one(v.sides?.labels,['publicLabels','quietLabels']),
-    medicine:one(v.sides?.medicine,['clinicBox','fieldBox'])}
+    medicine:one(v.sides?.medicine,['clinicBox','fieldBox','nightBox'])}
   };
  }
  const at=(s,id)=>!!(s&&has(actors,id)&&s.zone===actors[id].zone&&!s.onMap&&!s.enemy&&(s.hp===undefined||s.hp>0));
@@ -89,7 +89,7 @@
    if(!a.people[key]){
     a.people[key]=true;voice=line;
     if(key==='medic'&&s.kurskEvents50?.leads?.clinicTip===true){
-     const tip='Яна подтвердила подсказку со двора: шкаф находится за перевязочной, а на общую полку не нужно покупать пропуск.';
+     const tip='Яна подтвердила подсказку ночной смены: после отбоя перевязи выдают по отдельной ведомости. Осмотри шкаф и реши, кому оставишь общий свёрток.';
      log=log?log+' '+tip:tip;
     }
    }
@@ -107,7 +107,8 @@
   publicLabels:C('labels','ks50-loader','Зачеркнуть повторную строку при всех',15,'Булат зачеркнул вторую строку на доске. Переплачивать за несуществующий ящик больше не будут.',{bread:1}),
   quietLabels:C('labels','ks50-loader','Попросить Булата сверить строку без толпы',15,'Булат исправил журнал перед следующей сменой. Никого не выставили вором, но на доске ошибка исчезнет не сразу.',{rag:1}),
   clinicBox:C('medicine','ks50-medic','Оставить общий свёрток в лазарете',15,'Яна открыла запас для тех, кого меняют после полуночи. На шкафу появилась пометка «брать с записью».'),
-  fieldBox:C('medicine','ks50-medic','Отнести общий свёрток дозору',15,'Дозор получил запасную перевязь для дальнего обхода. Две ночные перевязи Яна оставила в лазарете.',{water:1})
+  fieldBox:C('medicine','ks50-medic','Отнести общий свёрток дозору',15,'Дозор получил запасную перевязь для дальнего обхода. Две ночные перевязи Яна оставила в лазарете.',{water:1}),
+  nightBox:C('medicine','ks50-medic','Записать перевязь на ночную смену',15,'Яна добавила перевязь в ночную ведомость. Теперь её выдадут тем, кто приходит после отбоя, а не первому в дневной очереди. За помощь тебе дали чистый бинт из отдельного запаса.',{rag:1})
  });
  function allowed(s,actor,key){
   if(!has(decisions,key)||!at(s,actor)||decisions[key].actor!==actor)return false;
@@ -117,7 +118,7 @@
   if(a.sides?.[part])return false;
   if(part==='stairs')return a.people?.broker===true&&a.evidence?.lamps===true;
   if(part==='labels')return a.people?.loader===true&&a.evidence?.tags===true;
-  return a.people?.medic===true&&a.evidence?.cabinet===true;
+  return a.people?.medic===true&&a.evidence?.cabinet===true&&(key!=='nightBox'||s.kurskEvents50?.leads?.clinicTip===true);
  }
  function choose(s,actor,key){
   if(!allowed(s,actor,key))return null;
@@ -155,7 +156,7 @@
   if(has(steps,id))return panelLine(id,steps[id][1]+(id==='ks50-board'&&a.deadline&&!a.main&&!a.renewed?' Срок до '+toTime(a.deadline)+'.':''));
   if(id==='ks50-broker')return panelLine(id,a.sides?.stairs?decisions.marked.log:voices.ks50_fedot_intro,pick(s,id,'marked'),a.sides?.stairs?null:'ks50_fedot_intro');
   if(id==='ks50-loader')return panelLine(id,a.sides?.labels?decisions[a.sides.labels].log:voices.ks50_bulat_intro,pick(s,id,'publicLabels','quietLabels'),a.sides?.labels?null:'ks50_bulat_intro');
-  if(id==='ks50-medic')return panelLine(id,a.sides?.medicine?decisions[a.sides.medicine].log:voices.ks50_yana_intro,pick(s,id,'clinicBox','fieldBox'),a.sides?.medicine?null:'ks50_yana_intro');
+  if(id==='ks50-medic')return panelLine(id,a.sides?.medicine?decisions[a.sides.medicine].log:voices.ks50_yana_intro,pick(s,id,'clinicBox','fieldBox','nightBox'),a.sides?.medicine?null:'ks50_yana_intro');
   return null;
  }
  return Object.freeze({zones,station,quest,windowMins,actors,voices,points,migrate,inspect,choose,panel,effects});

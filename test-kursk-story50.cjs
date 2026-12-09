@@ -81,4 +81,13 @@ console.log('Kursk story: both main choices with/without expired paperwork, side
  assert.match(touch(s,hall,'medic').log,/подсказку/);
  assert.equal(touch(s,hall,'medic').log,undefined);
  assert.equal(k.effects(s).completed,false);
+ assert.equal(choose(s,'medic','nightBox'),null,'the lead cannot skip the cabinet');
+ touch(s,hall,'cabinet');
+ assert.equal(choose({...s,kurskEvents50:undefined},'medic','nightBox'),null,'no extra option on a save without a lead');
+ assert(k.panel(s,'ks50-medic').choices.some(b=>b.action==='ks50choose:nightBox'));
+ assert.deepEqual(choose(s,'medic','nightBox').goods,{rag:1});
+ assert.equal(choose(s,'medic','nightBox'),null,'reward is claimed at most once');
+ const saved=load(s);k.migrate(saved);
+ assert.equal(k.effects(saved).medicine,'nightBox');
+ assert.equal(choose(saved,'medic','fieldBox'),null,'other medicine routes remain closed');
 }
