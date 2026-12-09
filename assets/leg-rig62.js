@@ -309,6 +309,179 @@ const LegPaint62=(()=>{
    triangle(c,image,e,d,b,t,s,r);
   }
  }
+ // A real projected volume, not a tilted crop of the old side view.
+ // The outline and sole use the grounded foot frame that also drives IK.
+ const bootMats71=new WeakMap(),segments71=12;
+ let detail71=null;
+ const outlines71=[
+  [-.039,.066,.024,.000],[-.039,.066,.025,.0066],
+  [-.037,.067,.024,.012],[-.034,.065,.022,.028],
+  [-.031,.024,.0198,.049],[-.026,.018,.0175,.073]
+ ];
+ function bootMaterial71(leg){
+  if(bootMats71.has(leg.image))return bootMats71.get(leg.image);
+  const a=collar70(leg),w=leg.image.width,y0=Math.max(0,leg.cuff),y1=Math.min(leg.image.height,Math.ceil(a.sole)+2);
+  const buf=leg.image.getContext('2d',{willReadFrequently:true}).getImageData(0,y0,w,y1-y0).data;
+  let l=w,r=0,total=0,rgb=[0,0,0];
+  for(let y=0;y<y1-y0;y++)for(let x=0;x<w;x++){
+   const k=(y*w+x)*4;
+   if(buf[k+3]<215)continue;
+   l=Math.min(l,x);r=Math.max(r,x);
+   const p=(buf[k]+buf[k+1]+buf[k+2])/3;
+   if(p<22||p>144)continue;
+   for(let i=0;i<3;i++)rgb[i]+=buf[k+i];
+   total++;
+  }
+  if(!total||r<=l){l=0;r=w-1;rgb=[61,45,38];total=1;}
+  rgb=rgb.map(n=>n/total);
+  const avg=rgb.reduce((s,n)=>s+n,0)/3;
+  // Retain the source boot's material family, with the original oxblood
+  // kept muted like worn leather under the game's flat daylight.
+  const tone=rgb.map((v,i)=>cap(mix(v,avg,.32)*1.13+[7,5,-2][i],30,128));
+  const atlas=imageCanvas(72,52),c=atlas.getContext('2d'),img=c.createImageData(72,52);
+  for(let y=0;y<52;y++){
+   const ys=Math.min(y1-y0-1,Math.round(mix(.13,.96,y/51)*(y1-y0-1)));
+   let lo=w,hi=-1;
+   for(let x=l;x<=r;x++)if(buf[(ys*w+x)*4+3]>202){lo=Math.min(lo,x);hi=x;}
+   const inset=Math.min(2,(hi-lo)*.085);
+   if(hi-lo<3){lo=l;hi=r;}
+   else{lo+=inset;hi-=inset;}
+   for(let x=0;x<72;x++){
+    const xs=Math.round(mix(lo,hi,x/71)),k=(ys*w+xs)*4,j=(y*72+x)*4;
+    const alpha=buf[k+3]/255;
+    const tint=(buf[k]+buf[k+1]+buf[k+2])/3-avg;
+    const grain=((x*109+y*71+x*y*9)%21-10)*.59;
+    for(let ch=0;ch<3;ch++)img.data[j+ch]=tone[ch]+tint*alpha*.86+grain;
+    img.data[j+3]=255;
+   }
+  }
+  c.putImageData(img,0,0);
+  const m={tone,atlas};bootMats71.set(leg.image,m);return m;
+ }
+ const worldPoint71=(f,u,v,z)=>{
+  const roll=f.roll,p=roll.pitch,co=Math.cos(p),si=Math.sin(p),d=u*co+z*si;
+  const x=Math.cos(f.a),y=Math.sin(f.a);
+  return [roll.center[0]+x*d-y*v,roll.center[1]+y*d+x*v,roll.center[2]+z*co-u*si];
+ };
+ const cross71=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const sub71=(a,b)=>a.map((v,i)=>v-b[i]);
+ function modelBoot71(f,h){
+  const shin=sub71(f.knee,f.ankle),sh=Math.hypot(...shin)||1,angle=f.a;
+  const ax=Math.cos(angle),ay=Math.sin(angle);
+  const ahead=cap((shin[0]*ax+shin[1]*ay)/sh,-.58,.58),across=cap((-shin[0]*ay+shin[1]*ax)/sh,-.58,.58);
+  const rings=outlines71.map(([left,right,width,high],j)=>{
+   return Array.from({length:segments71},(_,i)=>{
+    const a=2*Math.PI*i/segments71,ct=Math.cos(a),st=Math.sin(a);
+    const u=(mix(left,right,(1+ct)*.5))*h;
+    const waist=1-.152*Math.exp(-((ct+.02)**2)/.11);
+    const v=st*width*(1+.10*ct)*waist*h;
+    const z=(high+(j===3?-.0075*ct:j===4?-.010*ct:0))*h;
+    const weight=j===5?.58:j===4?.25:0;
+    const nu=u+ahead*(z-h*.073)*weight,nv=v+across*(z-h*.073)*weight;
+    const nz=z-(u*ahead+v*across)*weight;
+    const world=worldPoint71(f,nu,nv,nz);
+    return {world,local:[u/h,v/h,z/h],point:LegRig62.project(world),uv:[cap((u/h+.043)/.112,.015,.985)*71,
+     cap(.12+(1-z/(h*.081))*.72+v/h*.84,.015,.985)*51]};
+   });
+  });
+  const a=f.visible.ankle,rear=f.visible.knee;
+  const inward=unit(a,rear),shaft=normal(unit(rear,a));
+  const top=LegRig62.project(worldPoint71(f,-ahead*h*.003,-across*h*.003,h*.053));
+  // The actual cuff hangs a little lower than the ankle joint so it
+  // covers the boot's rim; bias it back toward the shin at deep flex.
+  const center=lerp(add(a,inward,-h*.018),top,.55);
+  const p=rings[5].map(q=>q.point);
+  // Cross-section of the actual shaft in the pant's cross direction.
+  const dots=p.map(q=>(q[0]-center[0])*shaft[0]+(q[1]-center[1])*shaft[1]);
+  const range=Math.max(...dots)-Math.min(...dots);
+  const width=cap(Math.max(h*.064,range*1.22+h*.013),h*.060,h*.076);
+  const seam=[{p:center,n:shaft,width,t:1}];
+  const warp=(u,v,z)=>{
+   const w=.58*cap((z-.031)/.042,0,1);
+   return [u+ahead*(z-.073)*w,v+across*(z-.073)*w,z-(u*ahead+v*across)*w];
+  };
+  return {rings,seam,front:f.roll.tip,back:f.roll.heel,center:f.roll.center,warp};
+ }
+ function materialTriangle71(c,img,s0,s1,s2,d0,d1,d2){
+  const sx=s1[0]-s0[0],sy=s1[1]-s0[1],tx=s2[0]-s0[0],ty=s2[1]-s0[1],det=sx*ty-sy*tx;
+  if(Math.abs(det)<.01||Math.abs(area(d0,d1,d2))<.055)return;
+  const px=d1[0]-d0[0],py=d1[1]-d0[1],qx=d2[0]-d0[0],qy=d2[1]-d0[1];
+  const a=(px*ty-qx*sy)/det,b=(py*ty-qy*sy)/det,u=(sx*qx-tx*px)/det,v=(sx*qy-tx*py)/det;
+  c.save();polygon(c,[d0,d1,d2]);c.clip();
+  c.transform(a,b,u,v,d0[0]-a*s0[0]-u*s0[1],d0[1]-b*s0[0]-v*s0[1]);
+  c.drawImage(img,0,0);c.restore();
+ }
+ function paintBoot71(c,leg,p,f,h,far){
+  const {rings}=p,m=bootMaterial71(leg);c.save();
+  const facets=[];
+  const face=(q,kind)=>{
+   const [a,b,e]=q.map(v=>v.world);
+   const n=cross71(sub71(b,a),sub71(e,a)),nlen=Math.hypot(...n);
+   if(nlen<.0005||n[1]+.56*n[2]<.0001)return;
+   const shade=cap((n[0]*-.27+n[1]*.32+n[2]*.86)/nlen,-.45,1);
+   const depth=q.reduce((d,v)=>d+v.world[1]+.56*v.world[2],0)/q.length;
+   facets.push({q,kind,shade,depth});
+  };
+  for(let j=0;j<rings.length-1;j++){
+   const low=rings[j],up=rings[j+1];
+   for(let i=0;i<segments71;i++){
+    const n=(i+1)%segments71;
+    face([low[i],low[n],up[n],up[i]],j);
+   }
+  }
+  face(rings.at(-1),5);
+  facets.sort((a,b)=>a.depth-b.depth);
+  const fill=(tone,amount)=>'rgb('+tone.map(v=>Math.round(cap(v*amount,0,255))).join(',')+')';
+  for(const {q,kind,shade} of facets){
+   const pts=q.map(v=>v.point);
+   const avg=pts.reduce((a,b)=>[a[0]+b[0]/pts.length,a[1]+b[1]/pts.length],[0,0]);
+   // Tiny stencil overlap fills facet joins without a thick cartoon stroke.
+   const border=pts.map(v=>add(v,unit(avg,v),.10));
+   const dim=far?.87:1,body=dim*(.77+.47*shade);
+   const value=kind===0?.39+.17*shade:kind===1?.65+.16*shade:body;
+   polygon(c,border);c.fillStyle=fill(m.tone,value);c.fill();
+   if(kind>=2&&kind<5){
+    c.globalAlpha=far?.46:.59;
+    for(let i=1;i<q.length-1;i++){
+     materialTriangle71(c,m.atlas,q[0].uv,q[i].uv,q[i+1].uv,...[pts[0],pts[i],pts[i+1]]);
+    }
+    c.globalAlpha=1;
+   }
+  }
+  // Stitching lies on the actual material. Invariant local roof samples
+  // are built once; only the grounded pose is projected while moving.
+  if(!detail71){
+   const roof=(u,v)=>{
+    let best=0;
+    for(let j=2;j<5;j++)for(let i=0;i<segments71;i++){
+     const n=(i+1)%segments71,lo=rings[j],hi=rings[j+1];
+     for(const [a,b,c] of [[lo[i],lo[n],hi[n]],[lo[i],hi[n],hi[i]]].map(t=>t.map(p=>p.local))){
+      const k=area(a,b,c);if(Math.abs(k)<1e-8)continue;
+      const bs=area(a,[u,v],c)/k,ct=area(a,b,[u,v])/k;
+      if(bs<-.001||ct<-.001||bs+ct>1.001)continue;
+      best=Math.max(best,a[2]+bs*(b[2]-a[2])+ct*(c[2]-a[2]));
+     }
+    }
+    return [u,v,best+.0008];
+   };
+   const stitch=[-.014,-.008,0,.008,.014].map(v=>roof(.041+.004*(1-Math.abs(v)/.014),v));
+   const lace=Array.from({length:3},(_,i)=>{
+    const u=.025-i*.0044;return [roof(u,-.011),roof(u+.0039,0),roof(u+.0006,.0102)];
+   });
+   const sides=[-.014,.014].map(v=>[roof(.028,v),roof(.018,v),roof(.009,v)]);
+   detail71={stitch,lace,sides};
+  }
+  const at=v=>LegRig62.project(worldPoint71(f,...p.warp(...v).map(x=>h*x)));
+  const ink=(path,amount,w)=>{
+   const points=path.map(at);c.strokeStyle=fill(m.tone,amount);c.lineWidth=h*w;c.lineCap='round';c.lineJoin='round';
+   c.beginPath();c.moveTo(...points[0]);points.slice(1).forEach(p=>c.lineTo(...p));c.stroke();
+  };
+  ink(detail71.stitch,far?.82:1.04,.0028);
+  for(const path of detail71.lace){
+   ink(path,far?.61:.66,.0064);ink(path,far?1.09:1.34,.0028);
+  }
+  detail71.sides.forEach(path=>ink(path,far?.83:1.08,.0027));c.restore();
+ }
  function clothRings(A,J,B,base,tex,bend,waist=false,tailor=null,seam=null){
   const thigh=unit(A,J),shin=unit(J,B),ntl=normal(thigh),nsl=normal(shin);
   const bisect=unit([0,0],[thigh[0]+shin[0],thigh[1]+shin[1]]);
@@ -480,7 +653,7 @@ const LegPaint62=(()=>{
   c.clip();c.drawImage(image,l,-up,width,up+drop);
   c.restore();
  }
- function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null,seatSource=null,joined70=false){
+ function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null,seatSource=null,joined70=false,volume71=false){
   const ordered=[...model.feet].sort((a,b)=>whole66&&Math.abs(body?.u??0)>.16?
    a.hip[1]-b.hip[1]:a.planar[1]-b.planar[1]);
   // Both near and far sleeves share an anatomical depth order with their
@@ -497,11 +670,13 @@ const LegPaint62=(()=>{
    const f=ordered[layer],leg=sheet.legs[f.i],pts=f.visible;
    const shade=layer===0,material=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg);
    const tex=seatSource?clothDye68(material,texture(leg,rig,f.i,seatSource.legs[f.i]),(-body.v+.09)/.83):material;
-   const boot=joined70&&f.roll?bootFit70(leg,sheet,f,flip,model.h,base):null;
-   if(boot)paintBoot70(c,leg,boot);
-   const rings=textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66,tailored?.shared[f.i],boot?.sewn);
+   const volume=volume71&&f.roll?modelBoot71(f,model.h):null;
+   const boot=!volume&&joined70&&f.roll?bootFit70(leg,sheet,f,flip,model.h,base):null;
+   if(volume)paintBoot71(c,leg,volume,f,model.h,shade);
+   else if(boot)paintBoot70(c,leg,boot);
+   const rings=textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66,tailored?.shared[f.i],volume?.seam??boot?.sewn);
    mesh?.push(rings);
-   if(boot)continue;
+   if(boot||volume)continue;
    // Original rigid boot from the equipped sprite. Its sole pivot is the
    // exact debug dot; the cuff centre maps to the ankle solved above.
    const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,span=Math.max(1,leg.sole-leg.cuff);
@@ -545,5 +720,5 @@ const LegPaint62=(()=>{
   }
   c.restore();
  }
- return Object.freeze({draw,debug,texture,bootFit70});
+ return Object.freeze({draw,debug,texture,bootFit70,modelBoot71});
 })();
