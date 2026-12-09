@@ -1,76 +1,102 @@
 'use strict';
-// Original character textures, overlaid on a two-bone leg rig. The torso is
-// clipped at the garment hem; its bob and lean never move the planted boots.
+// Stable, filled silhouettes rather than rotating/stretched crops from a
+// standing sprite. The original upper body, coat, face and gear remain intact.
 const StrideArt53=(()=>{
- // [front fabric x/y/w/h, back fabric x/y/w/h, front boot box, back boot box, hem y]
- const robes={
-  wanderer:[[.23,.67,.145,.143],[.58,.65,.13,.143],[.16,.83,.33,.173],[.53,.765,.43,.183],.62],
-  coated:[[.23,.67,.145,.143],[.58,.65,.13,.143],[.14,.837,.32,.166],[.52,.789,.43,.16],.802,'wanderer'],
-  bodylean:[[.21,.66,.145,.149],[.61,.632,.13,.122],[.15,.815,.29,.19],[.59,.738,.41,.168],.59],
-  bodymiddle:[[.23,.685,.155,.14],[.60,.642,.135,.15],[.155,.82,.32,.185],[.59,.75,.41,.16],.62],
-  bodyheavy:[[.21,.65,.16,.17],[.63,.65,.14,.12],[.15,.811,.325,.194],[.55,.755,.435,.169],.613],
-  bodycoat:[[.23,.685,.155,.14],[.60,.642,.135,.15],[.21,.865,.31,.14],[.57,.79,.38,.136],.842,'bodymiddle']
+ const rigs={
+  wanderer:[.623,'earth',1],coated:[.803,'earth',.98],
+  bodylean:[.596,'earth',.88],bodymiddle:[.624,'earth',1],bodyheavy:[.616,'earth',1.14],bodycoat:[.842,'earth',1.04],
+  levidle:[.624,'sage',1],levhit:[.613,'sage',1],levfire:[.613,'sage',1],
+  roadraider:[.810,'earth',.99],stationmerc:[.628,'slate',1.06],eastcopper43:[.671,'sage',1.02],
+  denis:[.617,'earth',.98],ira:[.795,'earth',.90]
  };
- const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
- function polygon(c,p){c.beginPath();c.moveTo(...p[0]);for(const q of p.slice(1))c.lineTo(...q);c.closePath();}
- function texture(c,i,src,x,y,w,h){
-  if(!i?.naturalWidth)return;
-  const [a,b,u,v]=src;
-  c.drawImage(i,a*i.naturalWidth,b*i.naturalHeight,u*i.naturalWidth,Math.min(1-b,v)*i.naturalHeight,x,y,w,h);
+ const paint={
+  earth:['#31271e','#554739','#756450','#2d251e','#4b3b31','#736054'],
+  slate:['#202523','#363c34','#555c4b','#252724','#363a35','#585b51'],
+  sage:['#25271e','#414638','#616253','#252722','#3d4136','#5b6150']
+ };
+ const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+ const mix=(a,b,t)=>a+(b-a)*t;
+ function polygon(c,list){
+  c.beginPath();c.moveTo(...list[0]);for(const p of list.slice(1))c.lineTo(...p);c.closePath();
  }
- function segment(c,i,tex,a,b,w1,w2,far,under=false){
-  const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(2,Math.hypot(dx,dy));
-  c.save();c.translate(...a);c.rotate(Math.atan2(dy,dx)-Math.PI/2);
-  polygon(c,[[-w1*.48,-2.2],[w1*.40,-2.2],[w1*.53,n*.19],[w2*.51,n-2.7],[w2*.34,n+2.7],[-w2*.41,n+2.9],[-w2*.53,n*.81],[-w1*.53,n*.22]]);
-  c.fillStyle=far?'#403928':'#564937';c.fill();
-  c.save();c.clip();texture(c,i,tex,-w1*.68,-3,w1*1.35,n+7);c.restore();
-  c.strokeStyle=far?'#1818129c':'#262114bd';c.lineJoin='round';c.lineWidth=under?.85:1.05;c.stroke();
-  if(far){c.globalCompositeOperation='source-atop';c.fillStyle='#24282c36';c.fill();}c.restore();
+ // Rounded anatomical join with a limited forward knee arc. A fixed pelvis
+ // height and short steps keep both segments within the authored proportions.
+ function knee(hip,ankle,height,forward,bent){
+  const [x,y]=hip,[u,v]=ankle,dx=u-x,dy=v-y,len=Math.max(1,Math.hypot(dx,dy));
+  const top=height*.217,lower=height*.206;
+  const mid=clamp((len*len+top*top-lower*lower)/(2*len),len*.45,len*.57);
+  const fold=clamp(Math.sqrt(Math.max(0,top*top-mid*mid)),height*.009,height*(bent?.097:.052));
+  return [x+dx*mid/len+forward*dy*fold/len,y+dy*mid/len-forward*dx*fold/len];
  }
- function draw(c,{key,x,y,h,image,images,dir,pose,gear,ground}){
-  const rig=robes[key];if(!rig||!image?.naturalWidth)return false;
-  const w=h*image.naturalWidth/image.naturalHeight,body=Math.max(.88,Math.min(1.16,w/(h*.399)));
-  const straight=dir||1; // authored art faces right; it is mirrored at the waist.
-  const dx=pose.dir[0], viewDir=Math.abs(dx)<.1?straight:Math.sign(dx),gy=pose.dir[1];
-  const measure=pose.crouch, torsoY=y+pose.dip+measure, lean=pose.lean*viewDir;
-  const fabric=images[rig[5]]||image;
+ function garment(c,h,hip,k,ankle,wide,colors,far){
+  const norm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.max(1,Math.hypot(dx,dy));return [dy/l,-dx/l];};
+  const u=norm(hip,k),v=norm(hip,ankle),w=norm(k,ankle);
+  const p=(a,d,f)=>[a[0]+d[0]*f,a[1]+d[1]*f];
+  const r=[wide*.54,wide*.46,wide*.365,wide*.282];
+  const thigh=[mix(hip[0],k[0],.46),mix(hip[1],k[1],.46)],shin=[mix(k[0],ankle[0],.59),mix(k[1],ankle[1],.59)];
+  polygon(c,[p(hip,u,-r[0]),p(hip,u,r[0]),p(thigh,u,r[1]),p(k,v,r[2]+.45),p(shin,w,r[3]+.50),p(ankle,w,r[3]),p(ankle,w,-r[3]),p(shin,w,-r[3]-.24),p(k,v,-r[2]),p(thigh,u,-r[1])]);
+  const shade=c.createLinearGradient(hip[0]-wide,hip[1],hip[0]+wide,hip[1]+h*.08);
+  shade.addColorStop(0,colors[0]);shade.addColorStop(.52,colors[1]);shade.addColorStop(1,far?colors[1]:colors[2]);
+  c.fillStyle=shade;c.fill();c.strokeStyle=colors[0];c.lineWidth=h*.008;c.lineJoin='round';c.stroke();
+  c.save();c.clip();c.lineCap='round';
+  c.beginPath();c.moveTo(...p(hip,u,-r[0]*.63));c.quadraticCurveTo(...p(k,v,-r[2]*.59),...p(ankle,w,-r[3]*.71));
+  c.strokeStyle=far?'#0c0d0e25':'#15110f56';c.lineWidth=h*.019;c.stroke();
+  c.beginPath();c.moveTo(...p(thigh,u,r[1]*.36));c.lineTo(...p(k,v,r[2]*.50));c.lineTo(...p(shin,w,r[3]*.59));
+  c.strokeStyle=far?'#e1c8a615':'#dfc99f34';c.lineWidth=h*.011;c.stroke();
+  for(let i=0;i<5;i++){
+   const t=.14+i*.152,a=t<.5?hip:k,b=t<.5?k:ankle,d=t<.5?u:w,t1=(t*2)%1;
+   const cen=[mix(a[0],b[0],t1),mix(a[1],b[1],t1)];
+   c.beginPath();c.moveTo(...p(cen,d,-wide*(.13+i%2*.06)));
+   c.lineTo(...p([cen[0]+.5,cen[1]+h*.015],d,wide*.19));
+   c.strokeStyle=i%2?'#19151061':'#c3af8544';c.lineWidth=h*.009;c.stroke();
+  }
+  if(far){c.fillStyle='#19222336';c.fillRect(Math.min(hip[0],k[0],ankle[0])-wide,hip[1]-4,
+    Math.max(hip[0],k[0],ankle[0])-Math.min(hip[0],k[0],ankle[0])+2*wide,ankle[1]-hip[1]+8);}
+  c.restore();
+ }
+ function boot(c,h,f,dir,p,far){
+  const w=h*(far?.128:.143),l=h*(far?.113:.125);
+  c.save();c.translate(f.x,f.y-f.lift);
+  if(!f.planted)c.rotate(dir*.13*Math.sin(Math.PI*2*f.swing));
+  c.scale(dir,1);
+  polygon(c,[[-w*.36,-l*.92],[w*.105,-l*.98],[w*.23,-l*.56],[w*.50,-l*.32],[w*.65,-l*.17],[w*.62,-l*.025],[w*.34,0],[-w*.42,-l*.08],[-w*.46,-l*.27]]);
+  const s=c.createLinearGradient(0,-l,0,0);s.addColorStop(0,p[5]);s.addColorStop(.65,p[4]);s.addColorStop(1,p[3]);
+  c.fillStyle=s;c.fill();c.lineJoin='round';c.strokeStyle=p[3];c.lineWidth=h*.008;c.stroke();
+  c.beginPath();c.moveTo(-w*.39,-l*.15);c.quadraticCurveTo(w*.27,l*.05,w*.59,-l*.08);c.strokeStyle='#160f0cbb';c.lineWidth=h*.015;c.stroke();
+  c.beginPath();c.moveTo(-w*.23,-l*.75);c.lineTo(w*.08,-l*.64);c.lineTo(-w*.16,-l*.53);c.lineTo(w*.15,-l*.42);
+  c.strokeStyle=far?'#9d876355':'#bfa57880';c.lineWidth=h*.009;c.stroke();c.restore();
+ }
+ function draw(c,{key,x,y,h,image,dir,pose,gear,ground}){
+  if(!image?.naturalWidth)return false;
+  const rig=rigs[key]||[.651,'slate',1],colors=paint[rig[1]];
+  const w=h*image.naturalWidth/image.naturalHeight,body=rig[2],view=dir||1;
+  const forward=Math.abs(pose.dir[0])>.16?Math.sign(pose.dir[0]):view;
+  const torsoY=y+pose.dip+pose.crouch;
+  const lean=pose.lean*forward+Math.sin(pose.phase*Math.PI)*pose.active*.007;
   const feet=pose.feet.map((f,i)=>{
-   const u=(i===0?-.086:.098)*h,v=(i===0?0:-.062)*h;
-   const gx=f.ground[0]+u*straight,fy=f.ground[1]+v;
-   const valid=!ground||ground(gx,fy);
-   return {x:valid?gx:f.ground[0],y:valid?fy:f.ground[1],lift:f.lift,planted:f.planted,swing:f.swing};
+   // The lane of a planted sole uses its own contact axis, not the current
+   // facing or camera. Turning the torso can't shift this world-floor point.
+   const sign=i===0?-1:1,axis=f.axis||pose.dir;
+   const laneX=sign*h*(.061+.018*Math.abs(axis[1])),laneY=sign*h*-.026;
+   const ax=f.ground[0]+laneX,ay=f.ground[1]+laneY;
+   const valid=!ground||ground(ax,ay);
+   return {...f,x:valid?ax:f.ground[0],y:valid?ay:f.ground[1]};
   });
-  // Contact follows each sole; motion does not lift the shadow of the planted shoe.
-  Visuals.soft(c,x,y+1,w*.56,5.8,'#11141448');
-  for(const f of feet){
-   const strength=f.planted?'#111511dc':'#1519154d';
-   Visuals.soft(c,f.x+1,f.y+1.5,Math.max(4,w*.20),f.planted?2.8:3.4,strength);
+  Visuals.soft(c,x,y+1,w*.54,4.9,'#17171062');
+  for(const f of feet)Visuals.soft(c,f.x+1,f.y+1.5,h*.080,f.planted?2.45:3.0,f.planted?'#111511dc':'#1519154d');
+  // Draw farther foot first, never cross-fade two full leg silhouettes.
+  const ordered=[0,1].sort((a,b)=>feet[a].y-feet[b].y);
+  for(const [j,i] of ordered.entries()){
+   const f=feet[i],side=i===0?-1:1,far=j===0;
+   const hip=[x+h*side*.051,torsoY-h*(far?.454:.437)];
+   const ankle=[f.x-.019*h*view,f.y-f.lift-h*.088];
+   garment(c,h,hip,knee(hip,ankle,h,forward,!f.planted||pose.crouch>0),ankle,h*.133*body*(far?.94:1),colors,far);
+   boot(c,h,f,view,colors,far);
   }
-  function leg(i){
-   const f=feet[i],near=i===0,k=near?-1:1;
-   const bootW=h*(near?.121:.136)*(pose.run?1.035:1),bootH=h*(near?.156:.126);
-   const ankle=[f.x-.013*h*viewDir,f.y-f.lift-bootH*.60];
-   const hip=[x+(k*.049*body+.035)*h*straight,torsoY-h*(near?.443:.461)+(gy*.021*h)];
-   // Project the knee forward between the hip and ankle. The support leg only bends
-   // slightly; the raised leg folds visibly in both diagonal and straight travel.
-   const lift=f.lift/h,fold=clamp(.024+lift*.62+(f.planted?0:.024),.023,.124);
-   const knee=[(hip[0]+ankle[0])*.5+viewDir*h*fold,(hip[1]+ankle[1])*.5-h*(f.planted?.012:.031)];
-   const a=rig[i],width=h*(near?.129:.111)*body,middle=h*(near?.107:.095)*body,end=h*.077*body;
-   segment(c,fabric,a,hip,knee,width,middle,!near,true);
-   const shin=[a[0],Math.min(a[1]+.077,.784),a[2]*.94,Math.min(.105,.826-(a[1]+.077))];
-   segment(c,fabric,shin[3]>.025?shin:a,knee,ankle,middle,end,!near);
-   c.save();c.translate(f.x,f.y-f.lift);
-   if(!f.planted)c.rotate(viewDir*.18*Math.sin(Math.PI*2*f.swing));
-   c.scale(straight,1);texture(c,image,rig[i+2],-bootW*.54,-bootH*.98,bootW,bootH);c.restore();
-  }
-  leg(1);leg(0);
-  // Lean around the hips, not around the soles. Keep the equipped weapon and
-  // armour on the same transform as the existing torso art.
-  const pivot=.405*h,offsetX=-Math.sin(lean)*pivot,offsetY=pivot*(Math.cos(lean)-1);
-  const px=x+offsetX,py=torsoY+offsetY;
-  c.save();c.translate(px,py);c.rotate(lean);c.scale(straight,1);
-  c.beginPath();c.rect(-w*.54,-h-2,w*1.08,h*rig[4]+2);c.clip();c.drawImage(image,-w*.5,-h,w,h);c.restore();
-  GearLook49.draw(c,{x:px,y:py,h,w,key,dir:straight,pose:{angle:lean},...gear});
+  const pivot=.455*h,px=x-Math.sin(lean)*pivot,py=torsoY+pivot*(Math.cos(lean)-1);
+  c.save();c.translate(px,py);c.rotate(lean);c.scale(view,1);
+  c.beginPath();c.rect(-w*.53,-h-2,w*1.06,h*rig[0]+2);c.clip();c.drawImage(image,-w*.5,-h,w,h);c.restore();
+  if(gear)GearLook49.draw(c,{x:px,y:py,h,w,key,dir:view,pose:{angle:lean},...gear});
   return true;
  }
  return Object.freeze({draw});

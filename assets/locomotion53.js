@@ -1,8 +1,9 @@
 'use strict';
-// Movement is clocked in native scene pixels, not in grid cells or animation frames.
+// Pixel-distance contact schedule. Walking and running share world-space anchors
+// so a second tap changes momentum, not the current placement of either foot.
 const Locomotion53=(()=>{
- const speeds=Object.freeze({walk:123,run:220,tired:89,tactical:154,crouch:107});
- const step=46,duty=.61;
+ const speeds=Object.freeze({walk:92,run:163,tired:68,tactical:112,crouch:79});
+ const step=33;
  const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
  const mix=(a,b,t)=>a+(b-a)*t;
  const ease=t=>t*t*(3-2*t);
@@ -11,10 +12,21 @@ const Locomotion53=(()=>{
   for(let i=1;i<points.length;i++){
    const [u,v]=points[i-1],[x,y]=points[i];ends.push(ends.at(-1)+Math.hypot(u-x,v-y));
   }
-  const total=ends.at(-1),count=Math.max(2,Math.round(total/step));
-  return {tiles,points,ends,total,stride:total/count};
+  const total=ends.at(-1),count=Math.max(2,Math.round(total/step)+1),stride=total/(count-.96);
+  const contacts=[],legs=[[],[]];
+  if(total>0)for(let i=0;i<count;i++){
+   const land=i===count-1?total:(i+.48)*stride;
+   const at=i>=count-2?total:Math.min(total,land+.54*stride);
+   const from=legs[i%2].at(-1)?.at??0;
+   // Swing finishes before the other sole leaves the ground, including close-out steps.
+   const takeoff=Math.max(contacts.at(-1)?.land??0,land-.78*stride);
+   const foot={side:i%2,takeoff,land,from,at};
+   contacts.push(foot);legs[foot.side].push(foot);
+  }
+  return {tiles,points,ends,total,stride,contacts,legs};
  }
  function sample(p,d){
+  if(p.total<=0)return {xy:p.points[0],tile:p.tiles[0],unit:[1,0],at:0,frac:0};
   const n=clamp(d,0,p.total);let at=1;
   while(at<p.ends.length-1&&p.ends[at]<n)at++;
   const dist=p.ends[at]-p.ends[at-1]||1,f=(n-p.ends[at-1])/dist;
@@ -23,44 +35,57 @@ const Locomotion53=(()=>{
   return {xy:[mix(a,c,f),mix(b,e,f)],tile:[mix(i,u,f),mix(j,v,f)],unit:[(c-a)/dist,(e-b)/dist],at,frac:f};
  }
  function start(from,steps,project,now,mode){
-  return {rail:path(from,steps,project),from,steps,draw:from,start:now,clock:now,mode,speed:speeds[mode],distance:0,done:0,sounded:0};
+  return {rail:path(from,steps,project),from,steps,draw:from,start:now,clock:now,mode,speed:speeds[mode]*.52,runMix:mode==='run'?.25:0,distance:0,done:0,sounded:0};
  }
  function advance(m,now,mode=m.mode){
   const dt=Math.max(0,now-m.clock)*.001;
   m.clock=now;m.mode=mode;
-  // Analytic short acceleration gives double taps continuity even when the camera moves.
-  const goal=speeds[mode]*clamp(.39+(m.rail.total-m.distance)/28,.39,1),end=goal+(m.speed-goal)*Math.exp(-dt*12.5);
+  const goal=speeds[mode]*mix(.34,1,ease(clamp((m.rail.total-m.distance)/34)));
+  const response=1-Math.exp(-dt*12.5),end=m.speed+(goal-m.speed)*response;
   m.distance=clamp(m.distance+goal*dt+(m.speed-end)/12.5,0,m.rail.total);
   m.speed=end;
+  m.runMix+=((mode==='run'?1:0)-m.runMix)*(1-Math.exp(-dt*9));
   return sample(m.rail,m.distance);
  }
  function changed(a,b){
   return !!a&&a.zone===b.zone&&b.at-a.at<=385&&b.at>=a.at&&
     (a.key===b.key||Math.hypot(a.x-b.x,a.y-b.y)<=27);
  }
- function stance(rail,d,mode='walk',calm=false){
-  const n=clamp(d,0,rail.total),root=sample(rail,n);
-  const energy=mode==='run'?1:mode==='tired'?.22:mode==='crouch'?.24:.48;
-  const active=Math.min(1,n/16,(rail.total-n)/17);
-  const step=rail.stride,cycle=step*2,toeLead=cycle*.25;
-  const foot=(side)=>{
-   const offset=side===0?0:step,k=Math.floor((n-offset)/cycle)*cycle+offset;
-   const q=(n-k)/cycle, t=clamp((q-duty)/(1-duty)),planted=q<=duty||n===rail.total;
-   const anchor=a=>sample(rail,a>=rail.total-.001?rail.total:a>=rail.total-step-.001?rail.total-.082*step:a+toeLead*clamp(a/step)).xy;
-   const a=anchor(k),b=anchor(k+cycle),a0=planted?0:ease(t);
-   const p=[mix(a[0],b[0],a0),mix(a[1],b[1],a0)];
-   // The support foot stays fixed in world coordinates through turns. Near the end,
-   // the free leg finishes landing alongside the actor rather than reaching beyond the goal.
-   const swing=calm?.58:1;
-   const lift=planted?0:Math.pow(Math.sin(Math.PI*t),1.25)*(5+energy*14)*active*swing;
-   return {ground:n===rail.total?root.xy:p,lift,planted,swing:t};
-  };
-  const nudge=calm?0:active*(mode==='run'?2.15:1.55);
-  const compression=Math.max(0,Math.sin(n/step*Math.PI*2));
-  return {root:root.xy,dir:root.unit,feet:[foot(0),foot(1)],dip:nudge*compression,
-   lean:calm?0:active*(mode==='run'?.14:mode==='tired'?.07:.038),
-   crouch:mode==='crouch'?9:0,active,run:mode==='run'};
+ function direction(rail,n,window=13){
+  const a=sample(rail,n-window).xy,b=sample(rail,n+window).xy;
+  const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);
+  return l>.01?[x/l,y/l]:sample(rail,n).unit;
  }
- return Object.freeze({speeds,step,path,sample,start,advance,changed,stance});
+ function countContacts(rail,d){
+  let i=0;
+  while(i<rail.contacts.length&&rail.contacts[i].land<=d+1e-5)i++;
+  return i;
+ }
+ function stance(rail,d,mode='walk',calm=false,runMix=mode==='run'?1:0){
+  const n=clamp(d,0,rail.total),root=sample(rail,n),dir=direction(rail,n);
+  const active=ease(clamp(n/17))*ease(clamp((rail.total-n)/19));
+  const run=clamp(runMix),tired=mode==='tired',crouch=mode==='crouch';
+  const foot=(side)=>{
+   let anchor=0;
+   for(const f of rail.legs[side]){
+    if(n>=f.land){anchor=f.at;continue;}
+    if(n<=f.takeoff)break;
+    const t=clamp((n-f.takeoff)/Math.max(.001,f.land-f.takeoff));
+    // Follow the polyline. Interpolating screen XY would cut the inside of a corner.
+    const position=mix(f.from,f.at,ease(t));
+    const profile=Math.pow(Math.sin(Math.PI*t),1.25);
+    const height=(crouch?4.1:tired?4.4:5.8)+run*4.1;
+    return {ground:sample(rail,position).xy,axis:direction(rail,position),lift:profile*height*(calm?.43:1),planted:false,swing:t};
+   }
+   return {ground:sample(rail,anchor).xy,axis:direction(rail,anchor),lift:0,planted:true,swing:0};
+  };
+  const last=countContacts(rail,n),before=rail.contacts[last-1]?.land??0,after=rail.contacts[last]?.land??rail.total;
+  const f=clamp((n-before)/Math.max(.001,after-before));
+  const load=Math.cos(f*Math.PI*2)*.5+.5;
+  return {root:root.xy,dir,feet:[foot(0),foot(1)],dip:calm?0:active*(load*(1.15+1.85*run)-run*.8),
+   lean:calm?0:active*(tired?.055:.023+.10*run),
+   crouch:crouch?7:0,active,run,phase:last+f};
+ }
+ return Object.freeze({speeds,step,path,sample,start,advance,changed,stance,countContacts,direction});
 })();
 if(typeof module==='object'&&module.exports)module.exports=Locomotion53;

@@ -421,11 +421,8 @@ function smoothXY(){
  if(!motion)return [S.x,S.y];
  const m=motion,now=performance.now(),mode=running53()?'run':pace53(),sample=Locomotion53.advance(m,now,mode);
  let until=m.done;while(until<m.steps.length&&m.rail.ends[until+1]<=m.distance+1e-5)until++;
- const count=Math.floor(m.distance/m.rail.stride);
- if(count>m.sounded){
-  m.sounded=count;Soundscape.step(S.zone,mode==='run'?'run':'walk');
-  if(!Visuals.reduced.matches){const [x,y]=sample.xy;footfalls.push({x,y,at:now,fast:mode==='run'});}
- }
+ const count=Locomotion53.countContacts(m.rail,m.distance);
+ if(count>m.sounded){m.sounded=count;Soundscape.step(S.zone,mode==='run'?'run':'walk');}
  while(m.done<until){
    const [u,v]=m.steps[m.done];
    if(!step52(S.x,S.y,u,v)){stopMove();queueMicrotask(render);return [S.x,S.y];}
@@ -999,8 +996,12 @@ function enemyTurn(opening=false){
   const before=Tactics.tile(e,S,terrain()),options=dirs.map(([dx,dy])=>({x:e.x+dx,y:e.y+dy})).filter(p=>step52(e.x,e.y,p.x,p.y)&&!point(p.x,p.y,S));
   const next=(!before.blocked&&before.distance<=reach&&(!before.cover&&before.distance>1||e.conditions.limp||off))?null:Tactics.chooseStep(e,S,options,terrain());
   const at=performance.now();
+  let moveMs=0;
   if(next){
-   enemyAnim={from:[e.x,e.y],steps:[[next.x,next.y]],at};e.x=next.x;e.y=next.y;
+   const from=[e.x,e.y],steps=[[next.x,next.y]],rail=Locomotion53.path(from,steps,iso);
+   const mode=e.conditions.limp||off?'tired':empty&&before.distance>2?'run':e.stance==='crouch'?'crouch':'tactical';
+   moveMs=rail.total/Locomotion53.speeds[mode]*1000;
+   enemyAnim={from,steps,at,rail,mode,ms:moveMs};e.x=next.x;e.y=next.y;
    say(label+' меняет позицию'+(before.blocked?': мешает преграда.':'.'));
   }
   const line=Tactics.tile(e,S,terrain()),accuracy=Arsenal22.shot(76-guard*3-Attributes.dodge(S)-(off?20:0)+(profile?.accuracy||0)-(e.conditions.blind?30:0)+Daylight47.ranged(S,line.distance),line,e.stance,S.stance,reach);
@@ -1008,12 +1009,12 @@ function enemyTurn(opening=false){
   else if(empty&&line.distance===1){
    const dmg=Math.max(1,3-bodyArmor());S.hp=Math.max(0,S.hp-dmg);
    say(label+' бьёт прикладом: −'+dmg+' ОЗ.');
-   Visuals.battle('rat',at,e,S,{hit:true,damage:dmg,dead:!S.hp},next?115:0);requestPaint();
+   Visuals.battle('rat',at,e,S,{hit:true,damage:dmg,dead:!S.hp},moveMs);requestPaint();
   }else if(accuracy&&Loot27.fire(e)){
    const hit=Math.random()*100<accuracy, damage=hit?Math.max(1,(e.id==='roadraider'?6:5)+Math.max(-1,Math.min(profile?.damage||0,3))-bodyArmor()-(e.conditions.maul?2:0)):0;
    S.hp=Math.max(0,S.hp-damage);
    say(hit?label+' попадает: −'+damage+' ОЗ.':line.cover?label+' промахивается. Укрытие снижает точность.':'Выстрел проходит мимо.');
-   Visuals.battle('rat',at,e,S,{hit,damage,dead:!S.hp,ranged:true},next?115:0);requestPaint();
+   Visuals.battle('rat',at,e,S,{hit,damage,dead:!S.hp,ranged:true},moveMs);requestPaint();
   }else if(!next)say(label+' не видит цели и остаётся за укрытием.');
  }else{
   const path=dirs.map(([dx,dy])=>route(e,{x:S.x+dx,y:S.y+dy},S)).filter(p=>p!==null).sort((a,b)=>a.length-b.length)[0];
@@ -2226,10 +2227,16 @@ function atmosphere(ms){
   }
  }
 }
-const animatePose=(anim,fallback)=>{
+const animMs53=anim=>anim?.ms??105*(anim?.steps.length||0);
+function animDistance53(anim,now){
+ const t=Math.max(0,Math.min(1,(now-anim.at)/(animMs53(anim)||1)));
+ // Smooth acceleration and braking without delaying the gameplay turn clock.
+ return anim.rail.total*(t-.52*Math.sin(2*Math.PI*t)/(2*Math.PI));
+}
+const animatePose=(anim,fallback,now=performance.now())=>{
  if(!anim)return fallback;
- if(anim.rail)return Locomotion53.sample(anim.rail,(performance.now()-anim.at)*Locomotion53.speeds[anim.mode]/1000).tile;
- const f=Math.max(0,(performance.now()-anim.at)/105),n=Math.floor(f);
+ if(anim.rail)return Locomotion53.sample(anim.rail,animDistance53(anim,now)).tile;
+ const f=Math.max(0,(now-anim.at)/105),n=Math.floor(f);
  if(n>=anim.steps.length)return fallback;
  const from=anim.steps[n-1]||anim.from,to=anim.steps[n],t=f%1;
  return [from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t];
@@ -2260,8 +2267,8 @@ function draw(){
  const now=performance.now(), effects=Visuals.sample(now);tickStash(now);tickUse(now);
  for(const [anim,who] of [[turnAnim,'hero'],[enemyAnim,'foe']]){
   if(!anim)continue;
-  const count=anim.rail?Math.floor(Math.min(anim.rail.total,(now-anim.at)*Locomotion53.speeds[anim.mode]/1000)/anim.rail.stride):Math.min(anim.steps.length,Math.floor((now-anim.at+42)/105));
-  if(count>(anim.sounded||0)){anim.sounded=count;Soundscape.step(S.zone,who==='hero'&&S.stance==='crouch'?'stalk':'walk',who);}
+  const count=anim.rail?Locomotion53.countContacts(anim.rail,animDistance53(anim,now)):Math.min(anim.steps.length,Math.floor((now-anim.at+42)/105));
+  if(count>(anim.sounded||0)){anim.sounded=count;Soundscape.step(S.zone,anim.mode==='run'?'run':anim.mode==='crouch'?'stalk':'walk',who);}
  }
  sizeScene();updateCamera(camX,camY,now);updateMiniMarker(camX,camY);
  const d=view.d;
@@ -2290,8 +2297,8 @@ function draw(){
  if(!art&&S.zone==='relay')consoleBox(726,322);
  let [sx,sy]=[nextX,nextY];
  if(turnAnim&&performance.now()-turnAnim.at>=(turnAnim.ms||105*turnAnim.steps.length))turnAnim=null;
- if(enemyAnim&&performance.now()-enemyAnim.at>=105*enemyAnim.steps.length)enemyAnim=null;
- if(turnAnim)[sx,sy]=animatePose(turnAnim,[sx,sy]);
+ if(enemyAnim&&now-enemyAnim.at>=animMs53(enemyAnim))enemyAnim=null;
+ if(turnAnim)[sx,sy]=animatePose(turnAnim,[sx,sy],now);
 
  if(S.zone==='vdnh'){
   // Final power choice is visible in the scene, not only in the journal.
@@ -2334,8 +2341,8 @@ function draw(){
  paintFootfalls(now);
  const [x,y]=iso(sx,sy);
  const shot=effects.strike, act=effects.act, calm=Visuals.reduced.matches, base=heroLook(), walking=motion||turnAnim;
- const distance53=motion?motion.distance:turnAnim?(now-turnAnim.at)*Locomotion53.speeds[turnAnim.mode]/1000:0;
- const stride53=walking?.rail?Locomotion53.stance(walking.rail,distance53,walking.mode,calm):null;
+ const distance53=motion?motion.distance:turnAnim?.rail?animDistance53(turnAnim,now):0;
+ const stride53=walking?.rail?Locomotion53.stance(walking.rail,distance53,walking.mode,calm,motion?.runMix):null;
  if(stride53){if(Math.abs(stride53.dir[0])>.17)facing=Math.sign(stride53.dir[0]);}
  else if(S.enemy){const d=iso(S.enemy.x,S.enemy.y)[0]-x;if(Math.abs(d)>4)facing=Math.sign(d);}
  const settle=calm||walking||!pendingMotion?0:Math.max(0,1-(now-pendingMotion.at)/122)*(pendingMotion.run?.038:.021);
@@ -2496,7 +2503,7 @@ function draw(){
  const lethalBody=effects.remains.find(r=>r.id===shot?.e?.id);
  const enemy=S.enemy||(!S.enemy&&lethalBody&&now<lethalBody.at&&(attacking||effects.waiting)?(attacking?shot.e:effects.waiting.e):null);
  if(enemy){
-  const [ex,ey]=iso(...animatePose(enemyAnim,[enemy.x,enemy.y])),dir=Math.sign(x-ex)||1;
+  const [ex,ey]=iso(...animatePose(enemyAnim,[enemy.x,enemy.y],now)),dir=Math.sign(x-ex)||1;
   const human=humanEnemy(enemy),creature=enemy.id==='watcher'?Boss24.definition:enemy.id==='roadbeast'?RoadScene25.types.beast.foe:(Apex33.spec(enemy.id)||Contacts31.entry(enemy.id)||Fauna22.entries[enemy.id]),lunge=receiving&&!calm&&!shot.ranged?Math.max(0,Visuals.punch(beat,.45)):0;
   const same41=!Sokol41.enemy(enemy)||shot?.e?.slot41===enemy.slot41;
   const hitMotion=attacking&&same41&&shot.hit&&!calm&&beat>.46?Math.sin(Math.PI*(beat-.46)/.54):0;
@@ -2504,7 +2511,13 @@ function draw(){
   renderers.push({y:ey,draw:()=>{if(aim)Visuals.soft(g,ex,ey,42,16,'#d081538c');
    if(human){
     const pose=enemy.id==='roadraider'?'roadraider':enemy.id==='stationmerc'?'stationmerc':enemy.id==='eastcopper43'?'eastcopper43':enemy.skin|| (receiving&&shot.ranged?'levfire':hitMotion>.12?'levhit':'levidle');
-    sprite(readyArt(pose,'denis'),ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15,gear49:bodyVisual49(Loot27.specFor(enemy).clothing,Loot27.specFor(enemy).weapon)});
+    const key=readyArt(pose,'denis'),spec=Loot27.specFor(enemy),gear=bodyVisual49(spec.clothing,spec.weapon);
+    const step=enemy.hp>0&&enemyAnim?.rail&&!hitMotion&&now>=enemyAnim.at
+      ?Locomotion53.stance(enemyAnim.rail,animDistance53(enemyAnim,now),enemyAnim.mode,calm):null;
+    const walkDir=step&&Math.abs(step.dir[0])>.16?Math.sign(step.dir[0]):dir,d=layout();
+    if(!(step&&StrideArt53.draw(g,{key,x:ex,y:ey,h:108,image:actors[key],dir:walkDir,pose:step,gear,
+      ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100)})))
+     sprite(key,ex,ey,108,()=>person(ex,ey,'#858877',false),dir<0,1,{dx:-dir*hitMotion*8,angle:-dir*hitMotion*.15,gear49:gear});
    }else{
     const h=(Apex33.spec(enemy.id)?enemy.id==='apex33'?125:96:0)||Contacts31.entry(enemy.id)?.height||(creature?(enemy.id==='watcher'?121:enemy.id==='shell'?82:66):54),art=creature?readyArt(enemy.skin||creature.skin,'rat'):lunge>.3?readyArt('ratlunge','ratattack'):readyArt('ratready','rat');
     sprite(art,ex,ey,h,()=>rat(ex,ey,false),creature?dir<0:dir>0,1,{dx:(x-ex)*lunge*.44-dir*hitMotion*13,lift:(enemy.id==='shell'?6:14)*lunge+(ey-y)*lunge*.4,ys:1+.16*lunge-.16*hitMotion,angle:-dir*(lunge*.08+hitMotion*.2)});
@@ -2564,7 +2577,7 @@ function draw(){
   g.beginPath();g.moveTo(x,y-48);g.lineTo(q[0],q[1]-(S.enemy.id==='lev'?51:21));g.stroke();g.restore();
  }
  if(S.enemy&&S.hp){
-  const foe=S.enemy,[fx,fy]=iso(...animatePose(enemyAnim,[foe.x,foe.y]));
+  const foe=S.enemy,[fx,fy]=iso(...animatePose(enemyAnim,[foe.x,foe.y],now));
   const a=currentAttack(),l=lineTo(foe),far=l.distance>reachGun(),close=dist(S,foe)===1;
   const msg=a.w.ranged?(l.blocked?'НЕТ ЛИНИИ':far?'ДАЛЕКО':!mag()?'НЕТ ЗАРЯДОВ':S.ap<a.ap?'МАЛО ОД':a.chance+'% · '+a.ap+' ОД'):(close?(S.ap<a.ap?'МАЛО ОД':a.chance+'% · '+a.ap+' ОД'):'ПОДОЙДИ');
   if(aim)SceneCraft.corners(g,fx,fy-12,humanEnemy(foe)?26:29,10,true);
