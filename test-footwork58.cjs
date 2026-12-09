@@ -13,11 +13,11 @@ assert.ok(gait.cornerFactor(corner,126,1)<gait.cornerFactor(corner,60,1)-.2,'a r
 assert.ok(gait.cornerFactor(corner,126,1)<gait.cornerFactor(corner,126,0),'run brakes more than walk');
 let minimum=1e9,maxLift=0,rolls=0;
 for(const rail of [h,v,run,corner]){
- let prior=gait.stance(rail,0,rail.mode),dual=0,single=0;
+ let prior=gait.stance(rail,0,rail.mode),dual=0,single=0,flight=0;
  for(let d=.2;d<rail.total;d+=.2){
   const q=gait.stance(rail,d,rail.mode);
-  assert.ok(q.feet.some(f=>f.planted));
-  if(q.feet.every(f=>f.planted))dual++;else single++;
+  if(q.flight){assert.equal(rail.mode,'run');assert.ok(d>52&&rail.total-d>38);flight++;}
+  else if(q.feet.every(f=>f.planted))dual++;else single++;
   for(let i=0;i<2;i++){
    const f=q.feet[i],prev=prior.feet[i];
    maxLift=Math.max(maxLift,f.lift);if(f.roll)rolls++;
@@ -26,6 +26,7 @@ for(const rail of [h,v,run,corner]){
   prior=q;
  }
  assert.ok(dual>10&&single>dual);minimum=Math.min(minimum,dual);
+ if(rail===run)assert.ok(flight>0&&flight<single*.15);
 }
 assert.ok(maxLift>6&&maxLift<10&&rolls>500);
 const moving=gait.start([0,0],[[320,0]],units,0,'walk');

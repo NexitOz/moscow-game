@@ -60,7 +60,7 @@ const root=process.env.ASSET_ROOT||'assets',proof=process.env.PROOF||'build/gait
    const frames=await page.evaluate(()=>actor55);
    assert.ok(frames.every(a=>a.mode===mode));
    assert.ok(frames.some(a=>a.p.feet.some(f=>f.lift>2)));
-   assert.ok(frames.every(a=>a.p.feet.some(f=>f.planted)));
+   assert.ok(frames.every(a=>a.p.feet.some(f=>f.planted)||a.mode==='run'&&a.p.flight));
    assert.deepEqual(await page.evaluate(()=>[S.enemy.x,S.enemy.y]),[fixture.dest.x,fixture.dest.y]);
    const dir=proof+'/'+name;fs.mkdirSync(dir,{recursive:true});
    frames.forEach((v,i)=>fs.writeFileSync(dir+'/'+String(i).padStart(3,'0')+'.png',Buffer.from(v.frame,'base64')));

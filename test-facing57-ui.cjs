@@ -48,7 +48,7 @@ const root=process.env.ASSET_ROOT||'assets',proof=process.env.PROOF||'build/faci
       time=t;
       const view57=Facing57.view(heroFace57.a,heroFace57.side);
       const n=motion.distance,pose=Locomotion53.stance(motion.rail,n,motion.mode);
-      run57.push({a:heroFace57.a,goal:heroFace57.wanted,view:view57,phase:pose.phase,feet:pose.feet,mode:motion.mode,n,t,gear:S.body});
+      run57.push({a:heroFace57.a,goal:heroFace57.wanted,view:view57,phase:pose.phase,feet:pose.feet,flight:pose.flight,mode:motion.mode,n,t,gear:S.body});
       if(capture&&(run57.length%2===0)){
        const canvas=document.createElement('canvas'),s=canvas.getContext('2d');
        canvas.width=C.width;canvas.height=C.height;s.drawImage(C,0,0);shots57.push(canvas.toDataURL('image/png').split(',')[1]);
@@ -67,7 +67,7 @@ const root=process.env.ASSET_ROOT||'assets',proof=process.env.PROOF||'build/faci
    assert.deepEqual(await p.evaluate(()=>[S.x,S.y]),dest.tile);
    const observed=await p.evaluate(()=>({samples:run57,finished:heroFace57}));
    assert.ok(observed.samples.length>10,JSON.stringify({name,frames:observed.samples.length}));
-   assert.ok(observed.samples.every(v=>v.gear==='raiderjacket'&&v.feet.some(f=>f.planted)));
+   assert.ok(observed.samples.every(v=>v.gear==='raiderjacket'&&(v.feet.some(f=>f.planted)||v.mode==='run'&&v.flight)));
    assert.ok(observed.samples.some(v=>v.mode===mode));
    if(name==='toward')assert.ok(observed.samples.some(v=>!v.view.rear&&v.view.v>.20));
    if(name==='away')assert.ok(observed.samples.some(v=>v.mode==='run'&&v.view.rear));

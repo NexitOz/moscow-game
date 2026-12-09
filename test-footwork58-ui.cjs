@@ -34,7 +34,7 @@ const root=process.env.ASSET_ROOT||'assets';
      const ground=(x,y)=>x>=48&&y>=50&&x<=285&&y<=164;
      const args={key,x,y,h:109,image,dir:heading.side,pose:stance,heading,ground};
      const out=StrideArt53.project(args);
-     if(!out)throw Error('Missing directional rig: '+key);
+     if(!out?.physical)throw Error('Missing physical rig: '+key);
      for(const sample of out.feet){
       if(!sample.f.planted)continue;
       const actual=[sample.gx,sample.gy];
@@ -55,7 +55,7 @@ const root=process.env.ASSET_ROOT||'assets';
        return m.call(this,i,...rest);
       };
       ctx.clearRect(0,0,360,260);StrideArt53.draw(ctx,args);ctx.drawImage=m;
-      if(seen.size!==2||[...seen].some(a=>source.get(a)!==image))throw Error('Direction changed outfit for '+key);
+      if(seen.size!==4||[...seen].some(a=>a.dataset.legAtlas62!==key||!a.dataset.cloth62&&source.get(a)!==image))throw Error('Direction changed outfit for '+key);
       renderAudit++;
      }
     }

@@ -15,28 +15,31 @@ const Locomotion53=(()=>{
   const contacts=[...keep],legs=[[],[]];
   for(const f of keep)legs[f.side].push(f);
   const count=Math.max(2,Math.round(remain/nominal)+1),stride=remain/(count-(keep.length?.78:.93));
-  const lead=.47,hold=mode==='run'?.075:mode==='tired'?.21:mode==='crouch'?.20:.15;
+  const lead=mode==='run'?.43:.47,hold=mode==='run'?.052:mode==='tired'?.22:mode==='crouch'?.20:.16;
   if(remain>0)for(let j=0;j<count;j++){
-   const k=contacts.length,side=k%2,previous=contacts.at(-1);
+   const k=contacts.length,side=(k+(rail.seed?.first??0))%2,previous=contacts.at(-1);
    const land=j===count-1?rail.total:Math.min(rail.total,first+(j+(keep.length?.74:.51))*stride);
    const at=j>=count-2?rail.total:Math.min(rail.total,land+lead*stride);
    const from=legs[side].at(-1)?.at??0;
    const last=previous?.land??first;
    // The next heel strikes before the trailing foot leaves the floor.
    // Brisk running has much less overlap than a slow/tired walking step.
-   const takeoff=previous?last+Math.min((land-last)*.28,stride*hold):Math.max(0,land*.08);
+   const airborne=mode==='run'&&k>1&&last>52&&rail.total-land>38&&stride>33&&cornerFactor(rail,last,1)>.94;
+   const lifted=rail.seed&&k===0&&!rail.seed.feet[side]?.planted;
+   const takeoff=previous?last+(airborne?-stride*.065:Math.min((land-last)*.28,stride*hold)):lifted?0:Math.max(0,land*.08);
+
    const foot={side,takeoff,land,from,at};
    contacts.push(foot);legs[foot.side].push(foot);
   }
   rail.contacts=contacts;rail.legs=legs;rail.stride=stride;rail.mode=mode;return rail;
  }
- function path(from,steps,project,mode='walk',startAxis=null){
+ function path(from,steps,project,mode='walk',startAxis=null,seed=null){
   const tiles=[from,...steps],points=tiles.map(t=>project(...t)),ends=[0],units=[];
   for(let i=1;i<points.length;i++){
    const [u,v]=points[i-1],[x,y]=points[i],d=distance(u,v,x,y);
    ends.push(ends.at(-1)+d);units.push(d?[(x-u)/d,(y-v)/(d*plane)]:[1,0]);
   }
-  return configure({tiles,points,ends,units,total:ends.at(-1),startAxis},mode);
+  return configure({tiles,points,ends,units,total:ends.at(-1),startAxis,seed},mode);
  }
  function sample(p,d){
   if(p.total<=0)return {xy:p.points[0],tile:p.tiles[0],unit:[1,0],at:0,frac:0};
@@ -47,8 +50,8 @@ const Locomotion53=(()=>{
   const [i,j]=p.tiles[at-1],[u,v]=p.tiles[at];
   return {xy:[mix(a,c,f),mix(b,e,f)],tile:[mix(i,u,f),mix(j,v,f)],unit:[(c-a)/dist,(e-b)/dist],at,frac:f};
  }
- function start(from,steps,project,now,mode,startAxis=null){
-  return {rail:path(from,steps,project,mode,startAxis),from,steps,draw:from,start:now,clock:now,mode,
+ function start(from,steps,project,now,mode,startAxis=null,seed=null){
+  return {rail:path(from,steps,project,mode,startAxis,seed),from,steps,draw:from,start:now,clock:now,mode,
    speed:0,runMix:mode==='run'?.24:0,distance:0,done:0,sounded:0};
  }
  function cornerFactor(rail,d,run=0){
@@ -112,9 +115,10 @@ const Locomotion53=(()=>{
  }
  function stance(rail,d,mode='walk',calm=false,runMix=mode==='run'?1:0){
   const n=clamp(d,0,rail.total),root=sample(rail,n),dir=direction(rail,n);
-  const active=ease(clamp(n/17))*ease(clamp((rail.total-n)/23));
+  const e=ease(clamp(n/17)),active=mix(rail.seed?.active??0,1,e)*ease(clamp((rail.total-n)/23));
   const run=clamp(runMix),tired=mode==='tired',crouch=mode==='crouch';
   const foot=(side)=>{
+   const seed=rail.seed?.feet?.[side];
    let anchor=0,landed=null,following=null;
    for(const f of rail.legs[side]){
     if(n>=f.land){anchor=f.at;landed=f;continue;}
@@ -127,27 +131,39 @@ const Locomotion53=(()=>{
     const position=mix(f.from,f.at,sweep);
     const profile=Math.pow(Math.sin(Math.PI*t),1.52)*(1.10-.22*t);
     const height=(crouch?3.7:tired?3.9:4.7)+run*3.70;
-    return {ground:sample(rail,position).xy,axis:footAxis(rail,position),
-     lift:profile*height*(calm?.43:1),planted:false,swing:t,
+    const origin=sample(rail,0).xy,target=sample(rail,position).xy;
+    const ground=!landed&&seed?target.map((v,i)=>v+(seed.ground[i]-origin[i])*(1-sweep)):target;
+    const liftSeed=!landed&&seed&&!seed.planted?{swing:seed.swing,run:rail.seed.run||0,factor:Math.cos(Math.PI*.5*clamp(t))**4}:null;
+    const a=footAxis(rail,position);
+    const blendAxis=!landed&&seed?t=>{
+     const src=Math.atan2(seed.axis[1]/plane,seed.axis[0]),end=Math.atan2(a[1]/plane,a[0]);
+     const diff=Math.atan2(Math.sin(end-src),Math.cos(end-src)),ang=src+diff*t;
+     return [Math.cos(ang),Math.sin(ang)*plane];
+    }:null;
+    return {ground,axis:blendAxis?blendAxis(sweep):a,
+     lift:profile*height*(calm?.43:1),liftSeed,planted:false,swing:t,window:f.land,
      roll:calm?0:(f.from>0?(.15+run*.07)*(1-ease(clamp(t/.29))):0)+Math.sin(2*Math.PI*t)*(.11+run*.08)};
    }
    const progress=landed&&following?clamp((n-landed.land)/Math.max(.001,following.takeoff-landed.land)):0;
    // Slope of the boot around its contact. The planted floor point is not
    // advanced along the path again when the heel comes up.
    const roll=landed&&following&&!calm ? (.15+run*.07)*ease(clamp((progress-.64)/.36)) : 0;
-   return {ground:sample(rail,anchor).xy,axis:footAxis(rail,anchor),lift:0,planted:true,swing:0,roll};
+   const carried=!landed&&seed;
+   return {ground:carried?carried.ground:sample(rail,anchor).xy,axis:carried?carried.axis:footAxis(rail,anchor),
+    lift:0,planted:carried?carried.planted:true,swing:carried?carried.swing:0,window:landed?.land??seed?.window??0,roll};
+
   };
   const last=countContacts(rail,n),before=rail.contacts[last-1]?.land??0,after=rail.contacts[last]?.land??rail.total;
   const f=clamp((n-before)/Math.max(.001,after-before));
-  const feet=[foot(0),foot(1)],accepted=rail.contacts[last-1]?.side??1;
+  const feet=[foot(0),foot(1)],accepted=rail.contacts[last-1]?.side??(1-(rail.seed?.first??0));
   const transfer=ease(clamp(f/(.29-run*.10)));
   const loading=1-Math.sin(Math.PI*f);
-  const support=feet[0].planted&&feet[1].planted?mix(1-accepted,accepted,transfer):feet[0].planted?0:1;
+  const support=feet[0].planted&&feet[1].planted?mix(1-accepted,accepted,transfer):feet[0].planted?0:feet[1].planted?1:.5;
   const weight=[mix(feet[0].ground[0],feet[1].ground[0],support)-root.xy[0],mix(feet[0].ground[1],feet[1].ground[1],support)-root.xy[1]];
-  return {root:root.xy,dir,feet,weight,dip:calm?0:active*(loading*(1.9+1.15*run)-run*.35),
+  return {root:root.xy,dir,feet,weight,support,tired,flight:feet.every(f=>!f.planted),distance:n+(rail.seed?.distance??0),dip:calm?0:active*(loading*(1.9+1.15*run)-run*.35),
    lean:calm?0:active*(tired?.058:.028+.113*run),
    sway:calm?0:(support-.5)*active*(crouch?2.2:3.3-run*.90),push:calm?0:active*(.26+run*.82)*Math.sin(Math.PI*f),
-   crouch:crouch?7:0,active,run,phase:last+f};
+   crouch:crouch?7:0,active,run,phase:(rail.seed?.phase??rail.seed?.first??0)+last+f};
  }
  return Object.freeze({speeds,lengths,plane,step,path,sample,start,advance,changed,stance,countContacts,direction,cornerFactor});
 })();

@@ -1,6 +1,13 @@
 'use strict';
 const q=s=>document.querySelector(s), C=q('#board'), g=C.getContext('2d');
 const KEY='zero-line-01-v1';
+// Instrumentation is opt-in. The same renderer supplies both versions
+// of the QA clip; the clean one merely hides the overlay.
+if(new URLSearchParams(location.search).has('rig62')){
+ window.moscowRig62={on:true,freezeUpper:true,last:null,seq:0};
+ window.addEventListener('keydown',e=>{if(e.code==='F8'){e.preventDefault();window.moscowRig62.on=!window.moscowRig62.on;requestPaint();}});
+}
+
 const sceneGates52=Object.fromEntries(Object.entries(World.gates).map(([z,p])=>[z,Navigation52.bind(z,p)]));
 const zones={
  ...Hub34.info,
@@ -223,7 +230,9 @@ function route(a,b,avoid=null,free=false){
  }
  return null;
 }
-let pendingRoute52=null;
+let pendingRoute52=null,restFeet62=null;
+const stillFeet62=()=>restFeet62?.actor===S&&restFeet62?.zone===S.zone&&restFeet62.x===S.x&&restFeet62.y===S.y?restFeet62.pose:null;
+function pinFeet62(pose){restFeet62={actor:S,zone:S.zone,x:S.x,y:S.y,pose};}
 const pace53=()=>Survival47.status(S).weak?'tired':'walk';
 const running53=()=>motion?.mode==='run'&&Survival47.status(S).canRun;
 function hurry53(){
@@ -231,7 +240,7 @@ function hurry53(){
  motion.mode='run';requestPaint();return true;
 }
 function stopMove(){motion=null;target=null;intent=null;pendingRoute52=null;}
-function moveFree(x,y,action=null,mode=null){
+function moveFree(x,y,action=null,mode=null,carry=null){
  if(S.onMap||S.enemy||!S.hp||useScene||performance.now()<fall47)return;
  if(pendingStash){pendingStash=null;Visuals.clear();}
  // Apply retaps from the next planted foot; never draw a chord through a corner.
@@ -243,7 +252,15 @@ function moveFree(x,y,action=null,mode=null){
  if(!action)action=gateAt(x,y)?.a??null;
  const prev=[S.x,S.y];intent=action;target={x,y};
  if(!path.length){target=null;intent=null;if(action)tapAction(action);render();return;}
- motion=Locomotion53.start(prev,path,iso,performance.now(),mode==='run'&&Survival47.status(S).canRun?'run':pace53(),liveAxis58(heroFace57,facing));pendingMotion=null;requestPaint();
+ const seedPose=carry??stillFeet62();
+ const side=seedPose?seedPose.feet.findIndex(f=>!f.planted):-1;
+ const first=side<0?(seedPose?.support<.5?1:0):side;
+ const phase=Number.isFinite(seedPose?.phase)?Math.max(first,Math.ceil((seedPose.phase-first)/2)*2+first):first;
+ const seed=seedPose?{feet:seedPose.feet,active:carry?seedPose.active:0,run:carry?seedPose.run:0,
+   distance:seedPose.distance??0,first,phase}:null;
+ restFeet62=null;
+ motion=Locomotion53.start(prev,path,iso,performance.now(),mode==='run'&&Survival47.status(S).canRun?'run':pace53(),liveAxis58(heroFace57,facing),seed);
+ pendingMotion=null;requestPaint();
 }
 function moveToPOI(o){
  if(useScene)return;
@@ -459,11 +476,16 @@ function smoothXY(){
     stopMove();tapAction(exit.a);queueMicrotask(render);return [S.x,S.y];
    }
    if(pendingRoute52){
-    const next=pendingRoute52;stopMove();moveFree(...next);queueMicrotask(render);return [S.x,S.y];
+    const [nx,ny,act,pace]=pendingRoute52;pendingRoute52=null;
+    const valid=route(S,{x:nx,y:ny},idleThreat(),true);
+    if(valid?.length){
+     const carry=Locomotion53.stance(m.rail,m.rail.ends[m.done],m.mode,Visuals.reduced.matches,m.runMix);
+     stopMove();moveFree(nx,ny,act,pace,carry);queueMicrotask(render);return [S.x,S.y];
+    }
    }
  }
  if(until>=m.steps.length){
-   const a=intent;pendingMotion={at:performance.now(),run:m.mode==='run'};stopMove();if(a){tapAction(a);queueMicrotask(render)}else{save();queueMicrotask(render);}
+   const a=intent;pinFeet62(Locomotion53.stance(m.rail,m.rail.total,m.mode,Visuals.reduced.matches,m.runMix));pendingMotion={at:performance.now(),run:m.mode==='run'};stopMove();if(a){tapAction(a);queueMicrotask(render)}else{save();queueMicrotask(render);}
    return [S.x,S.y];
  }
  return m.draw=sample.tile;
@@ -2359,10 +2381,10 @@ function draw(){
  const distance53=motion?motion.distance:turnAnim?.rail?animDistance53(turnAnim,now):0;
  const stride53=walking?.rail?{...Locomotion53.stance(walking.rail,distance53,walking.mode,calm,motion?.runMix),
   speed:motion?.speed??rate59(turnAnim,now),calm}:null;
- if(faceOwner57!==S||faceZone57!==S.zone){faceOwner57=S;faceZone57=S.zone;heroFace57=null;heroMass61=null;}
+ if(faceOwner57!==S||faceZone57!==S.zone){faceOwner57=S;faceZone57=S.zone;heroFace57=null;heroMass61=null;if(restFeet62?.actor!==S||restFeet62?.zone!==S.zone)restFeet62=null;}
  const lookAt57=act?.object??(S.enemy?iso(S.enemy.x,S.enemy.y):null);
  const axis57=stride53?.dir??(lookAt57?[lookAt57[0]-x,lookAt57[1]-y]:null);
- if(axis57||heroFace57){heroFace57=face57(heroFace57,axis57,now,facing,stride53?.run||0,calm);facing=heroFace57.side;}
+ heroFace57=face57(heroFace57,axis57,now,facing,stride53?.run||0,calm);facing=heroFace57.side;
  // Use measured velocity and preserve upper-body inertia when a finished
  // route no longer owns the actor. Map entry and gear/action changes do not
  // carry momentum over from another scene.
@@ -2399,10 +2421,10 @@ function draw(){
  const usePose=u?Consume23.pose(u.k,useAt,facing<0):null;
  let renderers=[{y,draw:()=>{
   const k=sheetBody(),h=109,d=layout();
-  const rest61=heroMass61?.pose?.activity>0?heroMass61.pose:null;
-  const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?{...Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy),mass:rest61,calm}:null);
+  const rest61=heroMass61?.pose?.activity>0?heroMass61.pose:null, contacts62=stillFeet62();
+  const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?{...Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy),...(contacts62?{feet:contacts62.feet,phase:contacts62.phase,distance:contacts62.distance}:{}),mass:rest61,calm}:null);
   const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&StrideArt53.draw(g,{
-   key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
+   key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,debugActor:true,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
    gear:{body:S.body,hand:S.hand,held:true}
   });
