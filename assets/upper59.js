@@ -90,7 +90,7 @@ const Upper59=(()=>{
     bx0:Math.max(0,arm===0?0:Math.floor(Math.min(...p.filter(v=>v[0]<w).map(v=>v[0])))-4),
     bx1:Math.min(w,arm===1?w:Math.ceil(Math.max(...p.map(v=>v[0])))+4)};
   });
-  const m={key,w,h,top:upperTop,arms,mask,cores:new WeakMap()};maskCache.set(image,m);return m;
+  const m={key,w,h,top:upperTop,arms,mask,cores:new WeakMap(),tailoredCores:new WeakMap()};maskCache.set(image,m);return m;
  }
  function rebuildFlanks(ctx,rig,w,h){
   if(!flanks[rig.key])return;
@@ -140,15 +140,27 @@ const Upper59=(()=>{
   }
   ctx.putImageData(core,0,0);
  }
- function core(rig,source){
-  const saved=rig.cores.get(source);if(saved)return saved;
+ // Keep the rear hem and bag on the torso, but not the static patch
+ // of trousers below them. The real moving seat owns that material.
+ const belt67={
+  bodymiddle66rear:[[0,158],[13,158],[23,162],[37,166],[56,169],[68,168],
+   [76,173],[86,178],[95,176],[102,171],[109,164],[130,160]]
+ };
+ function core(rig,source,tailored=false){
+  const seam=tailored?belt67[rig.key]:null,cache=seam?rig.tailoredCores:rig.cores;
+  const saved=cache.get(source);if(saved)return saved;
   const c=make(rig.w,rig.top+1),ctx=c.getContext('2d'),hasImage=source instanceof HTMLImageElement;
   const r=hasImage?source.naturalHeight:source.height;
   const hi=Math.min(r,rig.top+1);
   ctx.drawImage(source,0,0,rig.w,hi,0,0,rig.w,hi);
   ctx.globalCompositeOperation='destination-out';ctx.drawImage(rig.mask,0,0);
   rebuildFlanks(ctx,rig,rig.w,c.height);
-  c.dataset.outfit59=(rig.key??'').replace(/66(?:front|rear|side)$/,'');rig.cores.set(source,c);return c;
+  if(seam){
+   ctx.globalCompositeOperation='destination-in';
+   cut(ctx,[[0,0],[rig.w,0],...seam.slice().reverse()]);
+   ctx.fillStyle='#fff';ctx.fill();
+  }
+  c.dataset.outfit59=(rig.key??'').replace(/66(?:front|rear|side)$/,'');cache.set(source,c);return c;
  }
  const rot=(x,y,a)=>{
   const cs=Math.cos(a),sn=Math.sin(a);return [x*cs-y*sn,x*sn+y*cs];
@@ -222,10 +234,11 @@ const Upper59=(()=>{
    c.restore();
   }
  }
- function paint(c,rig,upper,{motion,bearing,flip,paintGear}){
+ function paint(c,rig,upper,{motion,bearing,flip,paintGear,tailored67=false}){
   const {w,h,top,arms}=rig;
   const rear=bearing.rear;
-  if(motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
+  const cutAtBelt=tailored67&&Object.hasOwn(belt67,rig.key);
+  if(!cutAtBelt&&motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
    // At rest preserve the normal 0.58 composition, not a reconstruction.
    c.drawImage(upper,0,0,w,top+1,0,0,w,top+1);
    // Arms below the waist cut were removed from the leg atlas, put them
@@ -233,7 +246,7 @@ const Upper59=(()=>{
    for(const a of arms)if(a&&a.img.height>top+1)c.drawImage(a.img,0,top,w,a.img.height-top,0,top,w,a.img.height-top);
    paintGear?.(null);return;
   }
-  const whole=core(rig,upper);
+  const whole=core(rig,upper,cutAtBelt);
   const massPitch=(motion.mass?.pitch??0)*Math.min(1,h*.56/top);
   const chest=motion.chest*flip+motion.forward+massPitch,center=w*.50;
   // `top` is a texture cut, which lies near the knee on a long coat.

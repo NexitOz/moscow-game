@@ -63,7 +63,7 @@ const StrideArt53=(()=>{
    if(upper){ctx.globalCompositeOperation='destination-out';ctx.drawImage(upper.mask,0,-top);}
    return {image:leg,cuff:clamp(Math.round(h*cuff)-top,2,h-top-1),x:x*w,sole:sole*h-top};
   });
-  const result={key,top,w,h,legs,upper};cache.set(image,result);return result;
+  const result={key,top,w,h,legs,upper,art:image};cache.set(image,result);return result;
  }
  // Piecewise linear deformation in the original sprite's local axes. Width is
  // never warped; shoe/sole is drawn as a single unscaled patch.
@@ -126,7 +126,7 @@ const StrideArt53=(()=>{
   Visuals.soft(c,x,y+1,w*.52,4.7,'#17171062');
   if(physical){
    for(const f of physical.feet)if(f.plant)Visuals.soft(c,f.visible.planar[0]+1,f.visible.planar[1]+1,h*.069,2.4,'#12140fd0');
-   LegPaint62.draw(c,rig,sheet,physical,body,flip,newGait);
+   LegPaint62.draw(c,rig,sheet,physical,body,flip,newGait,args.previewWaist66?null:w);
   }
   c.save();c.translate(px,py);c.rotate(lean);c.scale(ux*flip,unit);
   c.translate(-sheet.w*.5,-sheet.h);
@@ -190,7 +190,7 @@ const StrideArt53=(()=>{
    }
    const paintGear=gear?motionHand59=>GearLook49.draw(c,{x:sheet.w*.5,y:sheet.h,h:sheet.h,w:sheet.w,
     key,dir:1,bearing57:body,motionHand59,...gear}):null;
-   Upper59.paint(c,sheet.upper,upper,{motion,bearing:body,flip,paintGear});
+   Upper59.paint(c,sheet.upper,upper,{motion,bearing:body,flip,paintGear,tailored67:newGait&&!args.previewWaist66});
   }else c.drawImage(upper,0,0,sheet.w,sheet.top+1,0,0,sheet.w,sheet.top+1);
   c.restore();
   if(gear&&!(body&&sheet.upper))GearLook49.draw(c,{x:px,y:py,h,w,key,dir:flip,pose:{angle:lean},bearing57:body,...gear});

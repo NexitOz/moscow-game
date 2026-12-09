@@ -184,7 +184,7 @@ const LegPaint62=(()=>{
   out.dataset.legAtlas62=leg.image.dataset.legAtlas62;out.dataset.cloth62='original';
   out.clothWidths64=widths;memory.set(leg.image,{out,material:material.image});return out;
  }
- function clothRings(A,J,B,base,tex,bend,waist=false){
+ function clothRings(A,J,B,base,tex,bend,waist=false,tailor=null){
   const thigh=unit(A,J),shin=unit(J,B),ntl=normal(thigh),nsl=normal(shin);
   const bisect=unit([0,0],[thigh[0]+shin[0],thigh[1]+shin[1]]);
   const r=Math.min(base*.64,Math.hypot(J[0]-A[0],J[1]-A[1])*.29,
@@ -193,8 +193,10 @@ const LegPaint62=(()=>{
   const samples=[
    // The gait atlas starts its trousers inside a shared waist, not at a
    // slice perpendicular to a thigh that can swing horizontally.
-   [0,waist?add(A,[0,-1],base*.45):add(A,thigh,-base*.14),waist?[1,0]:ntl,1.03],
-   [.17,lerp(A,I,.36),ntl,1.08],
+   // Match the winding of the thigh rings: the old horizontal root
+   // points the other way and can cross its own edges below the belt.
+   [0,tailor?.root??(waist?add(A,[0,-1],base*.45):add(A,thigh,-base*.14)),tailor?[-1,0]:waist?[1,0]:ntl,1.03],
+   [.17,lerp(A,I,.36),tailor?unit([0,0],[mix(-1,ntl[0],.78),ntl[1]*.78]):ntl,1.08],
    [.32,lerp(A,I,.72),ntl,.98],
    [.43,I,ntl,.87],
    [.48,lerp(lerp(I,J,.28),lerp(J,O,.28),.28),normal(unit(lerp(I,J,.28),lerp(J,O,.28))),.88],
@@ -207,7 +209,8 @@ const LegPaint62=(()=>{
   ];
   return samples.map(([t,p,n,f])=>{
    const profile=tex.clothWidths64[Math.round(t*(tex.height-1))];
-   const half=base*.5*f*mix(1,profile,.24);
+   const limbWidth=base*f*mix(1,profile,.24);
+   const half=(tailor&&t<.27?mix(tailor.width,limbWidth,t/.27):limbWidth)*.5;
    // A bent knee fills on the exposed side, without an unbounded miter or a
    // circular patch pasted onto two flat shafts. Art/articulation only.
    const cross=thigh[0]*shin[1]-thigh[1]*shin[0];
@@ -233,9 +236,9 @@ const LegPaint62=(()=>{
   polygon(c,[d0,d1,d2].map(expand));c.clip();c.transform(a,b,x,y,e,f);
   c.drawImage(img,0,0);c.restore();
  }
- function textile(c,A,J,B,base,img,far,waist){
+ function textile(c,A,J,B,base,img,far,waist,tailor){
   const u=unit(A,J),v=unit(J,B),bend=cap((1-u[0]*v[0]-u[1]*v[1])*.65,0,1);
-  const rings=clothRings(A,J,B,base,img,bend,waist);
+  const rings=clothRings(A,J,B,base,img,bend,waist,tailor);
   c.save();polygon(c,[...rings.map(q=>q.left),...rings.map(q=>q.right).reverse()]);c.clip();
   // Colour undercoat protects the silhouette in near-edge-on frames without
   // leaving the background visible through subpixel triangle joints.
@@ -255,6 +258,7 @@ const LegPaint62=(()=>{
   }
   if(far){c.fillStyle='rgba(15,13,9,.16)';c.fillRect(x,y,w,h);}
   c.restore();
+  return rings;
  }
  function waistCloth(c,model,base,tex){
   const [x,y]=model.pelvis,hips=model.feet.map(f=>f.visible.hip);
@@ -272,20 +276,93 @@ const LegPaint62=(()=>{
   c.closePath();c.clip();c.drawImage(tex,0,0,tex.width,Math.ceil(tex.height*.31),lo,top-1,hi-lo,lower-top+3);
   c.restore();
  }
- function draw(c,rig,sheet,model,body,flip,whole66=false){
+ // Per-view cut of the real waistband, seat and leading folds, in
+ // source pixels. The shared waistband follows garment width rather than
+ // two projected joints that can nearly coincide in a rear/side view.
+ const seat67=Object.freeze({
+  bodymiddle:{crop:[26,166,77,52],width:.585,bias:.018,top:.64,drop:.70},
+  bodymiddle66front:{crop:[33,170,64,52],width:.505,bias:0,top:.61,drop:.73},
+  bodymiddle66side:{crop:[34,171,56,50],width:.423,bias:-.016,top:.61,drop:.67},
+  bodymiddle66rear:{crop:[21,166,82,56],width:.609,bias:-.011,top:.61,drop:.78}
+ });
+ const seatImages67=new WeakMap();
+ function seatImage(art,spec){
+  if(seatImages67.has(art))return seatImages67.get(art);
+  const [x,y,w,h]=spec.crop,atlas=imageCanvas(w,h),c=atlas.getContext('2d');
+  c.drawImage(art,x,y,w,h,0,0,w,h);
+  // Soft lower join into both thigh meshes, not a second square of fabric.
+  const edge=c.createLinearGradient(0,0,0,h);
+  edge.addColorStop(0,'#000');edge.addColorStop(.69,'#000');
+  edge.addColorStop(.87,'#0008');edge.addColorStop(1,'#0000');
+  c.globalCompositeOperation='destination-in';c.fillStyle=edge;c.fillRect(0,0,w,h);
+  seatImages67.set(art,atlas);return atlas;
+ }
+ function tailoring(sheet,model,base,w,flip){
+  const spec=seat67[sheet.key];
+  if(!spec||!sheet.art||!Number.isFinite(w)||w<=0)return null;
+  const width=Math.max(base*1.31,w*spec.width),x=model.pelvis[0]+w*spec.bias*flip,y=model.pelvis[1];
+  const feet=[...model.feet].sort((a,b)=>a.visible.hip[0]-b.visible.hip[0]);
+  const tilt=cap((feet[1].visible.hip[1]-feet[0].visible.hip[1])/width,-.17,.17)*.41;
+  const shared=[null,null];
+  for(const [j,f] of feet.entries()){
+   const px=x+(j===0?-1:1)*width*.226;
+   shared[f.i]={root:[mix(f.visible.hip[0],px,.72),y-base*.41+(px-x)*tilt],width:width*.555};
+  }
+  return {x,y,width,tilt,cap:base*spec.top,drop:base*spec.drop,flip,shared,image:seatImage(sheet.art,spec)};
+ }
+ function pantsOutline(c,mesh){
+  // Use the very same visible leg polygons as the cloth passes. Do not
+  // feather the fabric onto the floor where a lifted thigh leaves room.
+  c.beginPath();
+  for(const rings of mesh){
+   let loop=[...rings.map(q=>q.left),...rings.map(q=>q.right).reverse()];
+   const winding=loop.reduce((q,p,i)=>{
+    const n=loop[(i+1)%loop.length];return q+p[0]*n[1]-p[1]*n[0];
+   },0);
+   if(winding<0)loop=loop.reverse();
+   c.moveTo(...loop[0]);for(const pt of loop.slice(1))c.lineTo(...pt);c.closePath();
+  }
+  c.clip();
+ }
+ function paintSeat(c,p,legs=null){
+  const {x,y,width,tilt,cap:up,drop,flip,image}=p;
+  const l=-width*.5,r=width*.5;
+  c.save();
+  if(legs)pantsOutline(c,legs);
+  c.translate(x,y);c.transform(flip,tilt*flip,0,1,0,0);
+  if(!legs){
+   // The solid part is the seat itself. Its edge turns into the upper
+   // thighs rather than leaving a horizontal rectangular flap.
+   c.beginPath();c.moveTo(l+width*.11,-up);c.lineTo(r-width*.10,-up);
+   c.quadraticCurveTo(r,0,r-width*.14,drop*.35);
+   c.quadraticCurveTo(0,drop*.34,l+width*.13,drop*.35);
+   c.quadraticCurveTo(l,0,l+width*.11,-up);c.closePath();c.clip();
+  }
+  c.beginPath();c.moveTo(l+width*.11,-up);c.quadraticCurveTo(0,-up-1,r-width*.10,-up);
+  c.bezierCurveTo(r,-up*.48,r,drop*.50,r-width*.12,drop);
+  c.quadraticCurveTo(0,drop+1,l+width*.11,drop);
+  c.bezierCurveTo(l,drop*.48,l,-up*.46,l+width*.11,-up);c.closePath();
+  c.clip();c.drawImage(image,l,-up,width,up+drop);
+  c.restore();
+ }
+ function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null){
   const ordered=[...model.feet].sort((a,b)=>whole66&&Math.abs(body?.u??0)>.16?
    a.hip[1]-b.hip[1]:a.planar[1]-b.planar[1]);
   // Both near and far sleeves share an anatomical depth order with their
   // thighs. During a step one boot cannot move the whole leg in front.
   const base=model.h*(rig.hem?.115:.121);
-  if(whole66){
+  const tailored=whole66?tailoring(sheet,model,base,garmentWidth,flip):null;
+  const mesh=tailored?[]:null;
+  if(whole66&&!tailored){
    const near=sheet.legs[ordered[1].i],material=sheet.trouserLegs?.[ordered[1].i]??near;
    waistCloth(c,model,base,texture(near,rig,ordered[1].i,material));
   }
+  if(tailored)paintSeat(c,tailored);
   for(let layer=0;layer<ordered.length;layer++){
    const f=ordered[layer],leg=sheet.legs[f.i],pts=f.visible;
    const shade=layer===0,tex=texture(leg,rig,f.i,sheet.trouserLegs?.[f.i]??leg);
-   textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66);
+   const rings=textile(c,pts.hip,pts.knee,pts.ankle,base,tex,shade,whole66,tailored?.shared[f.i]);
+   mesh?.push(rings);
    // Original rigid boot from the equipped sprite. Its sole pivot is the
    // exact debug dot; the cuff centre maps to the ankle solved above.
    const srcY=Math.max(0,leg.cuff-.5),qh=leg.image.height-srcY,span=Math.max(1,leg.sole-leg.cuff);
@@ -298,6 +375,7 @@ const LegPaint62=(()=>{
    c.drawImage(leg.image,0,srcY,leg.image.width,qh,-leg.x,srcY-leg.sole,leg.image.width,qh);
    c.restore();
   }
+  if(tailored)paintSeat(c,tailored,mesh);
  }
  function debug(c,m,hero,force=false){
   const state=hero&&globalThis.moscowRig62;
