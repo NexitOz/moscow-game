@@ -79,13 +79,13 @@ const {host,serve,instrumentation}=require('./test-v17.cjs');
   await load(battle);let full=await p.evaluate(()=>currentAttack().chance);assert.ok(full>0);
   assert.match(await key('attack').innerText(),new RegExp(full+'%'));
   const combat=()=>p.evaluate(()=>[Combat.maxAP(S),currentAttack().chance,currentAttack().min]);
-  const healthy=await combat();
-  await load({...battle,survival47:{last:battle.minute,fatigue:12,stumble:true},sokol41:{recoveryUntil:battle.minute+720}});
+  const healthy=await combat(), outfitted=await snap();
+  await load({...outfitted,survival47:{last:outfitted.minute,fatigue:12,stumble:true},sokol41:{...outfitted.sokol41,recoveryUntil:outfitted.minute+720}});
   assert.deepEqual(await combat(),healthy,'no attacks, accuracy or AP penalties from legacy fatigue');
-  await load({...battle,hunger:9,thirst:9});
+  await load({...outfitted,hunger:9,thirst:9});
   const hungry=await combat();assert.ok(hungry[0]<healthy[0]&&hungry[1]<healthy[1],'needs still affect combat');
   await pulse();assert.ok(await key('p47:wait30').isDisabled());assert.ok(await key('p47:sleep360').isDisabled());
-  await load({...battle,minute:1320});const night=await p.evaluate(()=>currentAttack().chance);assert.ok(night>0&&night<full,[night,full]);
+  await load({...outfitted,minute:1320,survival47:{...outfitted.survival47,last:1320}});const night=await p.evaluate(()=>currentAttack().chance);assert.ok(night>0&&night<full,[night,full]);
   assert.match(await key('attack').innerText(),new RegExp(night+'%'));await shot('05-night-combat');
   console.log('blackout preserves consequences without a timed fatigue penalty');
   const gang={...basic,zone:'park41',x:13,y:20,minute:640,hunger:1,thirst:1,
