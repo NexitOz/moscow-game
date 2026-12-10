@@ -7,27 +7,29 @@ const Sokol41=(()=>{
   park41:['Сокольники · парк','СТАРЫЕ АЛЛЕИ · ПОВЕРХНОСТЬ','За мокрыми фонарями расходятся аллеи. У дальнего павильона видны огонь и несколько фигур, а на дорожках рядом уже никто не ходит.'],
   yard41:['Русаковский двор','ТРАМВАЙНЫЙ РЕМОНТНЫЙ ДВОР · ПОВЕРХНОСТЬ','Укрытия из пустых вагонов и стеллажей. Между путями можно обойти двор с любой стороны, но часть ящиков ещё не успели проверить.']
  };
- const ids=Object.keys(defs), active=z=>Object.hasOwn(defs,z);
- const info=Object.fromEntries(ids.map(z=>{const [name,tag,blurb]=defs[z];return [z,{name,tag,blurb,actions:[]}];}));
+ const extras=typeof Gangs79!=='undefined'?Gangs79:null;
+ const ids=[...Object.keys(defs),...(extras?.ids||[])], active=z=>Object.hasOwn(defs,z)||!!extras?.active(z);
+ const info={...Object.fromEntries(Object.keys(defs).map(z=>{const [name,tag,blurb]=defs[z];return [z,{name,tag,blurb,actions:[]}];})),...extras?.info};
  const layout=Object.freeze({w:2540,h:1440,cols:42,rows:40,ox:1260,oy:210,dx:50,dy:24,mini:[10,580,2520,820]});
  const bounds=()=>({minX:-8,maxX:55,minY:-8,maxY:55});
  const point=(x,y)=>[layout.ox+(x-y)*layout.dx,layout.oy+(x+y)*layout.dy];
  function floor(z,x,y){
   const [u,v]=point(x,y);
-  const lip=z==='park41'?656+.055*Math.abs(u-1160):z==='yard41'?654:z==='sokol41'?684:626;
+  const lip=extras?.active(z)?714:z==='park41'?656+.055*Math.abs(u-1160):z==='yard41'?654:z==='sokol41'?684:626;
   return u>=72&&u<=2468&&v>=lip&&v<=1389;
  }
  const gate=(a,x,y,n,kind='local')=>({a,x,y,n,kind,cells:[[x-1,y],[x,y+1],[x-1,y+1],[x+1,y]]});
  const gates={
+  ...extras?.gates,
   surfacesokol41:[gate('go:sokol41',12,11,'М • Спуститься'),gate('citymap',6,24,'На карту Москвы','world'),gate('go:park41',11,30,'В парк'),gate('go:yard41',30,12,'В трамвайный двор')],
   sokol41:[gate('go:surfacesokol41',9,22,'На Сокольническую площадь')],
   park41:[gate('go:surfacesokol41',7,22,'На Сокольническую площадь'),gate('go:yard41',30,13,'Тропа к трамвайному двору')],
   yard41:[gate('go:surfacesokol41',7,22,'На Сокольническую площадь'),gate('go:park41',30,13,'К парковым аллеям')]
  };
- const spawn={'surfacesokol41:citymap':[7,19],'sokol41:surfacesokol41':[11,22],'surfacesokol41:sokol41':[14,12],
+ const spawn={...extras?.spawn,'surfacesokol41:citymap':[7,19],'sokol41:surfacesokol41':[11,22],'surfacesokol41:sokol41':[14,12],
   'park41:surfacesokol41':[9,22],'surfacesokol41:park41':[12,28],'yard41:surfacesokol41':[9,22],'surfacesokol41:yard41':[28,12],
   'park41:yard41':[28,13],'yard41:park41':[28,13]};
- const obstacles=Object.freeze({
+ const obstacles=Object.freeze({...extras?.obstacles,
   sokol41:[{x:12,y:15,kind:'solid'},{x:17,y:12,kind:'solid'},{x:22,y:13,kind:'solid'},{x:17,y:25,kind:'cover'}],
   surfacesokol41:[{x:9,y:23,kind:'cover'},{x:20,y:12,kind:'cover'},{x:23,y:17,kind:'solid'},{x:14,y:20,kind:'cover'}],
   park41:[{x:15,y:16,kind:'cover'},{x:17,y:15,kind:'solid'},{x:19,y:23,kind:'cover'},{x:25,y:13,kind:'cover'},{x:12,y:24,kind:'cover'}],
@@ -114,11 +116,12 @@ const Sokol41=(()=>{
    else s.enemy=null;
   }
  }
- const allowed=(s,z)=>active(z)&&(z==='surfacesokol41'||s.red40?.arrived===true||s.red40?.parcel==='sent');
+ const allowed=(s,z)=>active(z)&&(extras?.active(z)||z==='surfacesokol41'||s.red40?.arrived===true||s.red40?.parcel==='sent');
  function event(s){return m(s).events?.[s.zone]||null;}
  function arrival(s,rng=Math.random){
   if(s.onMap||!active(s.zone))return null;
   const state=m(s);state.shiftAt=s.minute;
+  if(extras?.active(s.zone))return extras.arrive(s,state);
   const sites=siteCoords[s.zone];if(!sites||!allowed(s,s.zone))return null;
   const v=m(s),prior=event(s);
   if(prior&&(!['closed','missed'].includes(prior.phase)||day(s)<=prior.day))return prior;
@@ -132,7 +135,7 @@ const Sokol41=(()=>{
   v.events[s.zone]=e;return e;
  }
  function tick(s,x,y){
-  const e=event(s);if(!e||!['idle','open'].includes(e.phase))return null;
+  const e=event(s);if(!e||e.kind==='hold79'||!['idle','open'].includes(e.phase))return null;
   const d=between({x,y},{x:e.site[0],y:e.site[1]});
   if(e.phase==='idle'&&d<=7){e.phase='open';return {log:scene(e)?scene(e).title+'. Подойди разобраться, пока не поздно.':e.kind==='rescue'&&e.count===3?'Из-за ящиков зовёт торговец. У тележки трое налётчиков.':cardInfo[e.kind].notice,noticed:true};}
   if(e.kind==='rescue'&&e.phase==='open'&&d>2&&d<=9&&++e.steps>=(scene(e)?.limit||26)){e.phase='missed';record(s,e,'missed','Налётчики увели торговца, пока ты обходил тележку.');return {log:'Тележка брошена. Налётчики увели торговца, пока ты обходил место.'};}
@@ -155,8 +158,9 @@ const Sokol41=(()=>{
   if(!active(s.zone))return [];
   const clock=((s.minute||0)%1440+1440)%1440,late=clock<410||clock>=1110;
   const e=event(s);
-  const people=locs[s.zone].filter(p=>(!p.night||late)&&(p.a!=='sok-ledger'||m(s).brief)).map((p,i)=>resident(s,p,i));
+  const people=(locs[s.zone]||[]).filter(p=>(!p.night||late)&&(p.a!=='sok-ledger'||m(s).brief)).map((p,i)=>resident(s,p,i));
   const loot=Object.values(m(s).loot||{}).filter(o=>o.zone===s.zone&&!s.flags?.[o.id]).map(o=>({a:o.id,n:o.title,x:o.x,y:o.y,corpse:true,sokBody:true}));
+  if(extras?.active(s.zone))return [...extras.points(s,e),...loot];
   if(e&&['open','reward'].includes(e.phase))people.push({a:'sok-incident',n:e.phase==='reward'?'Торговец · награда':title(e),x:e.site[0],y:e.site[1],sprite:e.kind==='rescue'?'zoya':e.kind==='gang'?'bodycoat':null,event41:true});
   return [...people,...loot];
  }
@@ -195,10 +199,11 @@ const Sokol41=(()=>{
    const med=(e.variant+foe.slot41)%3===0;
    if(typeof Loot27!=='undefined'&&typeof Gear49!=='undefined')Loot27.seed(s,foe);
    const l=foe.loadout, ammo=l&&Arsenal22.get(l.weapon).ammo;
-   registerCache(s,e,foe,foe.slot41+1,e.kind==='gang'?2:1,{[l?.weapon||'pistol']:1,[l?.clothing||(foe.slot41%2?'coat':'raiderjacket')]:1,...(l?.reserve?{[ammo]:l.reserve}:{...(!l&&!med?{rounds:2}:{})}),...(med?{rag:1}:{})});
+   registerCache(s,e,foe,foe.slot41+1,e.kind==='gang'?2:1,{[l?.weapon||'pistol']:1,[l?.clothing||(foe.slot41%2?'coat':'raiderjacket')]:1,...(l?.reserve?{[ammo]:l.reserve}:{...(!l&&!med?{rounds:2}:{})}),...(e.kind==='hold79'?extras.pockets(s,e,foe):med?{rag:1}:{})});
   }
   const next=e.foes.find(x=>x.hp>0);
   if(next){next.round=foe.round;return {next,log:'Один противник повержен. В схватке ещё '+e.foes.filter(x=>x.hp>0).length+'.'};}
+  if(e.kind==='hold79')return extras.defeat(s,e);
   e.phase=e.kind==='rescue'?'reward':'closed';
   if(e.kind==='dogs')soldierCache(s,e);
   if(e.kind==='rescue')record(s,e,'rescued','Торговца отбили в пошаговом бою.');
@@ -207,11 +212,14 @@ const Sokol41=(()=>{
  }
  function canRetreat(s){
   const e=event(s);
-  return e?.phase==='fight'&&enemy(s.enemy)&&s.hp>0&&s.ap>=2&&between(s,{x:e.site[0],y:e.site[1]})>=8&&other(s).every(f=>between(s,f)>2)&&between(s,s.enemy)>2;
+  return e?.phase==='fight'&&enemy(s.enemy)&&s.hp>0&&s.ap>=2&&(e.kind==='hold79'?extras.canRetreat(s,e):between(s,{x:e.site[0],y:e.site[1]})>=8&&other(s).every(f=>between(s,f)>2)&&between(s,s.enemy)>2);
  }
  function retreat(s){
   if(!canRetreat(s))return false;
-  const e=event(s);e.phase=e.kind==='rescue'?'missed':'closed';record(s,e,'retreated',e.kind==='rescue'?'Торговец остался с налётчиками.':'Встреча не закончилась победой.');s.enemy=null;s.ap-=2;s.stance='stand';return true;
+  const e=event(s);
+  if(e.kind==='hold79')extras.retreat(s,e);
+  else{e.phase=e.kind==='rescue'?'missed':'closed';record(s,e,'retreated',e.kind==='rescue'?'Торговец остался с налётчиками.':'Встреча не закончилась победой.');}
+  s.enemy=null;s.ap-=2;s.stance='stand';return true;
  }
  function nearby(s,id){
   const p=at(s,id);return !!p&&!s.onMap&&!s.enemy&&s.hp>0&&between(s,p)<=(p.sprite||p.corpse||p.event41?1:0);
@@ -227,6 +235,7 @@ const Sokol41=(()=>{
  function resolve(s,id,key){
   if(!nearby(s,id))return null;
   const e=event(s),v=m(s);
+  if(extras?.active(s.zone))return extras.resolve(s,e,id,key);
   if(id==='sok-sokol'&&key==='report'&&v.brief&&v.record&&!v.report){
    v.report=true;return {xp:75,log:'Сокол принял журнал. Следующий контакт — Мила на Преображенской площади. Путь вдоль рельсов открыт из трамвайного двора.'};
   }
@@ -274,6 +283,7 @@ const Sokol41=(()=>{
   return null;
  }
  function goal(s){
+  if(extras?.active(s.zone))return extras.goal(s);
   const v=m(s),e=event(s);
   if(e?.phase==='reward')return 'Спасённый торговец ждёт у тележки.';
   if(e?.phase==='open')return title(e)+'. Подойди, чтобы решить, что делать.';
@@ -284,6 +294,7 @@ const Sokol41=(()=>{
  const b=(name,key,style='')=>({name,action:'sok41:'+key,style});
  function panel(s,id){
   const p=at(s,id);if(!p)return null;
+  if(extras?.active(s.zone))return extras.panel(s,event(s),id);
   const v=m(s),e=event(s), back={name:'Отойти',action:'act:dismiss'};
   const view=(text,opts=[],voice=null)=>({title:p.n,text,opts:[...opts,back],voice,sprite:p.sprite});
   if(id==='sok-incident'){

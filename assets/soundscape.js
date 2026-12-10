@@ -29,7 +29,7 @@ const Soundscape=(()=>{
   'rok45-street':['gravel','surface'],'rok45-market':['tile','station','station'],'rok45-loop':['metal','sortyard','service'],'rok45-clinic':['tile','station','service'],'rok45-pass':['metal','surface','service'],
   'cherk44-street':['gravel','surface'],'cherk44-platform':['tile','station','station'],'cherk44-relay':['metal','service','service'],
   'east43-street':['gravel','surface'],'east43-market':['tile','station','station'],'east43-yard':['metal','sortyard','service'],
-  surfacesokol41:['tile','surface'],park41:['gravel','surface','surface'],yard41:['metal','sortyard','service'],sokol41:['tile','station','station'],
+  weigh79:['metal','sortyard','service'],cable79:['gravel','sortyard','service'],surfacesokol41:['tile','surface'],park41:['gravel','surface','surface'],yard41:['metal','sortyard','service'],sokol41:['tile','station','station'],
   surfaceredgate:['tile','surface'],surfaceredvillage:['tile','surface'],redgate:['tile','station','station'],redrelay:['metal','service','service'],redvillage:['tile','station','hubslow34'],
   surfaceprospekt:['gravel','surface'],surfacevdnh:['tile','surface'],surfacebotanic:['gravel','surface'],surfacesviblovo:['tile','surface'],surfacebabush:['tile','surface'],surfacemedved:['gravel','surface'],surfacerizh:['gravel','surface'],surfacesukha:['gravel','surface'],
   surfaceturg34:['gravel','surface'],turg34:['tile','station'],market34:['tile','sortyard','station'],

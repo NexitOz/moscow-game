@@ -812,7 +812,7 @@ function travel(z){
  if(KurskWorld50.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z===KurskWorld50.street)CityTravel30.onAscent('5.71');return;}
  if(District48.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z==='kitay48-street'||z==='surfaceprospekt')CityTravel30.onAscent(Surface30.bySurface(z).id);return;}
  if(StartRoute46.instant(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);return;}
- if(Rok45.active(z)||Rok45.active(S.zone)||Cherk44.active(z)||Cherk44.active(S.zone)||East43.active(z)||East43.active(S.zone)||Sokol41.active(z)&&Sokol41.active(S.zone)||Surface30.active(z)||Surface30.active(S.zone)||Hub34.active(z)&&Hub34.active(S.zone)){const from=S.zone;S.minute+=1;enterZone(z,from);if(Surface30.active(z)||z===East43.street||z===Cherk44.street||z===Rok45.street)CityTravel30.onAscent(Surface30.bySurface(z).id);return;}
+ if(Gangs79.active(z)||Gangs79.active(S.zone)||Rok45.active(z)||Rok45.active(S.zone)||Cherk44.active(z)||Cherk44.active(S.zone)||East43.active(z)||East43.active(S.zone)||Sokol41.active(z)&&Sokol41.active(S.zone)||Surface30.active(z)||Surface30.active(S.zone)||Hub34.active(z)&&Hub34.active(S.zone)){const from=S.zone;S.minute+=1;enterZone(z,from);if(Surface30.active(z)||z===East43.street||z===Cherk44.street||z===Rok45.street)CityTravel30.onAscent(Surface30.bySurface(z).id);return;}
  const leg={kind:'metro',route:'metro',from:S.zone,to:z,mins:(z==='vdnh'||S.zone==='vdnh')?18:Field27.active(z)||Field27.active(S.zone)||z==='medved'||S.zone==='medved'?9:3};
  const event=RoadScene25.metro(leg.from,z)?Road25.plan(leg):null;
  if(event){beginRoad25(leg,event);return;}
@@ -1792,7 +1792,7 @@ function mapView(preview=false){
  const route=arrayMarker(), label=traveling?'В пути · '+Math.floor(((j||free.j).p||0)*100)+'%':'Коснись места на карте';
  return '<div class="map26-frame'+(traveling?' enroute':'')+'" '+(j?'data-route="'+j.route+'"':'')+'>'+map+'<div class="map26-heading"><div>ПОЛЕВОЙ АТЛАС <span>01 / ПОВЕРХНОСТЬ</span></div><h2>Москва · Три вокзала</h2></div>'+compass+
  (!traveling?'<div class="map26-tools">'+B(mapZoom26?'−':'+','mapzoom','map26-zoom').replace('<button','<button aria-label="'+(mapZoom26?'Отдалить карту':'Приблизить карту')+'" aria-pressed="'+mapZoom26+'"')+'</div>':'')+
- (!traveling?B('Вся Москва','cityopen','map29-city-shortcut',!Moscow29.has(S)):'')+
+ (!traveling?B('Вся Москва','cityopen','map29-city-shortcut',!Moscow29.has(S))+(!Moscow29.has(S)?'<span class="atlas-hint79">'+Moscow29.status(S)+'</span>':''):'')+
  '<div class="map26-foot"><span><i></i> Твоя позиция</span>'+route+'<strong id="worldprogress">'+label+'</strong></div></div>';
  function arrayMarker(){
   if(j) return '<span class="map26-leg-live '+model.routes[j.route].tone+'"><i></i> '+model.routes[j.route].name+'</span>';
@@ -1897,7 +1897,7 @@ function render(){
   if(e.id===TagRisk51.foe)extra+=B('Отойти <small>2 ОД</small>','tg51evade','road-exit-btn',S.ap<2);
   if(roadOn())extra+=B(roadBack33()?'Вперёд':'К выходу','roadexit','road-exit-btn',S.ap<mc&&!roadGateAt(S.x,S.y));
   if(roadBack33())extra+=B('Отступить','roadback33','road-exit-btn',S.ap<mc&&!roadGateAt(S.x,S.y));
-  if(Sokol41.enemy(e))extra+=B('Оторваться <small>2 ОД</small>','sokretreat','',!Sokol41.canRetreat(S));
+  if(Sokol41.enemy(e))extra+=B((Gangs79.active(S.zone)?'Отступить у выхода':'Оторваться')+' <small>2 ОД</small>','sokretreat','',!Sokol41.canRetreat(S));
   if(S.inventory.grenade41>0)extra+=B('Граната ×'+S.inventory.grenade41+' <small>4 ОД</small>','use:grenade41','',S.ap<4||line.blocked||line.distance>5);
   if(wR)extra+=B('Перезарядка <small>2 ОД</small>','reload','',S.ap<2||mag()>=w.w.capacity||!stock());
   const contact=S.enemy?.warning31||S.enemy?.apex?.warning?'СМЕНИ ПОЗИЦИЮ':wR?(line.blocked?'ПРЕГРАДА':line.cover?'ЦЕЛЬ В УКРЫТИИ':line.distance>reachGun()?'ВНЕ ДАЛЬНОСТИ':Daylight47.ranged(S,line.distance)<0?'СЛАБЫЙ СВЕТ':'ЛИНИЯ ОТКРЫТА'):(human?'ЧЕЛОВЕК':'БЛИЖНИЙ БОЙ');
@@ -2050,6 +2050,7 @@ document.addEventListener('click',ev=>{
   const r=Sokol41.resolve(S,inTalk,k);
   if(r){
    say(r.log);if(r.xp)xp(r.xp);
+   if(r.goods)for(const [name,count] of Object.entries(r.goods))get(name,count);
    if(k==='report'&&inTalk==='sok-sokol')Film42.checkpoint(S,'sokol',S.red40?.outcome==='quiet'?'quiet':'answer');
    if(r.foe){const flag=q('#sok-alert41');if(flag)flag.hidden=true;sokBannerUntil41=0;beginBattle('sokol',r.foe);}
    if(r.dream||r.gift||r.closed){inTalk=false;drawerOpen=false;}
@@ -2676,7 +2677,7 @@ function draw(){
   const [tx,ty]=iso(t.x,t.y), tall=t.kind==='solid';
   renderers.push({y:ty,draw:()=>{
    if(S.zone==='depot'&&tall)Depot22.barrier(g,tx,ty,t.x===7?'screen':'concrete',t.y);
-   else if(Rok45.active(S.zone)||Cherk44.active(S.zone)||East43.active(S.zone)){
+   else if(Gangs79.active(S.zone)||Rok45.active(S.zone)||Cherk44.active(S.zone)||East43.active(S.zone)){
     const index=Math.abs(t.x*7+t.y)%5;
     if(tall&&index===0)Depot22.barrier(g,tx,ty,'screen',t.y);
     else drawProp({sprite:tall?(index%2?'crates':'dispatch'):['suitcase','crates','radiobox','valve','crates'][index],x:tx,y:ty,h:tall?74:47},act);

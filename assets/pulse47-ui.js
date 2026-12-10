@@ -9,7 +9,7 @@ function travelBusy47(){
  return !!(S.journey||S.explore28?.j||S.city30?.trip||S.city30?.discovery);
 }
 function surface47(){
- if(!S.onMap)return ['square','yard','depot','roadyard','draincache','railcache','raiderden','park41','yard41','rok45-street','rok45-loop','east43-street','cherk44-street','mir-garden','kitay48-street','kursk50-street','kursk50-yard','tag51-street'].includes(S.zone)||S.zone.startsWith('surface');
+ if(!S.onMap)return ['square','yard','weigh79','cable79','depot','roadyard','draincache','railcache','raiderden','park41','yard41','rok45-street','rok45-loop','east43-street','cherk44-street','mir-garden','kitay48-street','kursk50-street','kursk50-yard','tag51-street'].includes(S.zone)||S.zone.startsWith('surface');
  return true;
 }
 function terrain47(){

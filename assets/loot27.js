@@ -9,7 +9,7 @@ const Loot27=(()=>{
  const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const spec=id=>has(defs,id)?defs[id]:null;
  const sokSpec=e=>['sokraider41','sokgang41'].includes(e?.id)?{weapon:e.id==='sokraider41'&&e.slot41===1?'carbine':'pistol',clothing:e.slot41===1?(e.id==='sokraider41'?'vest':'coat'):'raiderjacket',loaded:3,reserve:2,armor:e.slot41===1?(e.id==='sokraider41'?3:1):2}:null;
- const specFor=e=>spec(e?.id)||sokSpec(e);
+ const specFor=e=>spec(e?.id)||(typeof Gangs79!=='undefined'?Gangs79.kit(e):null)||sokSpec(e);
  const number=(n,max)=>Number.isInteger(n)?Math.min(max,Math.max(0,n)):0;
  function seed(s,e){
   arm(e);if(typeof Gear49==='undefined'||!specFor(e))return e;

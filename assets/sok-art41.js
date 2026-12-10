@@ -2,9 +2,10 @@
 // World simulation and presentation, independent from the club and from the older chapters.
 function sokPanel41(){
  const p=Sokol41.panel(S,inTalk);if(!p)return '';
- const b=p.opts.map(x=>B(x.name,x.action,x.style));
+ const b=p.opts.map(x=>B(x.name,x.action,x.style,!!x.disabled));
+ const terms=p.hold79?'<div class="loot-hint"><b>Людей в банде: '+p.hold79.count+'</b><br>Кошелёк: '+Economy43.money(p.hold79.wallet)+(p.hold79.short?'<br>Не хватает: '+Economy43.money(p.hold79.short):'')+'</div>':'';
  const attrs=p.voice?' data-speech="'+p.voice+'"':'';
- return '<section class="vdnh-brief"'+attrs+'><div class="tag">'+zones[S.zone].tag+'</div><h3>'+p.title+'</h3><p>'+p.text+'</p>'+(p.voice?'<small>«'+spoken(p.voice)+'»</small>'+voiceButton():'')+'<div class="choice-lines">'+b.join('')+'</div></section>';
+ return '<section class="vdnh-brief"'+attrs+'><div class="tag">'+zones[S.zone].tag+'</div><h3>'+p.title+'</h3><p>'+p.text+'</p>'+(p.voice?'<small>«'+spoken(p.voice)+'»</small>' +voiceButton():'')+terms+'<div class="choice-lines">'+b.join('')+'</div></section>';
 }
 function paintSokol41(renderers,hero,fx,now){
  const z=S.zone,e=Sokol41.event(S),calm=!ambientOn;
@@ -14,7 +15,7 @@ function paintSokol41(renderers,hero,fx,now){
   park41:[[540,790,215,'#ac875b26'],[1520,970,230,'#5b929124']],
   yard41:[[1950,925,264,'#d7a3642f'],[512,836,190,'#b172492b']]
  };
- for(const [x,y,w,c] of pools[z])lightPool(x,y,w,c);
+ for(const [x,y,w,c] of (pools[z]||Gangs79.lights[z]||[]))lightPool(x,y,w,c);
  for(const [i,p] of Sokol41.points(S).entries()){
   if(p.event41||p.sokBody)continue;
   if(sleepAt47(p.a)){const [x,y]=iso(p.x,p.y);renderers.push({y,draw:()=>drawSleepingPlace47(p,x,y)});continue;}
@@ -45,7 +46,7 @@ function paintSokol41(renderers,hero,fx,now){
    }});
   }
  }
- if(!e||!['open','reward','fight'].includes(e.phase))return;
+ if(!e||e.kind==='hold79'||!['open','reward','fight'].includes(e.phase))return;
  const [cx,cy]=e.site,[x,y]=iso(cx,cy);
  if(e.kind==='rescue'){
   const tremble=calm?0:Math.sin(now/172)*1.6;

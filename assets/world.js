@@ -18,7 +18,7 @@ const World=Object.freeze({
   ...Cherk44.gates,
   ...Rok45.gates,
   'cherk44-street':[...Cherk44.gates['cherk44-street'],Rok45.chGate],
-  'east43-yard':[...East43.gates['east43-yard'],Cherk44.eastGate],
+  'east43-yard':[...East43.gates['east43-yard'],Cherk44.eastGate,Gangs79.entry['east43-yard']],
   yard41:[...Sokol41.gates.yard41,East43.sokGate],
   market34:[...Hub34.gates.market34,Red40.marketGate],
   turg34:[...Hub34.gates.turg34,District48.turgGate],
@@ -38,7 +38,7 @@ const World=Object.freeze({
   depot:[{a:'go:vdnh',x:0,y:10,lx:315,ly:521,axis:'x',n:'К ВДНХ',kind:'local'}],
   prospekt:[...Surface30.ascent('prospekt'),{a:'go:station',x:0,y:5,lx:212,ly:397,n:'Перегон Кольцевой · Комсомольская',kind:'local',rail:true},{a:'go:post',x:7,y:1,lx:857,ly:435,n:'Диспетчерская',kind:'local'},District48.ringGate],
   post:[{a:'go:prospekt',x:0,y:5,n:'В зал станции',kind:'local'}],
-  yard:[{a:'map',x:0,y:6,n:'В город',kind:'world'}]
+  yard:[{a:'map',x:0,y:6,n:'В город',kind:'world'},Gangs79.entry.yard]
  },
  spawn:{...Surface30.spawns,...House74.spawn,...Hub34.spawn,...Red40.spawn,...Sokol41.spawn,...East43.spawn,...Cherk44.spawn,...Rok45.spawn,...Field27.spawn,"babush:medved":[12,3],"medved:babush":[2,8],...StartRoute46.spawn,...District48.spawn,...KurskWorld50.spawn,...TagWorld51.spawn,'service:station':[1,4],'service:relay':[6,3],'relay:service':[1,4],'square:world':[6,0],'yard:world':[0,5],'prospekt:station':[1,5],'post:prospekt':[1,5],'prospekt:post':[6,1],'vdnh:prospekt':[1,5],'prospekt:vdnh':[6,3],'depot:vdnh':[1,10],'vdnh:depot':[6,3],'botanic:vdnh':[2,8],'vdnh:botanic':[5,1]},
  threats:{service:{id:'pump',flag:'rat',x:5,y:2,hp:18,name:'Мутировавшая крыса'},yard:{id:'yard',flag:'yardrat',x:5,y:3,hp:14,name:'Мутант из вагона'}}
