@@ -622,10 +622,10 @@ const LegPaint62=(()=>{
   c.globalCompositeOperation='destination-in';c.fillStyle=edge;c.fillRect(0,0,w,h);
   seatImages67.set(art,atlas);return atlas;
  }
- function tailoring(sheet,model,base,w,flip,neutralProfile){
+ function tailoring(sheet,model,base,w,flip,neutralProfile,steady77=false){
   const spec=seat67[sheet.key];
   if(!spec||!sheet.art||!Number.isFinite(w)||w<=0)return null;
-  const width=Math.max(base*1.31,w*(neutralProfile?mix(.445,.60,Math.abs(Math.sin(model.yaw))):spec.width)),
+  const width=Math.max(base*1.31,w*(neutralProfile?(steady77?.545:mix(.445,.60,Math.abs(Math.sin(model.yaw)))):spec.width)),
    x=model.pelvis[0]+(neutralProfile?0:w*spec.bias*flip),y=model.pelvis[1];
   const feet=[...model.feet].sort((a,b)=>a.visible.hip[0]-b.visible.hip[0]);
   const tilt=cap((feet[1].visible.hip[1]-feet[0].visible.hip[1])/width,-.17,.17)*.41;
@@ -671,13 +671,13 @@ const LegPaint62=(()=>{
   c.clip();c.drawImage(image,l,-up,width,up+drop);
   c.restore();
  }
- function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null,seatSource=null,joined70=false,volume71=false){
+ function draw(c,rig,sheet,model,body,flip,whole66=false,garmentWidth=null,seatSource=null,joined70=false,volume71=false,steady77=false){
   const ordered=[...model.feet].sort((a,b)=>whole66&&Math.abs(body?.u??0)>.16?
    a.hip[1]-b.hip[1]:a.planar[1]-b.planar[1]);
   // Both near and far sleeves share an anatomical depth order with their
   // thighs. During a step one boot cannot move the whole leg in front.
   const base=model.h*(rig.hem?.115:.121);
-  const tailored=whole66?tailoring(seatSource??sheet,model,base,garmentWidth,flip,!!seatSource):null;
+  const tailored=whole66?tailoring(seatSource??sheet,model,base,garmentWidth,flip,!!seatSource,steady77):null;
   const mesh=tailored?[]:null;
   if(whole66&&!tailored){
    const near=sheet.legs[ordered[1].i],material=sheet.trouserLegs?.[ordered[1].i]??near;

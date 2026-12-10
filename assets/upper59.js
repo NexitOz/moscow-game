@@ -256,11 +256,25 @@ const Upper59=(()=>{
    c.restore();
   }
  }
- function paint(c,rig,upper,{motion,bearing,flip,paintGear,tailored67=false,coatTurn=null}){
+ function head77(c,whole,w,headY,fit){
+  // Ease the separate skull projection back into the existing neckline.
+  // Overlaps are subpixel; no cut-out split when leaning over the pelvis.
+  const count=11;
+  for(let i=0;i<count;i++){
+   const a=headY*i/count,b=headY*(i+1)/count,y=(a+b)*.5;
+   const f=1-ease(clamp((y/headY-.59)/.44,0,1));
+   const scale=mix(1,fit.headScale,f);
+   c.save();c.translate(mix(fit.sourceHead,fit.headX,f),0);
+   c.scale(scale,1);c.translate(-fit.sourceHead,0);
+   const lo=Math.max(0,a-.46),hi=Math.min(headY+1,b+(i+1===count?1:.46));
+   band(c,whole,w,lo,hi-lo);c.restore();
+  }
+ }
+ function paint(c,rig,upper,{motion,bearing,flip,paintGear,tailored67=false,coatTurn=null,fit77=null}){
   const {w,h,top,arms}=rig;
   const rear=bearing.rear;
   const cutAtBelt=tailored67&&Object.hasOwn(belt67,rig.key);
-  if(!coatTurn&&!cutAtBelt&&motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
+  if(!fit77&&!coatTurn&&!cutAtBelt&&motion.weight.activity<.005&&(motion.mass?.activity??0)<.005&&Math.abs(motion.hem63?.x??0)+Math.abs(motion.hem63?.y??0)<.0008){
    // At rest preserve the normal 0.58 composition, not a reconstruction.
    c.drawImage(upper,0,0,w,top+1,0,0,w,top+1);
    // Arms below the waist cut were removed from the leg atlas, put them
@@ -271,7 +285,7 @@ const Upper59=(()=>{
   const painted=coatTurn?null:core(rig,upper,cutAtBelt);
   const whole=coatTurn??{image:painted,x:0,y:0,h:painted.height};
   const massPitch=(motion.mass?.pitch??0)*Math.min(1,h*.56/top);
-  const chest=motion.chest*flip+motion.forward+massPitch,center=w*.50;
+  const chest=motion.chest*flip+motion.forward+massPitch,center=motion.pelvisPivotX??w*.50;
   // `top` is a texture cut, which lies near the knee on a long coat.
   // A physical pose supplies the actual pelvis pivot in source space.
   const pivotY=motion.pelvisPivotY??top;
@@ -280,14 +294,14 @@ const Upper59=(()=>{
   const tuned=joints(rig,motion,bearing,flip);
   const far=rear?0:1,near=1-far;
   if(arms[far])paintArm(c,arms[far],tuned[far]);
-  const headY=Math.round(h*.162),headX=w*.55,headRoll=motion.head*flip+(motion.mass?.head??0);
+  const headY=Math.round(h*.162),headX=fit77?.headX??w*.55,headRoll=motion.head*flip+(motion.mass?.head??0);
   clothBody(c,whole,w,h,top,headY,motion.hem63);
   c.save();c.translate(headX,headY);c.rotate(headRoll);c.translate(-headX,-headY);
-  band(c,whole,w,0,headY+1);
+  if(fit77)head77(c,whole,w,headY,fit77);else band(c,whole,w,0,headY+1);
   c.restore();
   if(arms[near])paintArm(c,arms[near],tuned[near]);
   const grip=tuned[1]??tuned[0],handRig={dx:(grip?.delta[0]||0)/h,dy:(grip?.delta[1]||0)/h,
-   angle:(grip?.angle||0)*.62,headAngle:headRoll};
+   angle:(grip?.angle||0)*.62,headAngle:headRoll,headX:fit77?fit77.headX:null};
   paintGear?.(handRig);
   c.restore();
  }
