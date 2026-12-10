@@ -400,7 +400,7 @@ function queueHoundArt74(queue,now){
    queue.push({y:v,draw:()=>Hound74Art.draw(g,u,v,{image:img,authored:img===actors.hound74,face:iso(S.x,S.y)[0]>=u?1:-1,now,wait:true})});
   }else if(p.a==='house74-foe'){
    if(S.enemy?.id!=='house-rat74')queue.push({y:v,draw:()=>sprite('ratready',u,v,49,()=>rat(u,v,false),u>iso(S.x,S.y)[0])});
-  }else queue.push({y:v,draw:()=>HouseArt74.prop(g,S.zone,p)});
+  }else queue.push({y:v,draw:()=>{if(!HouseVisual75.prop(g,S.zone,p,!!S.house74?.read?.[p.a]))HouseArt74.prop(g,S.zone,p);}});
  }
  const h=S.hound74,p=h?.position;
  if(h?.mode!=='following'||p?.zone!==S.zone||!S.hp)return;
@@ -2458,13 +2458,13 @@ function draw(){
  g.setTransform(d,0,0,d,0,0);g.fillStyle='#14150f';g.fillRect(0,0,view.w,view.h);
  g.save();g.setTransform(d*camera.z,0,0,d*camera.z,d*camera.x,d*camera.y);
  const img=plates[S.zone],house=House74.active(S.zone);const art=house||img?.complete&&img.naturalWidth;
- if(house){HouseArt74.draw(g,S.zone);}
+ if(house){if(!HouseVisual75.draw(g,S.zone))HouseArt74.draw(g,S.zone);}
  else if(art){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';g.drawImage(img,0,0,layout().w,layout().h);paintDaylight47();
   const sceneLights=artisanalLight[S.zone]||[], outcome=S.chapterResolution;
   sceneLights.forEach(([x,y,r,ink],i)=>{if(Chapter.sector(S.zone)&&outcome&&outcome!=='both'&&(outcome==='warm'?i===1:i===0))return;lightPool(x,y,r,ink);});
   if(Chapter.sector(S.zone)&&outcome==='both')lightPool(550,278,245,'#e1c28718');SceneCraft.lighting(g,S.zone);}
  else if(S.zone==='square'||S.zone==='yard')surface();else underground();
- if(S.zone===House74.street)drawHouseEntry74();
+ if(S.zone===House74.street){HouseVisual75.warm();drawHouseEntry74();}
  for(const d of (Dressing[S.zone]||[]).filter(v=>v.flat))drawProp(d);
  const reach=battleRange();
  const area=bounds();
@@ -2517,6 +2517,7 @@ function draw(){
   for(const p of sceneGates52[S.zone]){
    if(eligible(p)&&(!S.enemy||p.a==='roadexit'||p.a==='roadback33')){
     const c=gateCells(p).filter(([x,y])=>isTile(x,y)),active=intent===p.a||hoverWorld?.a===p.a;
+    if(house&&HouseVisual75.stairs(g,S.zone,p,c,active))continue;
     if(p.portal52)Navigation52.light(g,layout(),S.zone,p,c,active);
     else if(KurskWorld50.active(S.zone)||TagWorld51.active(S.zone))ksPaintGate50(g,p,c,active);else Gates23.paint(g,S.zone,p,c,active);
    }
@@ -2581,6 +2582,7 @@ function draw(){
   if(u)Consume23.draw(g,x,y,heroArt.startsWith('body')?heroH:heroH*Creator.scale(S.profile),u.k,useAt,facing<0,usePose);
  }}];
  queueHoundArt74(renderers,now);
+ if(house)HouseVisual75.occlude(g,S.zone,renderers);
  for(const d of (Dressing[S.zone]||[]).filter(v=>!v.flat))renderers.push({y:d.y,draw:()=>drawProp(d,act)});
  for(const t of terrain()){
   if(House74.active(S.zone))break;
