@@ -1,6 +1,6 @@
 'use strict';
 // Wrist terminal used from the game scene, the district map and the city atlas.
-let pulseMap47=false, pulseCity47=false, pulseChoice47=null, reopenPulse47=false, fall47=0;
+let pulseMap47=false, pulseCity47=false, pulseChoice47=null, reopenPulse47=false;
 const pulseActions47=Object.freeze({
  wait30:'Ждать 30 мин',wait60:'Ждать 1 час',wait180:'Ждать 3 часа',dawn:'До рассвета',sleep120:'Спать 2 часа',sleep360:'Спать 6 часов'
 });
@@ -57,11 +57,11 @@ function pulsePanel47(city=false){
  const kursk=S.zone.startsWith('kursk50-')&&!S.onMap?KurskStory50.effects(S):null;
  const timed=!!(S.cherk44?.brief&&!S.cherk44?.relay&&S.zone.startsWith('cherk44')||S.rok45?.side?.aid==='accepted'&&S.zone.startsWith('rok45')||kursk?.deadline!==null&&kursk?.deadline!==undefined&&!kursk.expired);
  const manifest=kursk?.expired?'<p class="p47-warn">Курская: накладная просрочена. Свежий оттиск ждёт у ведомости во дворе.</p>':Number.isFinite(kursk?.deadline)?'<p class="p47-note">Курская: накладная действительна до '+time47(kursk.deadline)+'.</p>':'';
- const preview=forecast?.allowed?'<div class="p47-preview"><strong>'+time47(forecast.before.minute)+' → '+time47(forecast.after.minute)+'</strong><p>Усталость '+forecast.before.fatigue+' → '+forecast.after.fatigue+' · ОЗ '+forecast.before.hp+' → '+forecast.after.hp+'</p><p>Голод '+forecast.before.hunger+' → '+forecast.after.hunger+' · Жажда '+forecast.before.thirst+' → '+forecast.after.thirst+'</p><small>'+forecast.reason+'</small>'+(timed?'<p class="p47-warn">Активное поручение ограничено по времени. Ожидание может изменить его исход.</p>':'')+B('Подтвердить '+(pulseChoice47.startsWith('sleep')?'сон':'ожидание'),'p47:commit','primary',!!guard||!forecast.minutes)+'</div>':'';
+ const preview=forecast?.allowed?'<div class="p47-preview"><strong>'+time47(forecast.before.minute)+' → '+time47(forecast.after.minute)+'</strong><p>ОЗ '+forecast.before.hp+' → '+forecast.after.hp+'</p><p>Голод '+forecast.before.hunger+' → '+forecast.after.hunger+' · Жажда '+forecast.before.thirst+' → '+forecast.after.thirst+'</p><small>'+forecast.reason+'</small>'+(timed?'<p class="p47-warn">Активное поручение ограничено по времени. Ожидание может изменить его исход.</p>':'')+B('Подтвердить '+(pulseChoice47.startsWith('sleep')?'сон':'ожидание'),'p47:commit','primary',!!guard||!forecast.minutes)+'</div>':'';
  const sleep=bed?'Место для сна: '+(bed.label||bed.n||'укрытие'):S.onMap?'На карте можно переждать, но не устроиться на ночлег.':'Сон доступен у лежанки. На Комсомольской ищи стол Иры, на Проспекте Мира — приёмную Веры.';
  return '<section class="pulse47" data-phase47="'+d.phase+'" aria-label="Наручный терминал Пульс"><header><div class="p47-wrist" aria-hidden="true"><div><i></i><i></i><i></i></div></div><div><span>ПОЛЕВОЙ ТЕРМИНАЛ • 04</span><h3>ПУЛЬС</h3></div><div class="p47-clock"><b>'+time47(S.minute)+'</b><small>'+d.label+' · день '+(1+Math.floor(S.minute/1440))+'</small></div></header>'+
- '<div class="p47-grid">'+stat('Голод',s.hunger,9)+stat('Жажда',s.thirst,9)+stat('Усталость',s.fatigue,12)+'</div>'+
- '<p class="'+(s.weak?'p47-warn':'p47-note')+'">'+(s.weak?'Бег недоступен: '+s.reason+'. ОД за ход: '+Combat.maxAP(S)+(s.apPenalty?' (−'+s.apPenalty+')':'')+'.':'Нагрузку переносишь нормально.')+'</p>'+
+ '<div class="p47-grid">'+stat('Голод',s.hunger,9)+stat('Жажда',s.thirst,9)+'</div>'+
+ '<p class="'+(s.weak?'p47-warn':'p47-note')+'">'+(s.weak?'Бег недоступен: '+s.reason+'. ОД за ход: '+Combat.maxAP(S)+(s.apPenalty?' (−'+s.apPenalty+')':'')+'.':'Голод и жажда пока не мешают бегу.')+'</p>'+
  '<small class="p47-note">'+d.caption+'</small>'+manifest+'<div class="p47-actions">'+rations.join('')+ration+route+'</div>'+
  '<div class="p47-block"><h4>ОТДЫХ И ВРЕМЯ</h4><p>'+ (guard||sleep)+'</p><div class="p47-actions">'+Object.entries(pulseActions47).map(([k,n])=>B(n,'p47:'+k,pulseChoice47===k?'active':'',!!guard||k.startsWith('sleep')&&!bed)).join('')+'</div>'+preview+'</div>'+
  B('Закрыть терминал','p47:close','p47-close')+'</section>';
@@ -124,7 +124,7 @@ function handlePulse47(k,city=false){
   if(!pulseChoice47||restGuard47())return repaint();
   const choice=pulseChoice47;const r=Survival47.rest(S,choice,{safe:!!shelter47(),terrain:terrain47(),maxHP:Combat.maxHP(S)});
   pulseChoice47=null;
-  if(r.allowed&&r.minutes){lifeWarnings47(r);say((choice.startsWith('sleep')?'Отдых закончен.':'Ожидание закончилось.')+' '+Daylight47.conditions(S).label+', '+time47(S.minute)+'.');fall47=0;Soundscape.emit(choice.startsWith('sleep')?'cloth':'paper',.52);if(!S.onMap)posDiscover(S.x,S.y);}
+  if(r.allowed&&r.minutes){lifeWarnings47(r);say((choice.startsWith('sleep')?'Отдых закончен.':'Ожидание закончилось.')+' '+Daylight47.conditions(S).label+', '+time47(S.minute)+'.');Soundscape.emit(choice.startsWith('sleep')?'cloth':'paper',.52);if(!S.onMap)posDiscover(S.x,S.y);}
   return repaint();
  }
  if(Object.hasOwn(pulseActions47,k)&&!restGuard47()){const r=pulsePreview47(k);if(r.allowed)pulseChoice47=k;}
@@ -139,12 +139,6 @@ function sleepAt47(id){const p=Daylight47.schedule(S,id);return p.available?null
 function sleepPanel47(id){
  const p=sleepAt47(id);
  return '<section class="pulse47 p47-ration"><h3>Не на смене</h3><p>'+(p?.note||'Человек вернулся на свой пост.')+'</p><div class="p47-actions">'+B('Открыть «Пульс»','p47:show','primary')+B('Отойти','act:dismiss')+'</div></section>';
-}
-function stopForExhaustion47(){
- if(S.enemy||!Survival47.acknowledgeStumble(S))return false;
- fall47=performance.now()+1180;S.run=false;stopMove();
- say('Ноги подкашиваются. Открой «Пульс», чтобы передохнуть.');
- queueMicrotask(render);return true;
 }
 function paintDaylight47(){
  const c=Daylight47.conditions(S),L=layout();

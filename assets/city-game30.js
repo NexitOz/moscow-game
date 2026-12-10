@@ -21,7 +21,7 @@ const CityTravel30=Object.freeze((()=>{
  }
  let clock=null,preview=null,designation='',wanted=false;
  function data(){
-  if(!S.city30||typeof S.city30!=='object'||Array.isArray(S.city30))S.city30={pos:base(),seen:{},entrances:{},trip:null,open:false,spent:0,walked:0,risk:0};
+  if(!S.city30||typeof S.city30!=='object'||Array.isArray(S.city30))S.city30={pos:base(),seen:{},entrances:{},trip:null,open:false,spent:0,risk:0};
   const m=S.city30;
   if(!usable(m.pos))m.pos=base();
   if(!m.seen||typeof m.seen!=='object')m.seen={};
@@ -262,9 +262,9 @@ const CityTravel30=Object.freeze((()=>{
   const now=performance.now(),goal=Math.max(j.p,Math.min(1,(now-clock.at)/clock.duration));
   const result=firstStop(j,goal),p=result.p,next=CityWalk30.position(j.route,p);
   if(!usable(next)){stop();return;}
-  let distance=0, fogged=false;
+  let fogged=false;
   for(const seg of pieces(j.route,j.p,p)){
-   const l=length(seg.x,seg.y);distance+=l;
+   const l=length(seg.x,seg.y);
    // Reveal the actual traveled polyline, even when a tap advances seconds.
    const n=Math.max(1,Math.ceil(l/7));
    for(let q=1;q<=n;q++){
@@ -276,11 +276,6 @@ const CityTravel30=Object.freeze((()=>{
   m.pos=next;j.p=p;m.risk=result.risk;
   m.spent=(Number(m.spent)||0)+elapsed;
   const mints=Math.floor(m.spent);if(mints){S.minute+=mints;m.spent-=mints;syncLife47(CityWalk30.terrain(next)||'urban');}
-  m.walked=(Number(m.walked)||0)+distance;
-  const toll=Math.floor(m.walked/135);
-  if(toll){
-   m.walked%=135;lifeWarnings47(Survival47.exert(S,{tiles:toll*18}));
-  }
   if(fogged)updateFog();
   CityUI29.progress();
   if(result.kind==='discovery'&&markFound(result.gate))return;

@@ -54,7 +54,7 @@ function stopHere28(){
  if(S.journey){
   const j=S.journey,r=World.routes[j.route],pct=trip?Math.min(.999,(performance.now()-trip.start)/trip.duration):j.p||0;
   const site=Cartography26.current(j.route,j.from,pct);
-  fixedProgress28([site.x,site.y]);Expedition28.spend(S,area28(),Math.max(0,pct*r.mins),pct*150);
+  fixedProgress28([site.x,site.y]);Expedition28.spend(S,area28(),Math.max(0,pct*r.mins));
   S.journey=null;trip=null;travelNotch=null;
  }else if(!area28().j)return false;
  const f=area28();
@@ -121,7 +121,7 @@ function tickFree28(){
  if(!Expedition28.usable(point)){stopHere28();queueMicrotask(render);return false;}
  const old=f.pos,d=Expedition28.length(old,point);
  f.pos=point;let before=j.p;j.p=p;
- const timePaid=Expedition28.spend(S,f,Math.max(0,p-before)*j.route.cost/20,d);
+ const timePaid=Expedition28.spend(S,f,Math.max(0,p-before)*j.route.cost/20);
  if(timePaid){syncLife47('urban');if(q('.route-status b'))q('.route-status b').textContent=clockLabel();}
  const found=observe28(point);updateMapTravel28(p,point);
  if(p<.96&&!j.met&&d>0&&Expedition28.exposure(f,d,Overland28.terrain(point))){

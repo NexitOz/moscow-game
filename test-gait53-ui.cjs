@@ -58,7 +58,7 @@ const root=process.env.ASSET_ROOT||'assets',out=process.env.PROOF||'build/gait53
   assert.ok(walkSamples.some(s=>s.feet[0].lift>1)&&walkSamples.some(s=>s.feet[1].lift>1),'both legs must swing');
   await frames('walk');
 
-  await load(base);await monitor();if(process.env.RECORD)await p.evaluate(()=>window.keepFrames53=true);
+  await load({...base,hunger:0,thirst:0,survival47:{last:base.minute,fatigue:12,stumble:true,level:4}});await monitor();if(process.env.RECORD)await p.evaluate(()=>window.keepFrames53=true);
   await p.touchscreen.tap(...target.touch);await wait(()=>motion?.mode==='walk'&&motion.distance>11);
   const before=await read();
   await p.touchscreen.tap(target.touch[0]+5,target.touch[1]+4);await wait(()=>motion?.mode==='run');
@@ -78,6 +78,6 @@ const root=process.env.ASSET_ROOT||'assets',out=process.env.PROOF||'build/gait53
   await p.touchscreen.tap(...target.touch);assert.equal((await read()).run,false);
   await wait(()=>!motion);assert.deepEqual((await read()).slot,target.tile);
   assert.equal(error.length,0,error.join(';'));assert.equal(failed.length,0,failed.join('\n'));
-  console.log('PASS real mobile touch: one tap walks; second same-area tap accelerates without rewinding; next move walks again; exhaustion vetoes sprint; legs alternate.');
+  console.log('PASS real mobile touch: one tap walks; second same-area tap accelerates without rewinding; next move walks again; severe hunger vetoes sprint but legacy fatigue does not; legs alternate.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

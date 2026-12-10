@@ -11,13 +11,12 @@ const Expedition28=Object.freeze((()=>{
  const siteAt=(p,id)=>!!sitePoint(id)&&length(p,sitePoint(id))<=4;
  function init(s){
   const possible=anchor(s.mapAt)||anchor(s.zone)||anchor('square');
-  if(!s.explore28||typeof s.explore28!=='object'||Array.isArray(s.explore28))s.explore28={pos:possible,seen:{},time:0,walked:0,alert:0,sites:{},j:null};
+  if(!s.explore28||typeof s.explore28!=='object'||Array.isArray(s.explore28))s.explore28={pos:possible,seen:{},time:0,alert:0,sites:{},j:null};
   const f=s.explore28;
   if(!usable(f.pos))f.pos=possible;
   if(!f.seen||typeof f.seen!=='object')f.seen={};
   if(!f.sites||typeof f.sites!=='object')f.sites={};
   f.time=clamp(Number(f.time)||0,0,.999);
-  f.walked=clamp(Number(f.walked)||0,0,500);
   f.alert=clamp(Number(f.alert)||0,0,500);
   if(!s.secrets28?.revealed||!s.secrets28?.claimed)Secrets28.init(s);
   return f;
@@ -44,15 +43,9 @@ const Expedition28=Object.freeze((()=>{
   return {unknown,edge,seenBefore};
  }
  // Dwell time is accounted for along the actual walked distance, never by tapping targets.
- function spend(s,f,units,distance){
+ function spend(s,f,units){
   f.time+=Math.max(0,units);const n=Math.floor(f.time);
   if(n>0){s.minute+=n;f.time-=n;}
-  f.walked+=Math.max(0,distance);
-  if(f.walked>=146){
-   const strides=Math.floor(f.walked/146);f.walked%=146;
-   if(typeof Survival47!=='undefined')Survival47.exert(s,{tiles:strides*16});
-   else{s.hunger=Math.min(9,s.hunger+strides);s.thirst=Math.min(9,s.thirst+strides);}
-  }
   return n;
  }
  function exposure(f,d,terrain){

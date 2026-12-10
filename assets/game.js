@@ -275,7 +275,7 @@ function hurry53(){
 }
 function stopMove(){motion=null;target=null;intent=null;pendingRoute52=null;}
 function moveFree(x,y,action=null,mode=null,carry=null){
- if(S.onMap||S.enemy||!S.hp||useScene||flightCurrent76()||performance.now()<fall47)return;
+ if(S.onMap||S.enemy||!S.hp||useScene||flightCurrent76())return;
  if(pendingStash){pendingStash=null;Visuals.clear();}
  // Apply retaps from the next planted foot; never draw a chord through a corner.
  if(motion){
@@ -361,7 +361,7 @@ function houndAssist74(e){
  Soundscape.emit('hound74_bark',.48);
  if(e.hp>0)return false;
  if(!Sokol41.enemy(e))Corpse27.record(S,e,Math.sign(iso(e.x,e.y)[0]-iso(r.to.x,r.to.y)[0])||1);
- finishBattle(e);S.minute++;lifeWarnings47(Survival47.exert(S,{combat:1}));syncLife47();
+ finishBattle(e);S.minute++;syncLife47();
  S.ap=Combat.maxAP(S);return true;
 }
 function interactHouse74(a){
@@ -641,8 +641,6 @@ function smoothXY(){
     const o=S.survival47; o.localSteps=((o.localSteps||0)+1)%4;if(!o.localSteps)S.minute++;
    }
    posDiscover(S.x,S.y,true);syncLife47(terrain47());
-   lifeWarnings47(Survival47.exert(S,{tiles:.55,running:t}));
-   if(stopForExhaustion47())return [S.x,S.y];
    if(t&&!Survival47.status(S).canRun){m.mode=pace53();queueMicrotask(render);}
    const threat=idleThreats().sort((a,b)=>dist(S,a)-dist(S,b)).find(e=>{
     const f=Fauna22.entries[e.id];
@@ -744,7 +742,7 @@ function gateOpen(z){if(House74.active(z))return true;const tg=TagWorld51.allowe
 function enterZone(z,from){
  supportFx31=null;houndMotion74=null;houseFeed76=null;houseRipples76=[];houseDrip76=-1;
  if(houseFlight76?.phase!=='enter'||houseFlight76.zone!==z)houseFlight76=null;
- cancelUse();reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;fall47=0;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};Soundscape.finishTransit(true);stopMove();NpcVoice.endScene();footfalls=[];pendingMotion=null;pendingStash=null;hoverWorld=null;compareKey=null;waypoint=null;queuedFoe=null;npcReply='';panFocus=null;lastTap=null;drawerOpen=false;levBark=0;levBarked=false;turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';S.onMap=false;S.stance='stand';S.zone=z;S.seen[z]=true;Campaign24.trackArrival(S,z);Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);sokBannerUntil41=0;const storyBanner=q('#sok-alert41');if(storyBanner)storyBanner.hidden=true;
+ cancelUse();reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};Soundscape.finishTransit(true);stopMove();NpcVoice.endScene();footfalls=[];pendingMotion=null;pendingStash=null;hoverWorld=null;compareKey=null;waypoint=null;queuedFoe=null;npcReply='';panFocus=null;lastTap=null;drawerOpen=false;levBark=0;levBarked=false;turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';S.onMap=false;S.stance='stand';S.zone=z;S.seen[z]=true;Campaign24.trackArrival(S,z);Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);sokBannerUntil41=0;const storyBanner=q('#sok-alert41');if(storyBanner)storyBanner.hidden=true;
  const door=(sceneGates52[z]||[]).find(p=>p.portal52&&p.a==='go:'+from);
  [S.x,S.y]=door?[door.x+2,door.y+2]:(World.spawn[z+':'+from]||[2,4]);hubScreen34='';inTalk=false;tab='story';ksArrival50();tgArrival51();groundArrival52();posDiscover(S.x,S.y);
  Soundscape.world(z,false,false);
@@ -925,7 +923,7 @@ function tickTrip(){
  S.mapAt=j.to;selected=j.to;S.journey=null;S.minute+=r.mins;place28(j.to);observe28(area28().pos);
  if(j.to==='yard')S.yardAlerted=j.route==='verge'&&!S.flags.yardrat;
  Soundscape.emit('arrival',.44);
- syncLife47('urban');lifeWarnings47(Survival47.exert(S,{tiles:9}));say('Маршрут пройден: '+World.nodes[j.to].label+'. Выбери «Войти».');queueMicrotask(render);
+ syncLife47('urban');say('Маршрут пройден: '+World.nodes[j.to].label+'. Выбери «Войти».');queueMicrotask(render);
 }
 function enterWorld(){if(S.onMap&&!S.journey&&!area28().j&&selected===S.mapAt&&knownHere28(S.mapAt)&&World.nodes[S.mapAt]?.entry)enterZone(S.mapAt,'world');}
 function engage(choice=null){
@@ -1273,7 +1271,7 @@ function enemyTurn(opening=false){
   }
  }
  if(!opening&&S.hp&&Sokol41.enemy(e))sokSecondary41(e,guard);
- if(!opening){e.round++;S.minute+=1;lifeWarnings47(Survival47.exert(S,{combat:1}));syncLife47();}if(S.hp<=0)say('Ты падаешь. Можно начать пролог заново.');else S.ap=Combat.maxAP(S);
+ if(!opening){e.round++;S.minute+=1;syncLife47();}if(S.hp<=0)say('Ты падаешь. Можно начать пролог заново.');else S.ap=Combat.maxAP(S);
 }
 function apexTurn33(e,off){
  const sight=Tactics.tile(e,S,terrain()),at=performance.now();
@@ -1869,7 +1867,7 @@ function render(){
  const roadHud=q('#road-hud');if(roadHud){roadHud.hidden=!roadOn()||!S.hp;if(roadOn())roadHud.textContent=(S.enemy?(Apex33.spec(S.enemy.id)?.name.toUpperCase()||(S.enemy.id==='roadraider'?'МАРОДЁР':'СЛЕПЕНЬ'))+' · ОТХОД К ЗЕЛЁНОЙ ЗОНЕ':'МАРШРУТ: '+roadTitle(S.road25));}
  const life=Survival47.status(S),dPhase=Daylight47.conditions(S);
  q('#state').dataset.phase47=dPhase.phase;
- q('#state').textContent=!S.hp?'СВЯЗЬ ПОТЕРЯНА':S.enemy?'ВАШ ХОД / '+S.enemy.round:(life.exhausted?'ИСТОЩЕНИЕ':life.weak?'СЛАБОСТЬ':running53()?'БЕГ':'ШАГ')+' / '+clockLabel()+' · '+dPhase.label.toUpperCase();
+ q('#state').textContent=!S.hp?'СВЯЗЬ ПОТЕРЯНА':S.enemy?'ВАШ ХОД / '+S.enemy.round:(life.weak?'СЛАБОСТЬ':running53()?'БЕГ':'ШАГ')+' / '+clockLabel()+' · '+dPhase.label.toUpperCase();
  const pb=q('#pulse47-btn');pb.classList.toggle('p47-danger',life.weak);pb.textContent=life.weak?'Пульс !':'Пульс';pb.disabled=!S.hp;
  const maxHP=Combat.maxHP(S),maxAP=Combat.maxAP(S),wd=currentAttack();readyState();
  const metric=(k,v,urgent=false)=>'<span class="metric'+(urgent?' p47-high':'')+'">'+k+' <b>'+v+'</b></span>';
@@ -2123,7 +2121,7 @@ document.addEventListener('click',ev=>{
  else if(type==='use')use(k);else if(type==='lev')chooseYard(k);else if(type==='reload')reloadPistol();else if(type==='stance')changeStance();else if(type==='shove')shove();else if(type==='turn')enemyTurn();else if(type==='attack')attack();else if(type==='aim')toggleAim();else if(type==='target')attack(k,true);else if(type==='power')resolveChapter(k);else if(type==='report')reportChapter();else if(type==='skill')upgrade(k);else if(type==='focusstat'&&Attributes.defs[k])statDetail=k;else if(type==='trainstat'){const [a,d]=k.split(',');changePlayerAttribute(a,Number(d));}else if(type==='commitstats')commitLegacyBuild();else if(type==='origin')pickOrigin(k);else if(type==='perkview')selectedPerk=k;else if(type==='perk')takePerk(k);else if(type==='craft')improveKnife();else if(type==='close')approach();else if(type==='restart')return Front.fromGame();
  render();
 });
-function restart(profile){reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;fall47=0;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};radio24=null;supportFx31=null;cancelUse();Soundscape.leave();NpcVoice.endScene();npcReply='';S=defaults();migrate();readyState();packPick=null;packFilter='all';compareKey=null;lootPick=null;pendingStash=null;if(profile){S.profile=Creator.sane(profile);S.origin=S.profile.origin;S.attributes=Attributes.start(S.profile.attributes);S.hp=Combat.maxHP(S);S.ap=Combat.maxAP(S);Film42.fresh(S);}drawerOpen=!profile;legacyDraft=null;levBark=0;levBarked=false;panFocus=null;tab=profile?'story':'origin';inTalk=false;stopMove();trip=null;selected=null;aim=false;turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';render()}
+function restart(profile){reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};radio24=null;supportFx31=null;cancelUse();Soundscape.leave();NpcVoice.endScene();npcReply='';S=defaults();migrate();readyState();packPick=null;packFilter='all';compareKey=null;lootPick=null;pendingStash=null;if(profile){S.profile=Creator.sane(profile);S.origin=S.profile.origin;S.attributes=Attributes.start(S.profile.attributes);S.hp=Combat.maxHP(S);S.ap=Combat.maxAP(S);Film42.fresh(S);}drawerOpen=!profile;legacyDraft=null;levBark=0;levBarked=false;panFocus=null;tab=profile?'story':'origin';inTalk=false;stopMove();trip=null;selected=null;aim=false;turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';render()}
 document.addEventListener('keydown',e=>{if(!Front.playing())return;if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-node]')){e.preventDefault();return selectNode(e.target.dataset.node);}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-secret28]')){e.preventDefault();return pickSite28(e.target.dataset.secret28);}if(e.key==='Escape'&&!S.onMap)closeDrawer();if(e.key==='Enter'&&S.enemy&&!e.repeat&&e.target===document.body){enemyTurn();render()}});
 document.addEventListener('input',e=>{if(e.target.id!=='station-search')return;filter=e.target.value;q('#stations').innerHTML=listStations()});
 document.addEventListener('change',e=>{if(e.target.id!=='line')return;lineFilter=e.target.value;q('#route-map').innerHTML=diagram();q('#stations').innerHTML=listStations()});
@@ -2222,7 +2220,7 @@ C.addEventListener('pointerup',e=>{if(!e.isPrimary||e.button>0)return;if(drag?.m
  const tap={zone:S.zone,at:performance.now(),x:e.clientX,y:e.clientY,key:pick?.a??[tx,ty].join(',')};
  if(motion&&Locomotion53.changed(lastTap,tap)){
   lastTap=null;
-  // Fatigue may veto the sprint, but must not redirect or rewind the walk.
+  // Severe hunger or thirst may veto the sprint, but must not redirect or rewind the walk.
   if(pendingRoute52)pendingRoute52[3]=Survival47.status(S).canRun?'run':null;else hurry53();
   render();return;
  }
@@ -2639,17 +2637,16 @@ function draw(){
  const foodBend=feed?.pose.reach??0, feedingHero=foodBend>.012;
  const isReach=['loot','give','operate','inspect'].includes(act?.kind), reaching=feedingHero?foodBend>=.49:actionBump>.24&&isReach;
  const isTalk=act?.kind==='talk'||act?.kind==='use'||act?.kind==='wear';
- const stagger=fall47>now&&!calm&&!S.enemy, st=stagger?Math.min(1,(fall47-now)/980):0;
  // Match heights across the two feeding silhouettes at the planted pivot.
  const foodPose=feedingHero?{angle:facing*foodBend*.036,dx:facing*foodBend*1.2,
   ys:reaching?1.065-(foodBend-.49)*.13:1-foodBend*.27,lift:-foodBend*2.7}:null;
- const pose=stagger?{angle:facing*.53*st,dx:-facing*11*st,ys:1-.20*st,ax:-6}:fallen?{angle:facing*1.25,dx:-facing*17,ys:.8,ax:-18}:foodPose??{
+ const pose=fallen?{angle:facing*1.25,dx:-facing*17,ys:.8,ax:-18}:foodPose??{
    dx:(victim?(ranged?-facing*wind*4:(victim[0]-x)*wind*.31):0)-facing*recoil*(shot?.hit?12:19)+facing*actionBump*(isReach?4:1),
    lift:(victim&&!ranged?(y-victim[1])*wind*.30:0)+moment.carry*.85,
    ys:1+breathing+recoil*.025-settle+actionBump*(isReach?-.067:.016),
    angle:facing*(wind*.12-recoil*.16+settle+actionBump*(isReach?.108:.028)-moment.lead*.023)
  };
- const heroSprite=stagger?base+'crouch':ranged?base+'fire':attacking&&beat>.25&&beat<.73?base+'strike':receiving&&beat>.34&&beat<.84?base+'flinch':
+ const heroSprite=ranged?base+'fire':attacking&&beat>.25&&beat<.73?base+'strike':receiving&&beat>.34&&beat<.84?base+'flinch':
   reaching?base+'reach':isTalk&&actionBump>.24?base+'talk':S.stance==='crouch'&&S.enemy?base+'crouch':sheetBody();
  const heroArt=useScene?sheetBody():actors[heroSprite]?.naturalWidth?heroSprite:(ranged?base+'talk':attacking?base+'strike':reaching?base+'step':sheetBody());
  const u=useScene,elapsed=u?now-u.at:0;
@@ -2661,7 +2658,7 @@ function draw(){
   const k=sheetBody(),h=109,d=layout();
   const rest61=heroMass61?.pose?.activity>0?heroMass61.pose:null, contacts62=stillFeet62();
   const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?{...Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy),...(contacts62?{feet:contacts62.feet,phase:contacts62.phase,distance:contacts62.distance}:{}),mass:rest61,calm}:null);
-  const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&!feedingHero&&StrideArt53.draw(g,{
+  const animated=directed&&!u&&!fallen&&!attacking&&!receiving&&!reaching&&!feedingHero&&StrideArt53.draw(g,{
    key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,debugActor:true,actorToken:S,stamp:now,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    trouserArt:k==='coated'?{key:'wanderer',image:actors.wanderer}:k==='bodycoat'?{key:'bodymiddle',image:actors.bodymiddle}:null,
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
@@ -2888,7 +2885,7 @@ function draw(){
  }
  g.restore();
  if(flight)HouseMotion76.veil(g,view.w,view.h,flight);
- if(flight||feed||fall47>now||useScene||heroLineUntil||motion||turnAnim||enemyAnim||effects.moving||cameraMoving||footfalls.length||pendingStash||(!calm&&heroMass61?.settling)||pendingMotion&&now-pendingMotion.at<125)requestPaint();
+ if(flight||feed||useScene||heroLineUntil||motion||turnAnim||enemyAnim||effects.moving||cameraMoving||footfalls.length||pendingStash||(!calm&&heroMass61?.settling)||pendingMotion&&now-pendingMotion.at<125)requestPaint();
 }
 function hitsTile(x,y){return x===S.x&&y===S.y}
 window.addEventListener('resize',()=>requestPaint());
@@ -2903,7 +2900,7 @@ Front.mount({
  suspend(){KurskFilm50.suspend();Film42.suspend();Encounters42.close();Dream41.close(false);Dance35.close(false);cancelUse();survey=false;hoverWorld=null;pendingMotion=null;pendingStash=null;footfalls=[];clearFocus();Soundscape.leave();NpcVoice.endScene();stopMove();trip=null;freeClock28=null;freePreview28=null;CityUI29.hide();CityTravel30.suspend();aim=false;drag=null;Visuals.clear();cameraZone='';},
  restart(profile){restart(profile);},
  load(state){
-  reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;fall47=0;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};radio24=null;supportFx31=null;cancelUse();Soundscape.leave();NpcVoice.endScene();npcReply='';S=state;migrate();readyState();packPick=null;packFilter='all';compareKey=null;lootPick=null;pendingStash=null;legacyDraft=null;levBark=0;levBarked=false;
+  reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};radio24=null;supportFx31=null;cancelUse();Soundscape.leave();NpcVoice.endScene();npcReply='';S=state;migrate();readyState();packPick=null;packFilter='all';compareKey=null;lootPick=null;pendingStash=null;legacyDraft=null;levBark=0;levBarked=false;
   for(const k of Object.keys(Progression.skills))S[k]??=0;
   if(S.enemy){S.enemy.max??=14;S.enemy.conditions??={};S.enemy.round??=1;}
   stopMove();trip=null;panFocus=null;selected=null;inTalk=false;aim=false;drag=null;

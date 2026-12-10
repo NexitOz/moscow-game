@@ -25,7 +25,7 @@ const Combat = (() => {
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const level=Progression.level;
  const maxHP=s=>26+3*(level(s.xp)-1)+Attributes.health(s)+(Progression.has(s,'hardy')?4:0);
- const maxAP=s=>Math.max(3,Math.max(4,6+Progression.value(s,'agility')+Attributes.actions(s)+(Progression.has(s,'quick')?1:0)-(s.sokol41?.recoveryUntil>s.minute?1:0))-(typeof Survival47==='undefined'?0:Survival47.status(s).apPenalty));
+ const maxAP=s=>Math.max(3,Math.max(4,6+Progression.value(s,'agility')+Attributes.actions(s)+(Progression.has(s,'quick')?1:0))-(typeof Survival47==='undefined'?0:Survival47.status(s).apPenalty));
  const unspent=Progression.points;
  function describe(s,zone='body',aimed=false,line=null){
   const blade=s.hand==='knife',master=blade&&Progression.has(s,'blades'),modded=blade&&s.knifeUpgrade;
@@ -36,8 +36,8 @@ const Combat = (() => {
   if(master){w.acc+=7;w.lo++;w.hi++;}
   if(modded){w.label='Складной нож · усиленный';w.lo++;w.hi+=2;}
   const survival=typeof Survival47==='undefined'?null:Survival47.status(s);
-  if(!w.ranged){const weak=survival?.exhausted||survival?.hunger>=9?1:0;const strength=Attributes.damage(s)-weak;w.lo=Math.max(1,w.lo+strength);w.hi=Math.max(w.lo,w.hi+strength);}
-  const fatigue=survival?Math.max(0,s.thirst-6)*3+Math.max(0,s.hunger-6)*2+(survival.exhausted?8:0):Math.max(0,s.thirst-6)*4,base=(w.ranged?71:79)+Attributes.accuracy(s)+w.acc+(w.ranged?Number(aimed)*8:6*Progression.value(s,'melee'))-fatigue+t.mod+(w.ranged&&line&&typeof Daylight47!=='undefined'?Daylight47.ranged(s,line.distance):0);
+  if(!w.ranged){const weak=survival?.hunger>=9?1:0;const strength=Attributes.damage(s)-weak;w.lo=Math.max(1,w.lo+strength);w.hi=Math.max(w.lo,w.hi+strength);}
+  const needsPenalty=survival?Math.max(0,survival.thirst-6)*3+Math.max(0,survival.hunger-6)*2:Math.max(0,s.thirst-6)*4,base=(w.ranged?71:79)+Attributes.accuracy(s)+w.acc+(w.ranged?Number(aimed)*8:6*Progression.value(s,'melee'))-needsPenalty+t.mod+(w.ranged&&line&&typeof Daylight47!=='undefined'?Daylight47.ranged(s,line.distance):0);
   const chance=w.ranged&&line?(typeof Arsenal22==='undefined'?Tactics.shot(base,line,s.stance,s.enemy?.stance):Arsenal22.shot(base,line,s.stance,s.enemy?.stance,w.range)):clamp(base,8,95);
   const beastArmor=typeof Apex33!=='undefined'&&Apex33.spec(s.enemy?.id)?Apex33.armor(s.enemy,zone):s.enemy?.id==='watcher'&&typeof Boss24!=='undefined'?Boss24.armor(s.enemy,zone):typeof Fauna22==='undefined'?0:(Fauna22.armor(s.enemy?.id,zone)||0);
   const clothing=(typeof Loot27==='undefined'?0:Loot27.armor(s.enemy,zone))+(typeof Contacts31==='undefined'?0:Contacts31.armor(s.enemy,zone));

@@ -19,7 +19,7 @@ const Dream41=(()=>{
    '<div class="dream41-body"><div class="dream41-panes"><div class="dream41-image"></div>'+
    (reel?'<div class="dream41-reel"><video muted playsinline disablepictureinpicture preload="none"></video></div>':'')+
    '</div><div class="dream41-copy"><span>Слышишь трамвай, но рельсы давно пустые.</span><span>Те же фонари. Совсем другой час.</span><span>На табличке уже другой день.</span><span>Просыпаешься. Горло пересохло.</span></div></div>'+
-   '<footer><div><strong>Прошло '+dream.days+' игровых '+'дня'+'</strong><p>Усталость: −1 ОД на 12 игровых часов. Сама сцена длится несколько секунд.</p><progress value="0" max="8.4" aria-label="Ход сцены"></progress></div><button type="button" data-dream41="pause">Пауза</button></footer>';
+   '<footer><div><strong>Прошло '+dream.days+' игровых '+'дня'+'</strong><p>После пробуждения голод и жажда усилились.</p><progress value="0" max="8.4" aria-label="Ход сцены"></progress></div><button type="button" data-dream41="pause">Пауза</button></footer>';
   const video=h.querySelector('video');
   if(video){video.muted=true;video.src='media/meet39/'+reel+'.mp4';video.loop=true;video.play().catch(()=>{if(video.isConnected)video.parentNode.remove();});}
   const a=new Audio('media/sound/music_service.mp3');a.loop=true;a.volume=.26;

@@ -104,6 +104,7 @@ const Sokol41=(()=>{
  function migrate(s){
   if(!s.sokol41||typeof s.sokol41!=='object'||Array.isArray(s.sokol41))s.sokol41={};
   const v=m(s);for(const k of ['events','loot'])if(!v[k]||typeof v[k]!=='object'||Array.isArray(v[k]))v[k]={};
+  if(Object.hasOwn(v,'recoveryUntil'))delete v.recoveryUntil; // Legacy fatigue after the blackout.
   if(!Array.isArray(v.deck)||!v.deck.every(k=>cards.includes(k)))v.deck=[];
   if(!Number.isSafeInteger(v.seq)||v.seq<0)v.seq=0;
   events42()?.state(s);
@@ -262,10 +263,9 @@ const Sokol41=(()=>{
   if(key==='accept'&&e.kind==='gang'&&e.phase==='open'&&(!card||card.id==='dream')){
    e.phase='closed';s.minute+=e.dayLength*1440;
    s.hp=Math.max(1,s.hp-5);s.thirst=Math.min(9,s.thirst+3);s.hunger=Math.min(9,s.hunger+2);
-   v.recoveryUntil=s.minute+720;
    if(!card)v.dream={days:e.dayLength,clip:['porog','lampa','koridor'][e.variant]};
    record(s,e,'lostTime','Прошло игровых суток: '+e.dayLength+'. Герой проснулся ослабленным.');
-   return {closed:true,dream:!card,log:'Герой очнулся спустя '+e.dayLength+' игровых суток. Жажда, голод и слабость; следующие 12 игровых часов −1 ОД.'};
+   return {closed:true,dream:!card,log:'Герой очнулся спустя '+e.dayLength+' игровых суток. Голод и жажда усилились.'};
   }
   if(e.phase==='open'&&(key==='fight'&&e.kind!=='gang'||key==='refuse'&&e.kind==='gang')){
    e.foes=makeFoes(s,e);if(!e.foes.length)return null;

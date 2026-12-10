@@ -3,7 +3,7 @@ const path=require('node:path');
 const base=path.resolve(process.env.ASSET_ROOT||'assets');
 const L=require(path.join(base,'lantern48.js'));
 const E=require(path.join(base,'economy43.js'));
-const fresh=(rub=45,minute=1200)=>({zone:L.zones.market,minute,hp:23,hub34:{marks:rub},survival47:{fatigue:1},inventory:{},flags:{}});
+const fresh=(rub=45,minute=1200)=>({zone:L.zones.market,minute,hp:23,hub34:{marks:rub},hunger:2,thirst:3,inventory:{},flags:{}});
 const enter=(s,key='enter-offers')=>{const r=L.enter(s,key);assert.ok(r);assert.equal(r.zone,L.zones.lantern);s.zone=r.zone;return s;};
 const pick=(s,id,node,key)=>L.choose(s,'l48-'+id,node,key);
 const read=(s,id,node)=>L.read(s,'l48-'+id,node);
@@ -30,7 +30,7 @@ assert.equal(read(guest,'mira',quote.next).choices.find(c=>c.id==='pay').disable
 const bought=pick(guest,'mira',quote.next,'pay');
 assert.equal(E.wallet(guest),31);
 assert.equal(bought.cost,14);assert.equal(bought.scene.explicit,false);assert.equal(bought.scene.skip,'Пропустить');
-assert.equal(guest.survival47.fatigue,1,'no game-stat purchase bonus');
+assert.deepEqual([guest.hunger,guest.thirst],[2,3],'no game-stat purchase bonus');
 assert.equal(pick(guest,'mira',quote.next,'pay'),null,'cannot double-charge expired transaction');
 assert.equal(L.bark(guest,'l48-mira'),null,'short rest after booked scene');
 const back=pick(guest,'lada','intro','company');
