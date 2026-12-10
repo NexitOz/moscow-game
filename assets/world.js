@@ -23,6 +23,8 @@ const World=Object.freeze({
   market34:[...Hub34.gates.market34,Red40.marketGate],
   turg34:[...Hub34.gates.turg34,District48.turgGate],
   surfaceprospekt:[...Surface30.gates('surfaceprospekt'),District48.surfaceGate],
+  surfacesviblovo:[...Surface30.gates('surfacesviblovo'),House74.surfaceGate],
+  ...House74.gates,
   sukha:[...Surface30.ascent('sukha')],
   roadyard:RoadScene25.gate(true),railtunnel:RoadScene25.gate(),
   ...StartRoute46.gates,
@@ -38,6 +40,6 @@ const World=Object.freeze({
   post:[{a:'go:prospekt',x:0,y:5,n:'В зал станции',kind:'local'}],
   yard:[{a:'map',x:0,y:6,n:'В город',kind:'world'}]
  },
- spawn:{...Surface30.spawns,...Hub34.spawn,...Red40.spawn,...Sokol41.spawn,...East43.spawn,...Cherk44.spawn,...Rok45.spawn,...Field27.spawn,"babush:medved":[12,3],"medved:babush":[2,8],...StartRoute46.spawn,...District48.spawn,...KurskWorld50.spawn,...TagWorld51.spawn,'service:station':[1,4],'service:relay':[6,3],'relay:service':[1,4],'square:world':[6,0],'yard:world':[0,5],'prospekt:station':[1,5],'post:prospekt':[1,5],'prospekt:post':[6,1],'vdnh:prospekt':[1,5],'prospekt:vdnh':[6,3],'depot:vdnh':[1,10],'vdnh:depot':[6,3],'botanic:vdnh':[2,8],'vdnh:botanic':[5,1]},
+ spawn:{...Surface30.spawns,...House74.spawn,...Hub34.spawn,...Red40.spawn,...Sokol41.spawn,...East43.spawn,...Cherk44.spawn,...Rok45.spawn,...Field27.spawn,"babush:medved":[12,3],"medved:babush":[2,8],...StartRoute46.spawn,...District48.spawn,...KurskWorld50.spawn,...TagWorld51.spawn,'service:station':[1,4],'service:relay':[6,3],'relay:service':[1,4],'square:world':[6,0],'yard:world':[0,5],'prospekt:station':[1,5],'post:prospekt':[1,5],'prospekt:post':[6,1],'vdnh:prospekt':[1,5],'prospekt:vdnh':[6,3],'depot:vdnh':[1,10],'vdnh:depot':[6,3],'botanic:vdnh':[2,8],'vdnh:botanic':[5,1]},
  threats:{service:{id:'pump',flag:'rat',x:5,y:2,hp:18,name:'Мутировавшая крыса'},yard:{id:'yard',flag:'yardrat',x:5,y:3,hp:14,name:'Мутант из вагона'}}
 });

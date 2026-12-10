@@ -45,6 +45,7 @@ const Locale54=(()=>{
  }
  function inner(s,depth=0){
   if(!ru.test(s)||depth>3)return s;
+  if(typeof Story74!=='undefined'){const extra=Story74.translation(s);if(extra)return extra;}
   if(Object.hasOwn(EN54,s))return EN54[s];
   if(s[0]==='«'&&s.endsWith('»'))return '“'+inner(s.slice(1,-1),depth+1)+'”';
   const prefix=/^([›▸→•·] +)(.*)$/u.exec(s);

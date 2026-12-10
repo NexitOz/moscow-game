@@ -1,0 +1,11 @@
+#hound74-profile{position:absolute;z-index:4;right:13px;top:57px;min-height:32px;padding:4px 11px;color:#d5e0cb;background:#293733ee;border:1px solid #728473;border-radius:4px;font-weight:700;font-size:12px;box-shadow:0 2px 6px #1015108e}
+#hound74-profile[hidden]{display:none}
+#hound74-profile:disabled{opacity:.64}
+.hound74-card{background:linear-gradient(145deg,#2c3735,#222c25);border:1px solid #77857770;padding:12px 14px;margin:6px 0 12px;color:#ede6d7;border-radius:4px}
+.hound74-card h3{margin:5px 0 7px;font-size:1.28rem}
+.hound74-card p{margin:7px 0 12px;line-height:1.38;color:#dbd8c8}
+.hound74-card .tag{color:#9bc0a9}
+.hound74-equipment{padding:9px 10px 0;border:1px solid #73877b5f;background:#171e1cb0;border-radius:3px}
+.hound74-equipment strong{color:#a9cdb4}
+@media(max-height:460px){#hound74-profile{top:47px;min-height:29px;font-size:11px}}
+.hound74-portrait{float:right;width:88px;height:80px;object-fit:contain;filter:drop-shadow(1px 3px 4px #101710);margin:0 0 2px 6px}

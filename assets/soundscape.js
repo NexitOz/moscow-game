@@ -44,6 +44,7 @@ const Soundscape=(()=>{
   square:['gravel','surface'],yard:['gravel','surface'],depot:['gravel','surface'],station:['tile','station'],prospekt:['tile','station'],vdnh:['tile','station'],botanic:['tile','station'],
   service:['metal','service'],relay:['metal','service'],post:['metal','service']
  };
+ for(let i=1;i<=11;i++)fixed['house74-'+String(i).padStart(2,'0')]=['tile',i===3?'floodhall':'service','service'];
  const levels={effects:.43,ambience:.48,music:.42}, loopLayers=['ambience','music'];
  let ctx=null,buses={},scene=null,visible=!document.hidden,speaking=false,transit=null;
  const cache=new Map(), slots={ambience:{version:0},music:{version:0}}, bursts=new Set(),recent=new Map();

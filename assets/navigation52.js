@@ -19,6 +19,8 @@ const Navigation52=(()=>{
   return hit;
  }
  function contains(zone,x,y){
+  if(typeof House74!=='undefined'&&House74.active(zone))
+   return House74.ground(zone,x*House74.layout.w/100,y*House74.layout.h/100);
   const edge=art.back[zone];if(!edge)return false;
   return x>=edge[0]&&x<=edge.at(-2)&&y>=line(edge,x,0)&&y<=line(art.front[zone],x,96.8)&&!(art.holes[zone]||[]).some(a=>inside(a,x,y));
  }
@@ -44,6 +46,7 @@ const Navigation52=(()=>{
   return ps.map(o=>o.a!==a?o:{...o,x,y,cells:[[x+1,y],[x,y+1]],portal52:[ax,width,top,bottom],light46:true});
  }
  function clip(g,zone,d){
+  if(typeof House74!=='undefined'&&House74.active(zone)){House74.trace(g,zone);g.clip();return;}
   const upper=art.back[zone];if(!upper)return;
   const min=upper[0],max=upper.at(-2),lower=art.front[zone],xgrid=[min,...Array.from({length:97},(_,i)=>i+1).filter(x=>x>min&&x<max),max];
   const plot=(x,y)=>g.lineTo(x*d.w/100,y*d.h/100);
