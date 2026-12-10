@@ -1,0 +1,131 @@
+name: Moscow 0.77 Android test preview
+on:
+  push:
+    branches:
+      - ci/verify-body-turn-077
+permissions:
+  contents: read
+concurrency:
+  group: moscow-body-turn-077
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/ci/verify-body-turn-077'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - name: Materialize reviewed game source
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin 37d1fecb1e1a0c6f979f8a7a2645ebbf6f250a99
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = 37d1fecb1e1a0c6f979f8a7a2645ebbf6f250a99
+          test "$(python3 ci/prepare-release.py --workspace "$RUNNER_TEMP/moscow-test")" = 0.77.0
+          git fetch --no-tags --depth=1 origin 0ae36a178096728115a93c9745aa5760af8b1b4e
+          git worktree add --quiet --detach "$RUNNER_TEMP/moscow-076-source" FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/moscow-076-source" rev-parse HEAD)" = 0ae36a178096728115a93c9745aa5760af8b1b4e
+          test "$(python3 ci/prepare-release.py --source "$RUNNER_TEMP/moscow-076-source" --workspace "$RUNNER_TEMP/moscow-076")" = 0.76.0
+      - name: Sign a compatible Android preview
+        working-directory: ${{ runner.temp }}/moscow-test
+        env:
+          KS_PREVIEW_SIGNING: ${{ secrets.MOSCOW_ANDROID_SIGNING_JKS_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KS_PREVIEW_SIGNING"
+          mkdir -p build "$RUNNER_TEMP/body-turn-077-pkg"
+          key="$PWD/build/test-signing.jks"
+          oldkey="$RUNNER_TEMP/moscow-076/build/test-signing.jks"
+          trap 'rm -f -- "$key" "$oldkey"' EXIT
+          printf '%s' "$KS_PREVIEW_SIGNING" | base64 --decode > build/test-signing.jks
+          unset KS_PREVIEW_SIGNING
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          if [[ ! -x "$ANDROID_BUILD_TOOLS/aapt" || ! -r "$ANDROID_JAR" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34"
+          fi
+          apk=MoscowGame_0.77.0_Body_Turn_Test.apk
+          APK_OUTPUT="$RUNNER_TEMP/body-turn-077-pkg/$apk" bash build-android.sh
+          mkdir -p "$RUNNER_TEMP/moscow-076/build"
+          ln -s "$key" "$oldkey"
+          (cd "$RUNNER_TEMP/moscow-076" && APK_OUTPUT="$RUNNER_TEMP/body-turn-077-pkg/frozen-076.apk" bash build-android.sh)
+          "$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/body-turn-077-pkg/$apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: 515f85a6bd1834400d19d9c003383c81986ee1ad655ee854141dc37d572c8e06'
+          cd "$RUNNER_TEMP/body-turn-077-pkg"
+          sha256sum "$apk" > SHA256SUMS.txt
+      - name: Fingerprint the verified runtime
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/android-proof"
+          mkdir -p "$proof"
+          python3 - "$RUNNER_TEMP/body-turn-077-pkg/MoscowGame_0.77.0_Body_Turn_Test.apk" "$RUNNER_TEMP/body-turn-077-pkg/frozen-076.apk" <<'PY' | tee "$proof/payload-sha256.txt"
+          from hashlib import sha256
+          from zipfile import ZipFile
+          from sys import argv
+          def payload(filename):
+              result=sha256()
+              with ZipFile(filename) as z:
+                  for name in sorted(p for p in z.namelist() if not p.startswith("META-INF/") and not p.endswith("/")):
+                      result.update(name.encode()+b"\x00"+sha256(z.read(name)).digest())
+              return result.hexdigest()
+          assert payload(argv[2]) == "2d7c101a7a0e012eaa26931364781166537aebbc3846d60ba242f0cb48bb964a"
+          assert payload(argv[1]) == "150390870fc27c262bc82a5e6123f35d076e9ecdf25504f0836574012c009a29"
+          print(f"Android 0.77 runtime SHA-256: {payload(argv[1])}")
+          PY
+      - name: Keep the signed test APK for download
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MoscowGame-0.77.0-Body-Turn-Test
+          path: |
+            ${{ runner.temp }}/body-turn-077-pkg/MoscowGame_0.77.0_Body_Turn_Test.apk
+            ${{ runner.temp }}/body-turn-077-pkg/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 10
+          compression-level: 0
+      - name: Boot Android 14 and verify install-over with real UI
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/android-proof"
+          mkdir -p "$proof"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/zero-line-avd" ANDROID_SERIAL=emulator-5554 OMP_THREAD_LIMIT=1
+          mkdir -p "$ANDROID_AVD_HOME"
+          image='system-images;android-34;google_apis;x86_64'
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends tesseract-ocr tesseract-ocr-rus python3-pil
+          sdkmanager --install emulator platform-tools "$image"
+          [[ -c /dev/kvm ]]
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          echo no | avdmanager create avd --name zeroline-smoke --package "$image" --device pixel_2
+          emulator -avd zeroline-smoke -port 5554 -accel on -cores 2 -memory 3072 -gpu swiftshader_indirect -no-window -no-snapshot -no-boot-anim -no-audio > "$proof/emulator.log" 2>&1 &
+          process=$!
+          trap 'kill "$process" 2>/dev/null || true' EXIT
+          timeout 160 adb wait-for-device
+          for i in {1..100}; do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell wm density 160
+          adb shell wm size 720x1280
+          adb shell svc power stayon true
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          pkg="$RUNNER_TEMP/body-turn-077-pkg"
+          curl -fLSs --retry 3 'https://github.com/NexitOz/moscow-game/releases/download/v0.62.0-test.1/MoscowGame_0.62.0_LegRig.apk' -o "$pkg/old.apk"
+          printf '%s\n' '2b962577d47270c697601b68dfe35614c74c959fae4b25ce811a404e4ea76fa5  old.apk' | (cd "$pkg" && sha256sum -c)
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git show "FETCH_HEAD:ci/android-turn77.py" > "$RUNNER_TEMP/android-turn77.py"
+          /usr/bin/python3 "$RUNNER_TEMP/android-turn77.py" "$pkg/old.apk" "$pkg/frozen-076.apk" "$pkg/MoscowGame_0.77.0_Body_Turn_Test.apk" "$proof"
+      - name: Keep Android smoke test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: moscow-body-turn-077-android-proof
+          path: ${{ runner.temp }}/android-proof/
+          retention-days: 10
