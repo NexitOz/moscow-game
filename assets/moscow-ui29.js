@@ -1,19 +1,70 @@
 'use strict';
 // Strategic map: geography, persistent observations, route controls, and local entrances.
 const CityUI29=(()=>{
- let active=false, focus='district:trivokzala',shrink=1,center=null,drag=null, dragged=false,opener=null,wasWalking=false,showThreat=true;
+ let active=false, focus='district:trivokzala',magnify=CityAtlas83.zoomDefault,center=null,drag=null,dragged=false,opener=null,wasWalking=false,showThreat=true;
+ let cameraMode='near',tracking=true,shownPins=[],markLabel='',frameKey='',gestureAt=-999;
+ const atlasWorld=[Moscow29.w,Moscow29.h];
+ const cityText=t=>Locale54.t(t);
  const root=document.getElementById('moscow29');
  const surface=()=>Moscow29.start.id;
  const all=()=>[...Moscow29.known(S,window.METRO),...CityTravel30.list(),...Vehicles80.list(S),...Vehicles80.parking(S)];
  const cap=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
  const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function box(){
-  const {w,h}=Moscow29;
-  const sw=w/shrink,sh=h/shrink,d=center||[w/2,h/2];
-  return [cap(d[0]-sw/2,0,w-sw),cap(d[1]-sh/2,0,h-sh),sw,sh];
+ function screen(){
+  const m=root.querySelector('.city-plate29')?.getBoundingClientRect();
+  return m?.width>1&&m.height>1?[m.width,m.height]:[Math.max(310,innerWidth*.7),Math.max(160,innerHeight-65)];
  }
- const currentBox=()=>box().join(' ');
- function currentPoint(points){return points.find(p=>p.id===focus)||points[0];}
+ const routeState=()=>CityTravel30.data().trip||CityTravel30.infoPreview().preview;
+ function box(size=screen()){
+  if(cameraMode==='global')return [0,0,...atlasWorld];
+  if(cameraMode==='route'){
+   const f=CityAtlas83.fit(atlasWorld,size,routeState()?.route?.points,48);if(f)return f;
+  }
+  return CityAtlas83.crop(atlasWorld,size,center||CityTravel30.current(),magnify);
+ }
+ const currentPoint=points=>points.find(p=>p.id===focus)||points[0];
+ function applyFrame(force=false){
+  const svg=root.querySelector('#city-svg29');if(!svg)return;
+  const size=screen(),v=box(size),key=[...v,...size,cameraMode].map(x=>typeof x==='number'?x.toFixed(2):x).join(':');
+  if(!force&&key===frameKey)return;
+  frameKey=key;svg.setAttribute('viewBox',v.join(' '));
+  const {z,toScreen}=CityAtlas83.metrics(v,size),factor=1/z,marks=[];
+  for(const rec of shownPins){
+   const el=rec.el||(rec.el=svg.querySelector('[data-city-pin29="'+rec.id+'"]'));if(!el)continue;
+   const off=rec.dy||0,horiz=rec.dx||0;
+   if(force||rec.lastFactor!==factor){
+    el.setAttribute('transform','translate('+rec.x+' '+rec.y+') scale('+factor+') translate('+horiz+' '+off+')');
+    rec.lastFactor=factor;
+   }
+   const [x,y]=toScreen([rec.x+horiz*factor,rec.y+off*factor]);
+   if(x<-22||x>size[0]+22||y<-22||y>size[1]+22){el.setAttribute('tabindex','-1');continue;}
+   el.setAttribute('tabindex','0');
+   marks.push({...rec,x,y});
+  }
+  const pos=CityTravel30.current();
+  svg.querySelector('#city-player30')?.setAttribute('transform','translate('+pos.join(' ')+') scale('+factor+')');
+  const goal=svg.querySelector('.city-goal30'),dest=routeState()?.point;
+  if(goal&&dest)goal.setAttribute('transform','translate('+dest.join(' ')+') scale('+factor+')');
+  const obstruction=[[0,0,160,40],[size[0]-151,0,size[0],45],[0,size[1]-57,size[0],size[1]]];
+  const [px,py]=toScreen(pos);
+  if(CityTravel30.canWalk())obstruction.push([px-16,py-15,px+17,py+16]);
+  const names=CityAtlas83.names(marks.filter(p=>p.kind!=='cluster83'),size,cameraMode==='global'?5:8,obstruction);
+  const layer=svg.querySelector('.city-labels83');
+  if(layer){
+   const origin=toScreen([0,0]);
+   layer.setAttribute('transform','translate('+(-origin[0]*factor)+' '+(-origin[1]*factor)+') scale('+factor+')');
+   layer.innerHTML=names.map(l=>{
+    const a=marks.find(i=>i.id===l.id),selected=a.id===focus;
+    return '<g class="city-label83 '+(selected?'active':'')+'" transform="translate('+l.x+' '+l.y+')"><rect width="'+l.w+'" height="20" rx="4"/><text x="5" y="14">'+safe(a.text)+'</text></g>';
+   }).join('');
+  }
+ }
+ function setMode(next){
+  if(next==='route'&&!routeState()?.route)return;
+  cameraMode=next;tracking=next==='near';
+  if(next==='near'){magnify=CityAtlas83.zoomDefault;center=CityTravel30.current().slice();}
+  draw();
+ }
  function canOpen(){
   return !!(Moscow29.has(S)&&S.hp&&!S.enemy&&!S.journey&&!S.explore28?.j);
  }
@@ -24,8 +75,8 @@ const CityUI29=(()=>{
   }
   if(active){preferWalkingView();draw();return true;}
   if(!S.onMap)stopMove();
-  opener=document.activeElement;active=true;focus=surface();
-  if(!reuse){shrink=1;center=null;CityTravel30.syncOpen();}
+  opener=document.activeElement;active=true;focus=surface();markLabel='';
+  if(!reuse){cameraMode='near';tracking=true;magnify=CityAtlas83.zoomDefault;center=null;CityTravel30.syncOpen();}
   wasWalking=false;preferWalkingView();
   const pending=CityTravel30.discovery();if(pending?.portal)revealEntrance(pending.portal.id);
   drag=null;dragged=false;root.hidden=false;draw();
@@ -33,7 +84,8 @@ const CityUI29=(()=>{
  }
  function preferWalkingView(){
   const walking=CityTravel30.canWalk();
-  if(walking&&!wasWalking){shrink=4;center=CityTravel30.current();}
+  if(walking&&!wasWalking){cameraMode='near';tracking=true;magnify=CityAtlas83.zoomDefault;center=CityTravel30.current().slice();}
+  if(!center)center=CityTravel30.current().slice();
   wasWalking=walking;
  }
  function hide(){
@@ -48,6 +100,7 @@ const CityUI29=(()=>{
   hide();return true;
  }
  function progressText(n){
+  if(Locale54.language()==='en')return n+' '+(n===1?'station':'stations');
   const singular=n%10===1&&n%100!==11, few=n%10>=2&&n%10<=4&&(n%100<12||n%100>14);
   return n+' '+(singular?'станция':few?'станции':'станций');
  }
@@ -105,7 +158,7 @@ const CityUI29=(()=>{
     if(garage)ui+=control('Войти в автобокс','garage80:'+garage.id);
     if(near)ui+=control('Осмотреть вход: '+safe(near.label),'enter:'+near.id);
     if(!CityTravel30.active()||CityTravel30.townNear())ui+=control('Карта Трёх вокзалов','region');
-    ui+='<p class="city-hint30">'+(mounted?'Выбери дорогу и сравни время и расход.':'Коснись любой проходимой точки или отметки. Входы ищутся с улицы.')+'</p>';
+    ui+='<p class="city-hint30">'+(cameraMode==='global'?'Коснись кружка с числом, чтобы открыть участок.':mounted?'Выбери дорогу и сравни время и расход.':'Коснись любой проходимой точки или отметки. Входы ищутся с улицы.')+'</p>';
    }
   }else{
    ui=control('Подойти к выходу','street',!S.enemy)+'<p class="city-hint30">Сейчас это обзор. Для путешествия доберись до выхода на поверхность.</p>';
@@ -117,51 +170,72 @@ const CityUI29=(()=>{
   if(!active)return;
   const points=all(),chosen=currentPoint(points),found=CityTravel30.discovery();
   if(!chosen){hide();return;}
-  const scale=1/shrink,travel=CityTravel30.canWalk(), pos=CityTravel30.current(),m=CityTravel30.data(),j=m.trip;
+  const travel=CityTravel30.canWalk(), pos=CityTravel30.current(),m=CityTravel30.data(),j=m.trip;
+  if(cameraMode==='route'&&!routeState()?.route){cameraMode='near';center=pos.slice();tracking=true;}
   const selectedWay=j||CityTravel30.infoPreview().preview;
   const d=selectedWay?.route?Cartography26.path(selectedWay.route.points):null;
   const goalPos=selectedWay?.point;
   const cloudHoles=points.map(n=>'<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(n.kind==='park'?0:n.kind==='garage'?0:n.kind==='surface'?63:n.kind==='portal'?32:39)+'" fill="url(#city-clear29)"/>').join('');
-  const marks=points.map(n=>{
-   const selected=n.id===focus, px=n.x,py=n.y;
-   const nearHub=n.id==='5.55',dx=nearHub?-16:0,dy=nearHub?18:n.kind==='station'&&points.some(p=>p.stationID===n.id)?15:0;
-   if(n.kind==='station'&&shrink===1&&!selected)return '';
+  shownPins=[];
+  const nearPoints=cameraMode==='global'?[
+   ...points.filter(n=>n.kind!=='portal'||n.id===focus),
+   ...CityAtlas83.groups(points.filter(n=>n.kind==='portal'&&n.id!==focus),CityAtlas83.metrics([0,0,...atlasWorld],screen()).z)
+  ]:points;
+  const marks=nearPoints.map((n,order)=>{
+   const selected=n.id===focus;
+   const stationHasEntry=n.kind==='station'&&points.some(p=>p.stationID===n.id);
+   if(!selected&&n.kind==='station'&&(cameraMode==='global'||stationHasEntry))return '';
+   const dy=stationHasEntry?16:n.kind==='surface'?-16:0,dx=n.kind==='surface'?-17:0;
+   const text=cityText(n.kind==='cluster83'?'Входы на участке · '+n.count:n.kind==='portal'?(n.label||n.name):n.name);
+   const pin={id:n.id,kind:n.kind,x:n.x,y:n.y,dx,dy,text,order,priority:selected?10:n.kind==='portal'?6:n.kind==='surface'?5:n.kind==='garage'?4:n.kind==='park'?3:1,width:Math.min(239,Array.from(text).reduce((a,c)=>a+(/[ MWМШЩЖ]/.test(c)?9.4:/[il! .]/.test(c)?4.5:7.3),0))};
+   shownPins.push(pin);
    const icon=n.kind==='surface'?'<path d="M-11 0-7-8h14l4 8-4 8H-7Z"/><path d="M-5 3V-2l5-3 5 3v5M-2 3V0h4v3"/>':
+    n.kind==='cluster83'?'<circle class="city-cluster-outline83" r="13"/><text class="city-cluster-number83" x="0" y="4" text-anchor="middle">'+n.count+'</text>':
     n.kind==='garage'?'<path d="M-9 7V-4l9-5 9 5V7ZM-5 7V0H5V7Z"/>':
     n.kind==='park'?'<path d="M-9 4V0l3-4H5l4 4v4Z"/><circle cx="-5" cy="5" r="2"/><circle cx="5" cy="5" r="2"/>':
     n.kind==='portal'?'<path d="M0 -10 10 0 0 10 -10 0Z"/><path d="M-4 -1 0 3 4 -1M0-5v7"/>':'<circle r="8"/><path d="M-4 3l2-6 2 3 2-3 2 6"/>';
-   return '<g class="city-pin29 '+n.kind+(selected?' selected':'')+'" role="button" aria-label="'+safe(n.name)+'" tabindex="0" data-city-pin29="'+safe(n.id)+'" transform="translate('+px+' '+py+') scale('+scale+') translate('+dx+' '+dy+')"><circle class="city-hit29" r="20"/>'+icon+(selected?'<text x="0" dy="'+(n.kind==='surface'?-17:22)+'" text-anchor="middle">'+safe(n.name)+'</text>':'')+'</g>';
+   return '<g class="city-pin29 '+n.kind+(selected?' selected':'')+'" role="button" aria-label="'+safe(text)+'" tabindex="0" data-city-pin29="'+safe(n.id)+'"><circle class="city-hit29" r="21"/>'+(selected?'<circle class="city-selecthalo83" r="15"/>':'')+icon+'</g>';
   }).join('');
   const track=(d?'<g class="city-track30"><path class="city-roadbase30" d="'+d+'"/><path class="city-roadhint30'+(selectedWay.car?' city-road80':'')+'" d="'+d+'"/>'+
      (showThreat?Threat33.analyze(selectedWay.route.points).runs.filter(r=>r.key!=='mixed').map(r=>'<path class="city-riskline33 '+r.key+'" d="'+Cartography26.path(r.points)+'"/>').join(''):'')+
      (j?'<path class="city-traveled30" id="city-trackdone30" d="'+traveled(j,pos)+'"/>':'')+'</g>':'')+
-    (goalPos?'<g class="city-goal30" transform="translate('+goalPos.join(' ')+') scale('+scale+')"><path d="M0-9 9 0 0 9-9 0Z"/></g>':'');
+    (goalPos?'<g class="city-goal30"><path d="M0-9 9 0 0 9-9 0Z"/></g>':'');
   const car=Vehicles80.current(S);
-  const player=travel?'<g id="city-player30" class="city-player30 '+(car?'vehicle80':'')+'" transform="translate('+pos.join(' ')+') scale('+scale+')">'+
+  const player=travel?'<g id="city-player30" class="city-player30 '+(car?'vehicle80':'')+'">'+
    (car?'<path d="M-13 5v-6l5-6H6l7 6v6Z"/><circle cx="-6" cy="4" r="3"/><circle cx="8" cy="4" r="3"/>':'<circle r="11"/><circle r="4"/>')+'</g>':'';
   const base='<image width="'+Moscow29.w+'" height="'+Moscow29.h+'" href="art/moscowworld.webp" preserveAspectRatio="none"';
-  const map='<svg id="city-svg29" viewBox="'+currentBox()+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Географическая карта Москвы и разведанных мест" xmlns="http://www.w3.org/2000/svg"><defs>'+
+  const map='<svg id="city-svg29" viewBox="'+box().join(' ')+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Географическая карта Москвы и разведанных мест" xmlns="http://www.w3.org/2000/svg"><defs>'+
    '<radialGradient id="city-clear29"><stop offset="0" stop-color="white"/><stop offset=".50" stop-color="white"/><stop offset=".75" stop-color="white" stop-opacity=".62"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>'+
    '<mask id="city-fog-mask29" maskUnits="userSpaceOnUse" x="0" y="0" width="'+Moscow29.w+'" height="'+Moscow29.h+'">'+cloudHoles+'<g id="city-travel-reveal30">'+CityTravel30.fog()+'</g></mask>'+
    '<pattern id="city-print29" width="95" height="95" patternUnits="userSpaceOnUse"><path d="M95 0H0V95" fill="none" stroke="#adb29a" stroke-opacity=".14" stroke-width="1"/></pattern></defs>'+
    base+'/>'+
-   '<rect class="city-fog29" width="'+Moscow29.w+'" height="'+Moscow29.h+'" fill="#0e1917" fill-opacity=".62" pointer-events="none"/>'+
+   '<rect class="city-fog29" width="'+Moscow29.w+'" height="'+Moscow29.h+'" fill="#0e1917" fill-opacity=".51" pointer-events="none"/>'+
    base+' data-world-fog29 mask="url(#city-fog-mask29)" pointer-events="none"/>'+riskLayer()+
-   '<rect width="'+Moscow29.w+'" height="'+Moscow29.h+'" fill="url(#city-print29)" pointer-events="none"/>'+track+marks+player+'</svg>';
-  const items=points.map(n=>'<button type="button" class="city-record29 '+(n.id===focus?'active':'')+'" data-city-record29="'+safe(n.id)+'"><span>'+(n.kind==='surface'?'◇':n.kind==='portal'?'↓':'М')+'</span><b>'+safe(n.name)+'</b></button>').join('');
+   '<rect width="'+Moscow29.w+'" height="'+Moscow29.h+'" fill="url(#city-print29)" pointer-events="none"/>'+track+marks+player+'<g class="city-labels83" pointer-events="none" aria-hidden="true"></g></svg>';
+  const records=[...points].sort((a,b)=>a.id===focus?-1:b.id===focus?1:Math.hypot(a.x-pos[0],a.y-pos[1])-Math.hypot(b.x-pos[0],b.y-pos[1]));
+  const items=records.map(n=>'<button type="button" class="city-record29 '+(n.id===focus?'active':'')+'" data-city-record29="'+safe(n.id)+'"><span>'+(n.kind==='surface'?'◇':n.kind==='portal'?'↓':'М')+'</span><b>'+safe(n.name)+'</b></button>').join('');
   const sideScroll=root.querySelector('.city-read29')?.scrollTop||0;
   const seenStations=points.filter(p=>p.kind==='station').length,seenPortals=points.filter(p=>p.kind==='portal').length;
   const home=CityTravel30.active()&&!CityTravel30.townNear(), exitName=home?'Меню':'Закрыть карту';
+  const viewButtons='<nav class="city-modes83" aria-label="Вид карты">'+[['near','Рядом'],['route','Маршрут'],['global','Вся Москва']].map(([key,title])=>
+   '<button type="button" data-city29="'+(key==='global'?'reset':'mode:'+key)+'" aria-pressed="'+(cameraMode===key)+'" '+(key==='route'&&!routeState()?.route?'disabled':'')+'>'+title+'</button>').join('')+'</nav>';
+  const followButton=travel?'<button type="button" class="city-locate83" data-city29="center" aria-label="К герою">⌖ <span>К герою</span></button>':'';
+  const sectionName=markLabel||chosen.name;
   const phase=Daylight47.phase(S);
-  root.innerHTML='<header class="city-heading29"><div><div class="city-kicker29">'+(travel?(car?'ЗА РУЛЁМ':'ПЕШКОМ ПО МОСКВЕ'):'ПОЛЕВОЙ АТЛАС')+' / '+(travel?clockLabel():'МОСКВА 2041')+'</div><h2 id="city-title29">Вся карта Москвы</h2></div><button type="button" class="city-close29" data-city29="close" aria-label="'+exitName+'">'+(home?'≡':'×')+'</button></header>'+
+  root.dataset.view83=cameraMode;
+  root.innerHTML='<header class="city-heading29"><div><div class="city-kicker29">'+(travel?(car?'ЗА РУЛЁМ':'ПЕШКОМ ПО МОСКВЕ'):'ПОЛЕВОЙ АТЛАС')+' / '+(travel?clockLabel():'МОСКВА 2041')+'</div><h2 id="city-title29">Карта Москвы</h2></div>'+viewButtons+'<button type="button" class="city-close29" data-city29="close" aria-label="'+exitName+'">'+(home?'≡':'×')+'</button></header>'+
    '<div class="city-body29"><main class="city-plate29" data-phase47="'+phase+'">'+map+(travel?'<div class="city-mapstatus31">'+speedButtons(m.speed)+'</div>':'')+riskButton(travel?Threat33.classify(pos):null)+'<div class="city-bearing29" aria-hidden="true">С <i></i></div><div class="city-tools29" aria-label="Масштаб карты">'+
-   '<button type="button" data-city29="minus" aria-label="Отдалить" '+(shrink===1?'disabled':'')+'>−</button><button type="button" data-city29="plus" aria-label="Приблизить" '+(shrink===8?'disabled':'')+'>+</button><button type="button" data-city29="center" aria-label="На себя">На себя</button><button type="button" data-city29="reset" aria-label="Вся Москва">Обзор</button></div><div class="city-key29"><span>◇ Район</span><span>↓ Вход</span><span>М Посещённая</span><span class="city-routekey31">━ Путь / ··· впереди</span><strong>×'+shrink+'</strong></div></main>'+
-   '<aside class="city-read29">'+(pulseCity47?pulsePanel47(true):control('Пульс · '+Survival47.status(S).thirst+'/9 жажда','pulse47')+(found?.portal?discoveryPanel(found):
-   quickList(points)+'<div class="city-recordhead29"><p>'+ (travel?'РАЗВЕДКА ПОВЕРХНОСТИ':'КАРТА ДЕЖУРНОЙ ИРЫ')+'</p><h3>'+safe(chosen.name)+'</h3><span>'+safe(chosen.detail)+'</span></div>'+
-   (chosen.kind==='surface'&&!travel?'<img class="city-local-preview29" src="art/district26.webp" alt="Разведанный район Трёх вокзалов"><button type="button" class="city-region29 city-secondary30" data-city29="region">Карта района</button>':'')+
-   '<div class="city-controls30">'+navPanel(points,chosen)+'</div><div class="city-count29"><span>Разведано</span><strong>'+progressText(seenStations)+' · входов '+seenPortals+'</strong></div><div class="city-records29" aria-label="Разведанные места">'+items+'</div>'))+
-   '</aside></div>';
+   '<button type="button" data-city29="minus" aria-label="Отдалить" '+(cameraMode==='global'?'disabled':'')+'>−</button><button type="button" data-city29="plus" aria-label="Приблизить" '+(cameraMode==='near'&&magnify===CityAtlas83.zoomMax?'disabled':'')+'>+</button>'+followButton+
+   '</div><div class="city-key29"><span>◇ Район</span><span>↓ Вход</span><span>М Посещённая</span><span class="city-routekey31">━ Путь / ··· впереди</span><strong>'+(cameraMode==='near'?'Детальный вид':cameraMode==='route'?'Весь маршрут':'Общий вид')+'</strong></div></main>'+
+   '<aside class="city-read29">'+(pulseCity47?pulsePanel47(true):found?.portal?discoveryPanel(found):
+   '<section class="city-active83"><div class="city-recordhead29"><p>'+(travel?(j?'В ПУТИ':'ПУТЕВАЯ ТОЧКА'):'КАРТА ДЕЖУРНОЙ ИРЫ')+'</p><h3>'+safe(sectionName)+'</h3>'+(!j&&!markLabel?'<span>'+safe(chosen.detail)+'</span>':'')+'</div>'+
+   (chosen.kind==='surface'&&!travel?'<button type="button" class="city-region29 city-secondary30" data-city29="region">Карта района</button>':'')+
+   '<div class="city-controls30">'+navPanel(points,chosen)+'</div></section>'+
+   (!j||j.notice?'<div class="city-atlasrecords83"><div class="city-count29"><span>Разведано</span><strong>'+progressText(seenStations)+' · '+(Locale54.language()==='en'?seenPortals+' '+(seenPortals===1?'entrance':'entrances'):'входов '+seenPortals)+'</strong></div>'+quickList(points)+
+   control('Пульс · '+Survival47.status(S).thirst+'/9 жажда','pulse47')+
+   '<details class="city-list83" '+(root.querySelector('.city-list83')?.open!==false?'open':'')+'><summary>Известные места</summary><div class="city-records29" aria-label="Разведанные места">'+items+'</div></details></div>':''))+'</aside></div>';
   if(!found){const side=root.querySelector('.city-read29');if(side)side.scrollTop=sideScroll;}
+  applyFrame(true);
  }
  function traveled(j,pos){
   const r=j.route,d=r.cost*j.p,b=[];
@@ -172,20 +246,18 @@ const CityUI29=(()=>{
  }
  function revealEntrance(id){
   const p=all().find(n=>n.id===id);if(!p)return;
-  focus=id;shrink=8;center=[p.x,p.y];
+  focus=id;markLabel='';cameraMode='near';magnify=CityAtlas83.zoomDefault;center=[p.x,p.y];tracking=true;
  }
  function progress(){
   if(!active)return;
   const plate=root.querySelector('.city-plate29');if(plate)plate.dataset.phase47=Daylight47.phase(S);
-  const m=CityTravel30.data(),j=m.trip,scale=1/shrink,perc=Math.floor((j?.p||0)*100);
-  if(j&&!drag&&shrink>1&&!CityTravel30.discovery()){
-   const [x,y,w,h]=box(),[px,py]=m.pos;
-   if(px<x||px>x+w||py<y||py>y+h){
-    center=[px,py];
-    root.querySelector('#city-svg29')?.setAttribute('viewBox',currentBox());
-   }
+  const m=CityTravel30.data(),j=m.trip,perc=Math.floor((j?.p||0)*100),size=screen();
+  if(j&&!drag&&tracking&&cameraMode==='near'&&!CityTravel30.discovery()){
+   const next=CityAtlas83.follow(box(size),m.pos);
+   if(next){center=next;applyFrame();}
   }
-  root.querySelector('#city-player30')?.setAttribute('transform','translate('+m.pos.join(' ')+') scale('+scale+')');
+  const factor=1/CityAtlas83.metrics(box(size),size).z;
+  root.querySelector('#city-player30')?.setAttribute('transform','translate('+m.pos.join(' ')+') scale('+factor+')');
   const now=root.querySelector('#city-area-now33'),area=Threat33.classify(m.pos);
   if(now&&now.dataset.level!==area){now.dataset.level=area;now.textContent=Threat33.kinds[area].name;}
   const a=root.querySelector('#city-progress30');if(a)a.textContent=perc+'%';
@@ -193,10 +265,17 @@ const CityUI29=(()=>{
   if(j)root.querySelector('#city-trackdone30')?.setAttribute('d',traveled(j,m.pos));
  }
  function choose(id){
-  const n=all().find(p=>p.id===id);if(!active||!n||CityTravel30.discovery()||CityTravel30.data().trip?.notice)return;
-  VehicleUI80.close();focus=n.id;
-  if(shrink<4)shrink=4;
-  center=[n.x,n.y];
+  if(!active||CityTravel30.discovery()||CityTravel30.data().trip?.notice)return;
+  const group=shownPins.find(p=>p.id===id&&p.kind==='cluster83');
+  if(group){
+   cameraMode='near';tracking=false;magnify=CityAtlas83.zoomDefault;center=[group.x,group.y];draw();return;
+  }
+  const n=all().find(p=>p.id===id);if(!n)return;
+  VehicleUI80.close();focus=n.id;markLabel='';
+  if(cameraMode==='near'){
+   const [x,y,w,h]=box();
+   if(n.x<x+w*.10||n.x>x+w*.90||n.y<y+h*.10||n.y>y+h*.86){center=[n.x,n.y];tracking=false;}
+  }
   if(CityTravel30.canWalk())CityTravel30.plan([n.x,n.y],n.id);
   draw();
   const aside=root.querySelector('.city-read29');
@@ -210,16 +289,28 @@ const CityUI29=(()=>{
   const p=a.matrixTransform(m.inverse());
   if(p.x<0||p.y<0||p.x>Moscow29.w||p.y>Moscow29.h)return;
   // Android may retarget a synthesized click to the nearest label. Select only from the actual touch point.
+  const screenBox=svg.getBoundingClientRect();
+  if(ev.clientX<screenBox.left||ev.clientX>screenBox.right||ev.clientY<screenBox.top||ev.clientY>screenBox.bottom)return;
   const markers=[...svg.querySelectorAll('[data-city-pin29]')].map(g=>{
-   const matrix=g.getScreenCTM();return {id:g.dataset.cityPin29,d:matrix?Math.hypot(matrix.e-ev.clientX,matrix.f-ev.clientY):Infinity};
-  }).filter(v=>v.d<9).sort((a,b)=>a.d-b.d);
-  if(markers.length)return choose(markers[0].id);
-  VehicleUI80.close();CityTravel30.plan([Math.round(p.x*10)/10,Math.round(p.y*10)/10]);draw();
+   const matrix=g.getScreenCTM(),i=shownPins.find(i=>i.id===g.dataset.cityPin29);
+   return matrix?{id:g.dataset.cityPin29,x:matrix.e,y:matrix.f,priority:i?.priority??0,
+    hidden:matrix.e<screenBox.left||matrix.e>screenBox.right||matrix.f<screenBox.top||matrix.f>screenBox.bottom}:null;
+  });
+  const found=CityAtlas83.hit(markers,ev.clientX,ev.clientY,21);
+  if(found)return choose(found.id);
+  if(!CityTravel30.canWalk())return;
+  VehicleUI80.close();markLabel='Точка на карте';
+  CityTravel30.plan([Math.round(p.x*10)/10,Math.round(p.y*10)/10]);draw();
+  const aside=root.querySelector('.city-read29');if(aside)aside.scrollTop=0;
  }
  function zoom(mult){
+  if(mult<1&&cameraMode==='near'&&magnify<=CityAtlas83.zoomMin)return setMode('global');
+  if(cameraMode!=='near'){
+   const f=box();center=cameraMode==='global'?CityTravel30.current().slice():[f[0]+f[2]/2,f[1]+f[3]/2];
+   cameraMode='near';magnify=CityAtlas83.zoomDefault;tracking=true;draw();return;
+  }
   const b=box();center=[b[0]+b[2]/2,b[1]+b[3]/2];
-  if(shrink===1&&mult>1){const chosen=currentPoint(all());if(chosen)center=CityTravel30.canWalk()?CityTravel30.current():[chosen.x,chosen.y];}
-  shrink=cap(shrink*mult,1,8);draw();
+  magnify=cap(magnify*mult,CityAtlas83.zoomMin,CityAtlas83.zoomMax);draw();
  }
  function toRegion(){
   if(!active)return;
@@ -230,9 +321,9 @@ const CityUI29=(()=>{
   selectTab('region');
  }
  root.addEventListener('click',ev=>{
-  if(dragged){dragged=false;return;}
+  if(dragged&&ev.target.closest('#city-svg29')){dragged=false;return;}
   if(ev.target.closest('#city-svg29')){
-   if(performance.now()-mapTapAt>600)tapGround(ev);
+   if(performance.now()-Math.max(mapTapAt,gestureAt)>550)tapGround(ev);
    return;
   }
   const area=ev.target.closest('[data-city-record29]');
@@ -242,10 +333,11 @@ const CityUI29=(()=>{
   if(a==='pulse47')return handlePulse47('show',true);
   const term=ev.target.closest('[data-do^="p47:"]');if(term&&!term.disabled)return handlePulse47(term.dataset.do.slice(4),true);
   if(a==='threat'){showThreat=!showThreat;draw();return;}
-  if(a==='plus')return zoom(2);
-  if(a==='minus')return zoom(.5);
-  if(a==='reset'){shrink=1;center=null;draw();return;}
-  if(a==='center'){shrink=Math.max(4,shrink);center=CityTravel30.canWalk()?CityTravel30.current():[Moscow29.w/2,Moscow29.h/2];draw();return;}
+  if(a==='plus')return zoom(1.48);
+  if(a==='minus')return zoom(1/1.48);
+  if(a==='reset')return setMode('global');
+  if(a?.startsWith('mode:'))return setMode(a.slice(5));
+  if(a==='center')return setMode('near');
   if(a?.startsWith('speed:'))return CityTravel30.speedTo(Number(a.slice(6)));
   if(a?.startsWith('found'))return CityTravel30.settleFound(a.slice(5));
   if(a==='region')return toRegion();
@@ -253,7 +345,10 @@ const CityUI29=(()=>{
   if(a?.startsWith('car80:'))return VehicleUI80.action(a.slice(6),true);
   if(a==='park80'){VehicleUI80.close();return CityTravel30.parkCar();}
   if(a?.startsWith('garage80:'))return CityTravel30.enterGarage(a.slice(9));
-  if(a==='walk')return CityTravel30.start();
+  if(a==='walk'){
+   if(cameraMode!=='near'||!tracking){cameraMode='near';center=CityTravel30.current().slice();magnify=CityAtlas83.zoomDefault;tracking=true;}
+   return CityTravel30.start();
+  }
   if(a==='stop')return CityTravel30.stop();
   if(a==='avoid'||a==='confirm')return CityTravel30.proceed(a==='avoid');
   if(a?.startsWith('enter:'))return CityTravel30.enter(a.slice(6));
@@ -262,7 +357,7 @@ const CityUI29=(()=>{
  root.addEventListener('change',ev=>{if(ev.target.matches('[data-city29=quick]')&&ev.target.value)choose(ev.target.value);});
  root.addEventListener('pointerdown',ev=>{
   const svg=ev.target.closest('#city-svg29');
-  if(!active||!svg||shrink===1||!ev.isPrimary||ev.button!==0||ev.target.closest('[data-city-pin29]'))return;
+  if(!active||!svg||cameraMode!=='near'||!ev.isPrimary||ev.button!==0)return;
   const a=box(),matrix=svg.getScreenCTM();if(!matrix?.a)return;
   dragged=false;drag={id:ev.pointerId,start:[ev.clientX,ev.clientY],origin:[a[0]+a[2]/2,a[1]+a[3]/2],ratio:matrix.a};
   svg.setPointerCapture?.(ev.pointerId);
@@ -271,10 +366,10 @@ const CityUI29=(()=>{
   if(!drag||drag.id!==ev.pointerId)return;
   const dx=ev.clientX-drag.start[0],dy=ev.clientY-drag.start[1];
   if(!dragged&&Math.abs(dx)+Math.abs(dy)<5)return;
-  dragged=true;center=[drag.origin[0]-dx/drag.ratio,drag.origin[1]-dy/drag.ratio];
-  root.querySelector('#city-svg29')?.setAttribute('viewBox',currentBox());
+  dragged=true;tracking=false;center=[drag.origin[0]-dx/drag.ratio,drag.origin[1]-dy/drag.ratio];
+  applyFrame();
  });
- function endDrag(ev){if(drag?.id===ev.pointerId){drag=null;if(dragged)setTimeout(()=>{dragged=false;},420);}}
+ function endDrag(ev){if(drag?.id===ev.pointerId){drag=null;if(dragged){gestureAt=performance.now();dragged=false;}}}
  root.addEventListener('pointerup',ev=>{
   if(active&&ev.isPrimary&&!dragged&&ev.target.closest('#city-svg29')){
    mapTapAt=performance.now();endDrag(ev);tapGround(ev);return;
@@ -287,8 +382,9 @@ const CityUI29=(()=>{
   const pin=ev.target.closest('[data-city-pin29]');
   if(pin){ev.preventDefault();choose(pin.dataset.cityPin29);}
  });
+ window.addEventListener('resize',()=>{if(active)applyFrame(true);});
  document.addEventListener('keydown',ev=>{
   if(active&&ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();close();}
  },true);
- return {open,close,hide,canOpen,active:()=>active,box,refresh:draw,progress,revealEntrance,atEntrance(id){focus=id;}};
+ return {open,close,hide,canOpen,active:()=>active,box,refresh:draw,progress,revealEntrance,atEntrance(id){focus=id;markLabel='';}};
 })();

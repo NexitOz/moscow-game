@@ -1,6 +1,17 @@
 'use strict';
 // Generated English localization. Hand overrides take precedence. No model or service runs in the APK.
 const EN54=Object.freeze({
+ "Коснись кружка с числом, чтобы открыть участок.": "Tap a numbered circle to zoom into its area.",
+ "Входы на участке · QZX00XZQ": "Entrances in this area · QZX00XZQ",
+ "Известные места": "Known places",
+ "ПУТЕВАЯ ТОЧКА": "WAYPOINT",
+ "Общий вид": "City overview",
+ "Весь маршрут": "Full route",
+ "Детальный вид": "Local view",
+ "К герою": "Recenter",
+ "Маршрут": "Route",
+ "Рядом": "Nearby",
+ "Вид карты": "Map view",
  "К рембоксу": "To the repair bay",
  "Рембокс «Последняя смена»": "Last Shift Repair Bay",
  "ТРИ ВОКЗАЛА · ПОЛЕВОЙ РЕМБОКС": "THREE STATIONS · FIELD REPAIR BAY",

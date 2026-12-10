@@ -1,0 +1,8 @@
+# Moscow atlas, mobile landscape
+The small-world-map reading in [Fallout 2's manual, pp. 60–62](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/38410/manuals/Fallout2_manual_EN.pdf#page=62) distinguishes the map view, the known-locations list and direct point-to-point travel. The new atlas keeps those concepts without copying art or forcing tile-by-tile travel.
+
+* **Nearby** shows an adaptive crop around the hero. Pan around neighbouring areas without altering the planned route; Recenter restores tracking. During confirmed travel the camera stays behind the marker with a dead zone and smooth correction rather than waiting until it leaves the screen.
+* **Route** frames both endpoints and the actual passable polyline. Confirmation, ETA, fuel and risk share one prominent right-hand card. Camera/zoom changes do not advance time or start a journey.
+* **Whole Moscow** is a deliberate overview. Nearby known entrances group into count markers at this scale; tapping a group opens its area without setting a destination. Station doors, vehicles and known locations remain independently selectable through the actual atlas records. Both names and touch areas use screen pixels, so they do not shrink into tiny marks.
+* Fog, discovery pause, physical entrances, vehicle road constraints, walking off-road, and stored saves remain governed by their existing modules. None of the gameplay route, pace, fuel, terrain, loot or encounter data was replaced.
+* Test with `test-city-atlas83.cjs`, `test-city-atlas83-ui.cjs`, `test-kursk50-atlas-ui.cjs`, and `test-vehicles82-ui.cjs`. Capture at ordinary 915×412 and compact 640×360.
