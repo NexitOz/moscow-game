@@ -49,7 +49,8 @@ const VehicleUI80=(()=>{
    '<div class="cargo80-actions">'+(canFuel(id)?button(topUp>.01?'Заправить · '+Economy43.money(cost):'Бак полон',id+'~fuel','',topUp<=.01||Economy43.wallet(S)<cost,city):'')+
    (!Vehicles80.current(S)?button('Сесть за руль',id+'~mount','primary',!Moscow29.has(S),city):'')+
    (city?button('Закрыть багажник',id+'~close','',false,true):B('Отойти','act:dismiss'))+'</div>'+
-   '<details class="cargo80-inspect"><summary>'+Locale54.t('Осмотреть кузов')+'</summary><img loading="lazy" decoding="async" width="900" height="514" src="art/'+id+'-detail81.webp" alt="'+safe(Locale54.t(defs.name))+'"></details>'+
+   '<details class="cargo80-inspect"><summary>'+Locale54.t('Осмотреть кузов')+'</summary><img loading="lazy" decoding="async" width="1200" height="686" src="art/'+id+'-detail81.webp" alt="'+safe(Locale54.t(defs.name))+'">'+
+   (typeof HTMLDialogElement!=='undefined'&&typeof HTMLDialogElement.prototype.showModal==='function'?'<button type="button" class="car82-enlarge" data-car82-detail="'+id+'">'+Locale54.t('На весь экран')+'</button>':'')+'</details>'+
    (!Moscow29.has(S)?'<p>Чтобы поехать, сначала возьми карту у Иры.</p>':'')+'</section>';
  }
  function action(value,city){
@@ -86,5 +87,18 @@ const VehicleUI80=(()=>{
   return Object.keys(d.cars).filter(id=>Vehicles80.available(S,id,p)).map(id=>'<div class="cargo80-strip"><b>'+safe(Vehicles80.defs[id].name)+'</b>'+
     button('Багажник',id+'~open','',false,true)+button('Сесть за руль',id+'~mount','',false,true)+'</div>').join('');
  }
+ document.addEventListener('click',ev=>{
+  const button=ev.target.closest?.('[data-car82-detail]');if(!button)return;
+  const id=button.dataset.car82Detail;
+  if(!Object.hasOwn(Vehicles80.defs,id)||!button.closest('.cargo80-inspect[open]')||document.querySelector('.car82-view'))return;
+  const view=document.createElement('dialog');
+  view.className='car82-view';view.setAttribute('aria-labelledby','car82-view-title');
+  view.innerHTML='<header><b id="car82-view-title">'+safe(Locale54.t(Vehicles80.defs[id].name))+'</b><button type="button" autofocus>'+Locale54.t('Закрыть')+'</button></header>'+
+   '<img width="1200" height="686" src="art/'+id+'-detail81.webp" alt="'+safe(Locale54.t(Vehicles80.defs[id].name))+'">';
+  view.querySelector('button').addEventListener('click',()=>view.close());
+  view.addEventListener('click',e=>{if(e.target===view){const r=view.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)view.close();}});
+  view.addEventListener('close',()=>view.remove(),{once:true});
+  document.body.append(view);view.showModal();
+ });
  return {idOf,local,onMap,controls,action,mapPanel,localPanel:id=>local(id)?panel(id,false):'',close(){openId=null;}};
 })();

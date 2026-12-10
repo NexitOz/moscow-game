@@ -96,17 +96,22 @@ def prepare_save():
         verify("готово",(1030,629,1270,719),"rus+eng",tap=True,timeout=10)
     except AssertionError:
         click(1196,683)
-    # The playable title is preceded by the optional narrative film and its first choice.
+    # The story may already have reached the decision screen before OCR sees
+    # “К выбору”. In either case the actual quiet choice is “Не выдавать себя”.
     try:
-        verify("выбору",(800,0,1278,155),"rus+eng",tap=True,timeout=10)
+        verify("выбору",(800,0,1278,155),"rus+eng",tap=True,timeout=6)
         time.sleep(0.65)
-        verify("молча",(240,310,1040,680),"rus+eng",tap=True,timeout=8)
+    except AssertionError:
+        pass
+    try:
+        verify("выдавать",(240,290,1040,680),"rus+eng",tap=True,timeout=14)
+    except AssertionError:
+        pass
+    else:
         try:
             verify("пропустить",(840,0,1278,152),"rus+eng",tap=True,timeout=8)
         except AssertionError:
             pass
-    except AssertionError:
-        pass
     verify("вокзал",(0,0,700,155),"rus+eng",timeout=25)
     time.sleep(1.7)
     frame("05-created-079-actual-save")

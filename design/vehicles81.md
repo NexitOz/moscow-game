@@ -1,4 +1,6 @@
-# Колёса из пыли: детализация машин
+# Колёса из пыли: детализация машин 0.81
+
+Historical snapshot. Use [the 0.82 notes](vehicles82.md) when rebuilding the current art.
 `0.80` was the prototype of the transport loop, not the finished vehicle art.
 The approved concept is `vehicles-concept.webp`. No logo or stock mesh is used.
 The body shape, lights and materials were rebuilt for the same isometric camera.

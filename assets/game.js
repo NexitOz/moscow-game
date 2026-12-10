@@ -144,8 +144,9 @@ function carQueue80(renderers){
   for(const u of [-.762,.744])for(const v of (id==='bugay'?[-.521,.521]:[-.433,.433])){
    const [sx,sy]=iso(base[0]+u,base[1]+v);shadow(sx,sy,18,8,.64);
   }
-  // 2× raster at the same projected world dimensions and ground anchor.
-  g.drawImage(i,x-116,y-146,232,192);
+  // Reduce the high-resolution raster once at the final canvas scale.
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.drawImage(i,x-116,y-146,232,192);g.restore();
  }});
 }
 const houndPortrait74=new Image();houndPortrait74.onload=()=>draw();houndPortrait74.src='art/hound74.webp';actors.hound74=houndPortrait74;

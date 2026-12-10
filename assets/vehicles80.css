@@ -6,3 +6,10 @@
 .cargo80-inspect{border:1px solid #67654b;border-radius:4px;background:#1a1e19;overflow:hidden}
 .cargo80-inspect summary{padding:9px 10px;cursor:pointer;color:#dbc798;min-height:36px;font-size:.81rem}
 .cargo80-inspect img{display:block;width:100%;height:auto;object-fit:contain}
+.cargo80-inspect .car82-enlarge{display:block;width:100%;margin:0;padding:9px 10px;border:0;border-top:1px solid #67654b;border-radius:0;text-align:center;background:#33372b;color:#f0dfb8}
+.car82-view{margin:auto;padding:0;max-width:calc(100vw - 20px);max-height:calc(100vh - 16px);border:1px solid #867c5d;border-radius:4px;background:#151813;color:#e8d9b3;overflow:hidden}
+.car82-view::backdrop{background:#0b0d0bc7}
+.car82-view header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 8px;min-height:47px;border-bottom:1px solid #67654b}
+.car82-view header b{font:700 1rem Georgia,serif}
+.car82-view header button{min-height:38px;padding:7px 12px}
+.car82-view img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 66px);object-fit:contain}

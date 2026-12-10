@@ -48,6 +48,7 @@ const EN54=Object.freeze({
  "Бугай": "Bugay",
  "Багажник": "Trunk",
  "Осмотреть кузов": "Inspect the bodywork",
+ "На весь экран": "Full screen",
  "Багажник · QZX00XZQ": "Trunk · QZX00XZQ",
  "Парковка · QZX00XZQ": "Parked · QZX00XZQ",
  "Здесь осталась машина. Подойди, чтобы сесть или открыть багажник.": "Your truck is here. Approach it to drive or open the trunk.",
