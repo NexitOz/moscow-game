@@ -79,6 +79,33 @@ if(S.enemy){S.enemy.max??=14;S.enemy.conditions??={};S.enemy.round??=1;}
 let tab='story', inTalk=false, filter='',lineFilter='',packPick=null,packFilter='all',lootPick=null,compareKey=null;
 let waypoint=null,queuedFoe=null,radio24=null,supportFx31=null;
 let houndMotion74=null,houndFace74=1,houndActor74=null;
+let houseFlight76=null,houseFeed76=null,houseRipples76=[],houseDrip76=-1;
+const flightCurrent76=()=>houseFlight76?.actor===S&&houseFlight76.zone===S.zone&&!S.onMap&&!S.enemy&&S.hp;
+function stairTick76(now){
+ if(!houseFlight76)return false;
+ if(!flightCurrent76()){houseFlight76=null;return false;}
+ const f=houseFlight76,elapsed=now-f.at,calm=Visuals.reduced.matches;
+ if(f.phase==='leave'&&(calm||elapsed>=HouseMotion76.stairMs.leave)){
+  const from=S.zone;
+  houseFlight76=calm?null:{...f,zone:f.to,phase:'enter',at:now};
+  S.minute++;enterZone(f.to,from);queueMicrotask(render);return true;
+ }
+ if(f.phase==='enter'&&(calm||elapsed>=HouseMotion76.stairMs.enter))houseFlight76=null;
+ return false;
+}
+function feedNow76(now){
+ const f=houseFeed76;
+ if(!f||f.actor!==S||f.zone!==S.zone||S.onMap||S.enemy||!S.hp||Visuals.reduced.matches||
+    now-f.at>HouseMotion76.feedMs||motion){houseFeed76=null;return null;}
+ return {...f,pose:HouseMotion76.feed(now-f.at)};
+}
+function wetStep76(tile,now){
+ if(S.zone!==HouseMotion76.waterFloor||Visuals.reduced.matches)return;
+ const [x,y]=iso(...tile),pool=HouseMotion76.wetAt(x,y);
+ if(pool<0)return;
+ houseRipples76.push({x,y,pool,at:now});if(houseRipples76.length>7)houseRipples76.shift();
+}
+
 let motion=null, target=null, intent=null, turnAnim=null, enemyAnim=null, aim=false, selected=null, trip=null, travelNotch=null,facing=1;
 let heroFace57=null,faceOwner57=null,faceZone57='',heroMass61=null;
 const enemyFace57=new WeakMap(),enemyMass61=new WeakMap();
@@ -248,7 +275,7 @@ function hurry53(){
 }
 function stopMove(){motion=null;target=null;intent=null;pendingRoute52=null;}
 function moveFree(x,y,action=null,mode=null,carry=null){
- if(S.onMap||S.enemy||!S.hp||useScene||performance.now()<fall47)return;
+ if(S.onMap||S.enemy||!S.hp||useScene||flightCurrent76()||performance.now()<fall47)return;
  if(pendingStash){pendingStash=null;Visuals.clear();}
  // Apply retaps from the next planted foot; never draw a chord through a corner.
  if(motion){
@@ -264,6 +291,7 @@ function moveFree(x,y,action=null,mode=null,carry=null){
  if(!action)action=gateAt(x,y)?.a??null;
  const prev=[S.x,S.y];intent=action;target={x,y};
  if(!path.length){target=null;intent=null;if(action)tapAction(action);render();return;}
+ houseFeed76=null;
  const seedPose=carry??stillFeet62();
  const side=seedPose?seedPose.feet.findIndex(f=>!f.planted):-1;
  const first=side<0?(seedPose?.support<.5?1:0):side;
@@ -380,8 +408,15 @@ function commandHound74(k){
   if(inTalk!=='house74-dog'||!p||dist(S,p)>1)return;
   const r=Hound74.feed(S);if(r.log)say(r.log);
   if(r.ok){
-   xp(12);inTalk=false;npcReply='';moveHound74();
-   Soundscape.emit('hound74_bark',.42);showDistrictNotice(r.log);save();
+   xp(12);inTalk=false;npcReply='';
+   const dog=iso(p.x,p.y),hero=iso(S.x,S.y);
+   // Pick up from the existing footprint, not a freshly spawned point behind the player.
+   S.hound74.position={x:p.x,y:p.y,zone:S.zone};
+   houndFace74=hero[0]>=dog[0]?1:-1;
+   houseFeed76=Visuals.reduced.matches?null:{actor:S,zone:S.zone,x:p.x,y:p.y,face:houndFace74,at:performance.now()};
+   moveHound74();
+   Soundscape.emit('hound74_bark',.42,0,1,houseFeed76?.95:0);
+   say('Шорох теперь идёт рядом.');save();requestPaint();
   }
  }else if(k==='wait'||k==='equip'){
   const r=k==='wait'?Hound74.wait(S,houndContext74()):Hound74.equip(S);
@@ -391,13 +426,23 @@ function commandHound74(k){
   if(t&&dist(S,t)<=1){npcReply='';beginBattle('house74',t);save();}
  }
 }
-function queueHoundArt74(queue,now){
+function queueHoundArt74(queue,now,fed76){
+ const indoor=House74.active(S.zone),calm=Visuals.reduced.matches;
+ const dogDraw=(u,v,opts,pose)=>{
+  if(indoor&&opts.authored){
+   if(pose?.grains)HouseMotion76.food(g,u,v,opts.face,pose);
+   return Hound76Art.draw(g,u,v,opts.image,opts.face,pose??{head:0,tail:0},opts.electric);
+  }
+  return Hound74Art.draw(g,u,v,{...opts,now:calm?0:now});
+ };
  const local=Story74.points(S);
  const img=actors.hound74?.naturalWidth?actors.hound74:actors.sokdog;
  for(const p of local){
   const [u,v]=iso(p.x,p.y);
   if(p.a==='house74-dog'||p.a==='hound74-waiting'){
-   queue.push({y:v,draw:()=>Hound74Art.draw(g,u,v,{image:img,authored:img===actors.hound74,face:iso(S.x,S.y)[0]>=u?1:-1,now,wait:true})});
+   const face=iso(S.x,S.y)[0]>=u?1:-1,near=dist(S,p)<=2;
+   const pose=calm?null:HouseMotion76.watch(now,near,inTalk===p.a,false);
+   queue.push({y:v,draw:()=>dogDraw(u,v,{image:img,authored:img===actors.hound74,face,wait:true},pose)});
   }else if(p.a==='house74-foe'){
    if(S.enemy?.id!=='house-rat74')queue.push({y:v,draw:()=>sprite('ratready',u,v,49,()=>rat(u,v,false),u>iso(S.x,S.y)[0])});
   }else queue.push({y:v,draw:()=>{if(!HouseVisual75.prop(g,S.zone,p,!!S.house74?.read?.[p.a]))HouseArt74.prop(g,S.zone,p);}});
@@ -412,7 +457,9 @@ function queueHoundArt74(queue,now){
   const [a,b]=iso(...m.tiles[k]),[x,y]=iso(...m.tiles[k+1]);
   u=a+(x-a)*r;v=b+(y-b)*r;requestPaint();
  }
- queue.push({y:v,draw:()=>Hound74Art.draw(g,u,v,{image:img,authored:img===actors.hound74,face:houndFace74,now,moving:t<1,electric:!!h.equipped})});
+ const feed=fed76&&p.x===fed76.x&&p.y===fed76.y?fed76:null;
+ const pose=calm?null:feed?.pose??HouseMotion76.watch(now,dist(S,p)<=2,false,t<1);
+ queue.push({y:v,draw:()=>dogDraw(u,v,{image:img,authored:img===actors.hound74,face:feed?.face??houndFace74,moving:t<1,electric:!!h.equipped},pose)});
 }
 function drawHouseEntry74(){
  const [x,y]=iso(House74.surfaceGate.x,House74.surfaceGate.y);
@@ -580,7 +627,10 @@ function smoothXY(){
  const m=motion,now=performance.now(),mode=running53()?'run':pace53(),sample=Locomotion53.advance(m,now,mode);
  let until=m.done;while(until<m.steps.length&&m.rail.ends[until+1]<=m.distance+1e-5)until++;
  const count=Locomotion53.countContacts(m.rail,m.distance);
- if(count>m.sounded){m.sounded=count;Soundscape.step(S.zone,mode==='run'?'run':'walk');}
+ if(count>m.sounded){
+  m.sounded=count;Soundscape.step(S.zone,mode==='run'?'run':'walk');
+  wetStep76(sample.tile,now);
+ }
  while(m.done<until){
    const [u,v]=m.steps[m.done];
    if(!step52(S.x,S.y,u,v)){stopMove();queueMicrotask(render);return [S.x,S.y];}
@@ -692,7 +742,8 @@ function tickUse(now){
 }
 function gateOpen(z){if(House74.active(z))return true;const tg=TagWorld51.allowed(S,z);if(tg!==null)return tg;const night=KurskWorld50.allowed(S,z);if(night!==null)return night;const chapter48=District48.allowed(S,z);if(chapter48!==null)return chapter48;const starting=StartRoute46.allowed(S,z);if(starting!==null)return starting;return StartRoute46.active(z)||(z===Rok45.street&&S.zone==='cherk44-street'?Rok45.permit(S):Rok45.allowed(S,z))||(z===Cherk44.street&&S.zone==='east43-yard'?Cherk44.permitted(S):Cherk44.allowed(S,z))||(z===East43.street&&S.zone==='yard41'?S.sokol41?.report===true:East43.allowed(S,z))||Sokol41.allowed(S,z)||Red40.allowed(S,z)||Hub34.allowed(S,z)||Surface30.active(z)||z==='yard'||z==='square'||z==='station'||z==='service'&&S.flags.ira||z==='relay'&&S.flags.valve||z==='prospekt'&&!!S.ending||z==='post'&&Chapter.ready(S)||z==='vdnh'&&Chapter21.canEnter(S)||z==='depot'&&Chapter22.canEnter(S)||z==='botanic'&&Garden24.canEnter(S)||z==='sviblovo'&&Sviblovo27.canEnter(S)||z==='babush'&&Babush27.canEnter(S)||z==='medved'&&Medved31.canEnter(S)||z==='rizh'&&Rizh32.canEnter(S)||z==='sukha'&&Sukha33.canEnter(S)}
 function enterZone(z,from){
- supportFx31=null;houndMotion74=null;
+ supportFx31=null;houndMotion74=null;houseFeed76=null;houseRipples76=[];houseDrip76=-1;
+ if(houseFlight76?.phase!=='enter'||houseFlight76.zone!==z)houseFlight76=null;
  cancelUse();reopenPulse47=false;pulseMap47=false;pulseCity47=false;pulseChoice47=null;fall47=0;paidScene48=null;lanternResult48='';lanternNode48='intro';lanternBarks48={};Soundscape.finishTransit(true);stopMove();NpcVoice.endScene();footfalls=[];pendingMotion=null;pendingStash=null;hoverWorld=null;compareKey=null;waypoint=null;queuedFoe=null;npcReply='';panFocus=null;lastTap=null;drawerOpen=false;levBark=0;levBarked=false;turnAnim=null;enemyAnim=null;Visuals.clear();cameraZone='';S.onMap=false;S.stance='stand';S.zone=z;S.seen[z]=true;Campaign24.trackArrival(S,z);Sokol41.arrival(S);East43.arrival(S);Cherk44.arrival(S);Rok45.arrival(S);sokBannerUntil41=0;const storyBanner=q('#sok-alert41');if(storyBanner)storyBanner.hidden=true;
  const door=(sceneGates52[z]||[]).find(p=>p.portal52&&p.a==='go:'+from);
  [S.x,S.y]=door?[door.x+2,door.y+2]:(World.spawn[z+':'+from]||[2,4]);hubScreen34='';inTalk=false;tab='story';ksArrival50();tgArrival51();groundArrival52();posDiscover(S.x,S.y);
@@ -744,9 +795,20 @@ function enterZone(z,from){
  if(z==='yard'&&S.yardAlerted&&!S.flags.yardrat)say('Шум у путей насторожил мутанта. Он бросится с большего расстояния.');
 }
 function travel(z){
- if(S.enemy||!S.hp||S.onMap||S.zone===z||roadOn()||!gateOpen(z)||!sceneGates52[S.zone].some(p=>p.a==='go:'+z&&inGate(p,S.x,S.y)))return;
+ if(S.enemy||!S.hp||S.onMap||S.zone===z||roadOn()||!gateOpen(z)||flightCurrent76())return;
+ const gate=sceneGates52[S.zone].find(p=>p.a==='go:'+z&&inGate(p,S.x,S.y));
+ if(!gate)return;
  syncLife47();
- if(House74.active(S.zone)||House74.active(z)){const from=S.zone;S.minute++;enterZone(z,from);return;}
+ if(House74.active(S.zone)||House74.active(z)){
+  const from=S.zone;
+  if(gate.stair74&&House74.active(z)&&!Visuals.reduced.matches){
+   const at=performance.now();
+   houseFlight76={actor:S,zone:from,to:z,phase:'leave',up:gate.stair74==='up',at};
+   houseFeed76=null;drag=null;lastTap=null;
+   Soundscape.step(from,'stalk','stair');requestPaint();return;
+  }
+  S.minute++;enterZone(z,from);return;
+ }
  if(z==='kitay48-lantern'&&S.zone==='kitay48-market'){inTalk='l48entry';drawerOpen=false;tab='story';return;}
  if(TagWorld51.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z===TagWorld51.street)CityTravel30.onAscent('5.76');return;}
  if(KurskWorld50.immediate(S.zone,z)){const from=S.zone;S.minute++;enterZone(z,from);if(z===KurskWorld50.street)CityTravel30.onAscent('5.71');return;}
@@ -1873,7 +1935,7 @@ document.addEventListener('pointerup',ev=>{
  else if(S.enemy){panFocus=[p.x,p.y];closeDrawer();}
 });
 document.addEventListener('click',ev=>{
- if(!Front.playing()||Dance35.active()||Dream41.active()||Film42.active()||KurskFilm50.active()||Encounters42.active()||useScene||CityUI29.active()||S.road25?.exitPending||ev.target.closest?.('svg[data-localmap=full]'))return;
+ if(!Front.playing()||Dance35.active()||Dream41.active()||Film42.active()||KurskFilm50.active()||Encounters42.active()||useScene||flightCurrent76()||CityUI29.active()||S.road25?.exitPending||ev.target.closest?.('svg[data-localmap=full]'))return;
  const offer=ev.target.closest?.('[data-trade-id]');
  if(offer){
   if(!offer.disabled&&roadTrader()&&inTalk==='roadtrade'&&!S.enemy&&S.hp){
@@ -2152,7 +2214,7 @@ C.addEventListener('pointermove',e=>{
 C.addEventListener('pointercancel',()=>{drag=null;hoverWorld=null;requestPaint();});
 C.addEventListener('pointerleave',()=>{hoverWorld=null;requestPaint();});
 C.addEventListener('pointerup',e=>{if(!e.isPrimary||e.button>0)return;if(drag?.moved){drag=null;lastTap=null;return;}drag=null;const [x,y]=boardCoords(e);
- if(S.hp<=0||S.onMap||useScene||S.road25?.exitPending)return;
+ if(S.hp<=0||S.onMap||useScene||flightCurrent76()||S.road25?.exitPending)return;
  if(!S.enemy){
  const t=idleThreats().find(t=>{const [tx,ty]=iso(t.x,t.y);return Math.hypot(tx-x,ty-22-y)<36;});
  if(t){engage(t);render();return;}
@@ -2445,9 +2507,12 @@ function draw(){
  }
  const banner=q('#boss-warning-hud');if(banner){const w=!!S.enemy?.warning31,a=!!S.enemy?.apex?.warning;banner.hidden=!((w||a||S.enemy?.id==='watcher'&&S.enemy.watcher?.warning)&&S.hp);banner.textContent=a?'ТЯЖЁЛЫЙ УДАР · УЙДИ С КРАСНЫХ КЛЕТОК':w?'РОБОТ ГОТОВИТ АТАКУ · СМЕНИ КЛЕТКУ':'САДОВНИК ГОТОВИТ УДАР · УЙДИ С КРАСНЫХ КЛЕТОК';}
  if(S.onMap){clearFocus();if(CityTravel30.active())CityTravel30.tick();else if(!tickFree28())tickTrip();return;}
+ if(stairTick76(performance.now()))return;
  const zoneBefore=S.zone,[nextX,nextY]=smoothXY();if(zoneBefore!==S.zone||S.onMap)return;
  const [camX,camY]=animatePose(turnAnim,[nextX,nextY]);
  const now=performance.now(), effects=Visuals.sample(now);tickStash(now);tickUse(now);
+ const flight=flightCurrent76()?HouseMotion76.stair(houseFlight76.phase,now-houseFlight76.at,houseFlight76.up):null;
+ const feed=feedNow76(now);
  for(const [anim,who] of [[turnAnim,'hero'],[enemyAnim,'foe']]){
   if(!anim)continue;
   const count=anim.rail?Locomotion53.countContacts(anim.rail,animDistance53(anim,now)):Math.min(anim.steps.length,Math.floor((now-anim.at+42)/105));
@@ -2456,9 +2521,27 @@ function draw(){
  sizeScene();updateCamera(camX,camY,now);updateMiniMarker(camX,camY);
  const d=view.d;
  g.setTransform(d,0,0,d,0,0);g.fillStyle='#14150f';g.fillRect(0,0,view.w,view.h);
- g.save();g.setTransform(d*camera.z,0,0,d*camera.z,d*camera.x,d*camera.y);
+ g.save();
+ const z76=flight?.scale??1;
+ g.setTransform(d*camera.z*z76,0,0,d*camera.z*z76,
+  d*(camera.x*z76+(1-z76)*view.w*.5+(flight?.dx??0)),d*(camera.y*z76+(1-z76)*view.h*.49+(flight?.dy??0)));
  const img=plates[S.zone],house=House74.active(S.zone);const art=house||img?.complete&&img.naturalWidth;
- if(house){if(!HouseVisual75.draw(g,S.zone))HouseArt74.draw(g,S.zone);}
+ if(house){
+  const baked=HouseVisual75.draw(g,S.zone);
+  if(!baked)HouseArt74.draw(g,S.zone);
+  else if(!Visuals.reduced.matches){
+   if(S.zone===HouseMotion76.waterFloor){
+    if(houseRipples76.length)houseRipples76=houseRipples76.filter(p=>now-p.at<960);
+    HouseMotion76.water(g,now,houseRipples76);
+    const cycle=Math.floor((now+280-360)/1660);
+    if(cycle!==houseDrip76){
+     if(houseDrip76>=0&&Math.hypot(camX-.82,camY-3.015)<4.4)Soundscape.emit('house76_drip',.28,-.09);
+     houseDrip76=cycle;
+    }
+   }
+   HouseMotion76.light(g,S.zone,now,!!feed);
+  }
+ }
  else if(art){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';g.drawImage(img,0,0,layout().w,layout().h);paintDaylight47();
   const sceneLights=artisanalLight[S.zone]||[], outcome=S.chapterResolution;
   sceneLights.forEach(([x,y,r,ink],i)=>{if(Chapter.sector(S.zone)&&outcome&&outcome!=='both'&&(outcome==='warm'?i===1:i===0))return;lightPool(x,y,r,ink);});
@@ -2531,7 +2614,8 @@ function draw(){
  const stride53=walking?.rail?{...Locomotion53.stance(walking.rail,distance53,walking.mode,calm,motion?.runMix),
   speed:motion?.speed??rate59(turnAnim,now),calm}:null;
  if(faceOwner57!==S||faceZone57!==S.zone){faceOwner57=S;faceZone57=S.zone;heroFace57=null;heroMass61=null;if(restFeet62?.actor!==S||restFeet62?.zone!==S.zone)restFeet62=null;}
- const lookAt57=act?.object??(S.enemy?iso(S.enemy.x,S.enemy.y):null);
+ const feedTarget=feed?iso(feed.x,feed.y):null;
+ const lookAt57=act?.object??(feedTarget?[x+Math.sign(feedTarget[0]-x||facing)*60,y]:null)??(S.enemy?iso(S.enemy.x,S.enemy.y):null);
  const axis57=stride53?.dir??(lookAt57?[lookAt57[0]-x,lookAt57[1]-y]:null);
  heroFace57=face57(heroFace57,axis57,now,facing,stride53?.run||0,calm);facing=heroFace57.side;
  // Use measured velocity and preserve upper-body inertia when a finished
@@ -2542,19 +2626,24 @@ function draw(){
 
  const settle=calm||walking||!pendingMotion?0:Math.max(0,1-(now-pendingMotion.at)/122)*(pendingMotion.run?.038:.021);
  const moment=act?SceneCraft.beat(act.p,act.kind,calm):{lead:0,contact:0,carry:0};
- const actionBump=moment.contact, beat=shot?.age>=0?shot.p:-1;
+ const actionBump=Math.max(moment.contact,(feed?.pose.reach??0)*.82), beat=shot?.age>=0?shot.p:-1;
  const attacking=shot?.type==='hero'&&beat>=0&&beat<1, receiving=shot?.type==='rat'&&beat>=0&&beat<1;
  const victim=shot?iso(shot.e.x,shot.e.y):S.enemy?iso(S.enemy.x,S.enemy.y):null;
  if(act?.object&&Math.abs(act.object[0]-x)>5)facing=Math.sign(act.object[0]-x);
+ if(feedTarget&&Math.abs(feedTarget[0]-x)>5)facing=Math.sign(feedTarget[0]-x);
  if((attacking||receiving)&&victim&&Math.abs(victim[0]-x)>4)facing=Math.sign(victim[0]-x);
  const wind=attacking&&!calm?Visuals.punch(beat):0,ranged=attacking&&!!shot.ranged;
  const recoil=receiving&&!calm&&beat>.43?Math.sin(Math.PI*(beat-.43)/.57):0;
  const fallen=!S.hp&&(!receiving||beat>.49);
  const breathing=ambientOn&&!walking?Math.sin(now/510)*.009:0;
- const isReach=['loot','give','operate','inspect'].includes(act?.kind), reaching=actionBump>.24&&isReach;
+ const foodBend=feed?.pose.reach??0, feedingHero=foodBend>.012;
+ const isReach=['loot','give','operate','inspect'].includes(act?.kind), reaching=feedingHero?foodBend>=.49:actionBump>.24&&isReach;
  const isTalk=act?.kind==='talk'||act?.kind==='use'||act?.kind==='wear';
  const stagger=fall47>now&&!calm&&!S.enemy, st=stagger?Math.min(1,(fall47-now)/980):0;
- const pose=stagger?{angle:facing*.53*st,dx:-facing*11*st,ys:1-.20*st,ax:-6}:fallen?{angle:facing*1.25,dx:-facing*17,ys:.8,ax:-18}:{
+ // Match heights across the two feeding silhouettes at the planted pivot.
+ const foodPose=feedingHero?{angle:facing*foodBend*.036,dx:facing*foodBend*1.2,
+  ys:reaching?1.065-(foodBend-.49)*.13:1-foodBend*.27,lift:-foodBend*2.7}:null;
+ const pose=stagger?{angle:facing*.53*st,dx:-facing*11*st,ys:1-.20*st,ax:-6}:fallen?{angle:facing*1.25,dx:-facing*17,ys:.8,ax:-18}:foodPose??{
    dx:(victim?(ranged?-facing*wind*4:(victim[0]-x)*wind*.31):0)-facing*recoil*(shot?.hit?12:19)+facing*actionBump*(isReach?4:1),
    lift:(victim&&!ranged?(y-victim[1])*wind*.30:0)+moment.carry*.85,
    ys:1+breathing+recoil*.025-settle+actionBump*(isReach?-.067:.016),
@@ -2572,7 +2661,7 @@ function draw(){
   const k=sheetBody(),h=109,d=layout();
   const rest61=heroMass61?.pose?.activity>0?heroMass61.pose:null, contacts62=stillFeet62();
   const directed=stride53||(heroFace57&&(heroArt===k||S.stance==='crouch'&&S.enemy)?{...Facing57.idle(x,y,heroFace57.wanted,S.stance==='crouch'&&!!S.enemy),...(contacts62?{feet:contacts62.feet,phase:contacts62.phase,distance:contacts62.distance}:{}),mass:rest61,calm}:null);
-  const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&StrideArt53.draw(g,{
+  const animated=directed&&!u&&!fallen&&!stagger&&!attacking&&!receiving&&!reaching&&!feedingHero&&StrideArt53.draw(g,{
    key:k,x,y,h,image:actors[k],dir:facing,pose:directed,heading:heroFace57,debugActor:true,actorToken:S,stamp:now,widthScale:k.startsWith('body')?1:Creator.scale(S.profile),
    trouserArt:k==='coated'?{key:'wanderer',image:actors.wanderer}:k==='bodycoat'?{key:'bodymiddle',image:actors.bodymiddle}:null,
    ground:(u,v)=>Navigation52.contains(S.zone,u/d.w*100,v/d.h*100),
@@ -2581,7 +2670,7 @@ function draw(){
   if(!animated)drawHeroFigure(heroArt,x,y,heroH,attacking&&shot.knife,facing,usePose||pose);
   if(u)Consume23.draw(g,x,y,heroArt.startsWith('body')?heroH:heroH*Creator.scale(S.profile),u.k,useAt,facing<0,usePose);
  }}];
- queueHoundArt74(renderers,now);
+ queueHoundArt74(renderers,now,feed);
  if(house)HouseVisual75.occlude(g,S.zone,renderers);
  for(const d of (Dressing[S.zone]||[]).filter(v=>!v.flat))renderers.push({y:d.y,draw:()=>drawProp(d,act)});
  for(const t of terrain()){
@@ -2798,7 +2887,8 @@ function draw(){
   if(attacker&&receiver)Visuals.combatFx(g,shot,attacker,receiver,clip);
  }
  g.restore();
- if(fall47>now||useScene||heroLineUntil||motion||turnAnim||enemyAnim||effects.moving||cameraMoving||footfalls.length||pendingStash||(!calm&&heroMass61?.settling)||pendingMotion&&now-pendingMotion.at<125)requestPaint();
+ if(flight)HouseMotion76.veil(g,view.w,view.h,flight);
+ if(flight||feed||fall47>now||useScene||heroLineUntil||motion||turnAnim||enemyAnim||effects.moving||cameraMoving||footfalls.length||pendingStash||(!calm&&heroMass61?.settling)||pendingMotion&&now-pendingMotion.at<125)requestPaint();
 }
 function hitsTile(x,y){return x===S.x&&y===S.y}
 window.addEventListener('resize',()=>requestPaint());
