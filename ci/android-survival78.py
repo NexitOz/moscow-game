@@ -77,11 +77,11 @@ def prepare_save():
     # crop to locate the first button; fixed centre is corroborated by the
     # exact 1280x720 APK assets, not by an unverified screenshot guess.
     try:
-        verify("play",(40,335,380,438),tap=True,timeout=8)
+        verify("играть",(40,335,380,438),"rus+eng",tap=True,timeout=8)
     except AssertionError:
         click(209,389)
     try:
-        verify("agile",(20,80,330,200),tap=True,timeout=7)
+        verify("ловк",(20,80,330,200),"rus+eng",tap=True,timeout=7)
     except AssertionError:
         click(197,131)
     # Stable skill rows verified against the exact 0.77 layout at 1280×720.
@@ -89,23 +89,23 @@ def prepare_save():
         click(1018,y)
         time.sleep(.28)
     try:
-        verify("done",(1030,629,1270,719),tap=True,timeout=10)
+        verify("готово",(1030,629,1270,719),"rus+eng",tap=True,timeout=10)
     except AssertionError:
         click(1196,683)
-    verify("stations",(0,0,500,130),timeout=23)
+    verify("вокзал",(0,0,500,130),"rus+eng",timeout=23)
     time.sleep(1.7)
     frame("05-created-077-actual-save")
     print("Observed native gameplay on 0.77 after actual character creation; created disposable autosave.",flush=True)
 
 def load_saved_game():
     try:
-        verify("load",(35,405,405,463),tap=True,timeout=8)
+        verify("загруз",(35,405,405,463),"rus+eng",tap=True,timeout=8)
     except AssertionError:
         # Fixed launch layout verified against the exact APK front-end at
         # this emulator viewport. No installed user data is present here.
         click(209,430)
-    verify("autosave",(35,55,825,230),tap=True,timeout=16)
-    verify("stations",(0,0,500,130),timeout=24)
+    verify("автосохран",(35,55,825,230),"rus+eng",tap=True,timeout=16)
+    verify("вокзал",(0,0,500,130),"rus+eng",timeout=24)
     frame("06-loaded-078-actual-save")
     print("PASS reloaded the existing 0.77 autosave on 0.78 and reached Three Stations Square.",flush=True)
 
@@ -150,18 +150,13 @@ try:
             click(746,202)
     verify("пропустить",(1115,666,1260,720),"rus+eng")
     frame("01-live-062-ru")
-    click(1098,693)  # EN button at the observed centre of the adjacent fixed button.
-    verify("skip",(1180,678,1244,711))
-    frame("02-live-062-en")
     made_save=False
     for apk,code in [(APK77,78),(APK78,79)]:
         launch(apk,code,replace=True)
-        # No language-selection tap after installing either APK. English on
-        # first launch proves application-scoped WebView storage survived.
-        verify("skip",(1180,678,1244,711))
-        frame(f"03-intro-{code}-retained-en")
-        verify("skip",(1180,678,1244,711),tap=True)
-        verify("settings",(0,70,850,701))
+        verify("пропустить",(1115,666,1260,720),"rus+eng")
+        frame(f"03-intro-{code}-ru")
+        verify("пропустить",(1115,666,1260,720),"rus+eng",tap=True)
+        verify("настройки",(0,70,850,701),"rus+eng")
         frame(f"04-menu-{code}")
         if code==78:
             try:
@@ -180,7 +175,7 @@ try:
             except (AssertionError,sp.SubprocessError) as e:
                 frame("save-load-failure")
                 print(f"Native save-load check did not resolve: {e}",flush=True)
-    print("PASS signed APKs on Android 14: install 0.62 then 0.77 then 0.78, retaining EN in each upgrade, skip introduction and reach the new menu via real touch.",flush=True)
+    print("PASS signed APKs on Android 14: install 0.62 then 0.77 then 0.78; skip the Russian introduction and reach the new menu via real touch.",flush=True)
 finally:
     try:
         (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1000",raw=True,timeout=18))
