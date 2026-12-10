@@ -3,3 +3,6 @@
 #panel .cargo80 .cargo80-row,#moscow29 .cargo80 .cargo80-row{display:flex;flex-direction:column;gap:4px}
 #panel .cargo80 .cargo80-row>div,#moscow29 .cargo80 .cargo80-row>div{display:flex;flex-wrap:wrap;gap:4px}
 .cargo80-row span{overflow-wrap:normal;word-break:normal}
+.cargo80-inspect{border:1px solid #67654b;border-radius:4px;background:#1a1e19;overflow:hidden}
+.cargo80-inspect summary{padding:9px 10px;cursor:pointer;color:#dbc798;min-height:36px;font-size:.81rem}
+.cargo80-inspect img{display:block;width:100%;height:auto;object-fit:contain}

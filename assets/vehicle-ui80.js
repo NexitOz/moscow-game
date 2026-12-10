@@ -49,6 +49,7 @@ const VehicleUI80=(()=>{
    '<div class="cargo80-actions">'+(canFuel(id)?button(topUp>.01?'Заправить · '+Economy43.money(cost):'Бак полон',id+'~fuel','',topUp<=.01||Economy43.wallet(S)<cost,city):'')+
    (!Vehicles80.current(S)?button('Сесть за руль',id+'~mount','primary',!Moscow29.has(S),city):'')+
    (city?button('Закрыть багажник',id+'~close','',false,true):B('Отойти','act:dismiss'))+'</div>'+
+   '<details class="cargo80-inspect"><summary>'+Locale54.t('Осмотреть кузов')+'</summary><img loading="lazy" decoding="async" width="900" height="514" src="art/'+id+'-detail81.webp" alt="'+safe(Locale54.t(defs.name))+'"></details>'+
    (!Moscow29.has(S)?'<p>Чтобы поехать, сначала возьми карту у Иры.</p>':'')+'</section>';
  }
  function action(value,city){

@@ -165,7 +165,14 @@ const Sokol41=(()=>{
   return [...people,...loot];
  }
  const at=(s,id)=>points(s).find(p=>p.a===id)||null;
- const blocked=(s,x,y)=>points(s).some(p=>p.sprite&&p.x===x&&p.y===y);
+ function blocked(s,x,y){
+  const parked=extras?.active(s.zone)&&typeof Vehicles80!=='undefined'&&Vehicles80.visible(s,s.zone);
+  if(parked){
+   const [cx,cy]=Vehicles80.defs[parked].body;
+   if(y===cy&&Math.abs(x-cx)<=1)return true; // door landing is two tiles out, free to interact
+  }
+  return points(s).some(p=>p.sprite&&p.x===x&&p.y===y);
+ }
  const enemy=e=>['sokraider41','sokdog41','sokgang41'].includes(e?.id);
  const living=s=>event(s)?.foes?.filter(e=>e.hp>0)||[];
  const other=s=>s.enemy&&enemy(s.enemy)?living(s).filter(e=>e.slot41!==s.enemy.slot41):[];

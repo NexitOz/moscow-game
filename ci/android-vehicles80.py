@@ -18,6 +18,10 @@ PKG = "com.kodraido.zeroline"
 DEV = os.environ.get("ANDROID_SERIAL","emulator-5554")
 OLD, APK79, APK80, OUT = (Path(s).resolve() for s in sys.argv[1:])
 OUT.mkdir(parents=True, exist_ok=True)
+PRIOR_CODE=int(os.environ.get("MOSCOW_PRIOR_CODE","80"))
+NEXT_CODE=PRIOR_CODE+1
+PRIOR_NAME=f"0.{PRIOR_CODE-1}"
+NEXT_NAME=f"0.{NEXT_CODE-1}"
 
 def adb(*args, raw=False, timeout=30):
     r = sp.run(["adb","-s",DEV,*map(str,args)], check=True,capture_output=True,timeout=timeout)
@@ -106,7 +110,7 @@ def prepare_save():
     verify("вокзал",(0,0,700,155),"rus+eng",timeout=25)
     time.sleep(1.7)
     frame("05-created-079-actual-save")
-    print("Observed native gameplay on 0.79 after actual character creation; created disposable autosave.",flush=True)
+    print(f"Observed native gameplay on {PRIOR_NAME} after actual character creation; created disposable autosave.",flush=True)
 
 def load_saved_game():
     try:
@@ -118,7 +122,7 @@ def load_saved_game():
     verify("автосохран",(35,55,825,230),"rus+eng",tap=True,timeout=16)
     verify("вокзал",(0,0,500,130),"rus+eng",timeout=24)
     frame("06-loaded-080-actual-save")
-    print("PASS reloaded the existing 0.79 autosave on 0.80 and reached Three Stations Square.",flush=True)
+    print(f"PASS reloaded the existing {PRIOR_NAME} autosave on {NEXT_NAME} and reached Three Stations Square.",flush=True)
 
 def move_no_recording():
     # Coordinates verified through the exact release's mobile UI. Save
@@ -143,7 +147,7 @@ def move_no_recording():
     ds=sorted((b-a)/1e6 for a,b in zip(stamps,stamps[1:]) if 0<b-a<=250e6)
     if len(ds)>6:
         print(f"Native emulator observation: {len(ds)} intervals, p95 {ds[min(len(ds)-1,int(len(ds)*.95))]:.2f} ms; not a device benchmark.",flush=True)
-    print(f"PASS native tap-to-move on loaded save in 0.80 (scene change {mean:.2f}).",flush=True)
+    print(f"PASS native tap-to-move on loaded save in {NEXT_NAME} (scene change {mean:.2f}).",flush=True)
 
 try:
     (OUT/"platform.txt").write_text(adb("shell","getprop","ro.build.fingerprint")+"\n"+adb("shell","dumpsys","webviewupdate"))
@@ -162,23 +166,23 @@ try:
     verify("пропустить",(1115,666,1260,720),"rus+eng")
     frame("01-live-062-ru")
     made_save=False
-    for apk,code in [(APK79,80),(APK80,81)]:
+    for apk,code in [(APK79,PRIOR_CODE),(APK80,NEXT_CODE)]:
         launch(apk,code,replace=True)
         verify("пропустить",(1115,666,1260,720),"rus+eng")
         frame(f"03-intro-{code}-ru")
         verify("пропустить",(1115,666,1260,720),"rus+eng",tap=True)
         verify("настройки",(0,70,850,701),"rus+eng")
         frame(f"04-menu-{code}")
-        if code==80:
+        if code==PRIOR_CODE:
             try:
                 prepare_save()
                 made_save=True
             except (AssertionError,sp.SubprocessError) as e:
                 print(f"Native save fixture unavailable; the menu and language upgrade above passed: {e}",flush=True)
-        if code==81 and made_save:
+        if code==NEXT_CODE and made_save:
             try:
                 load_saved_game()
-                (OUT/"native-save-status.txt").write_text("PASS existing 0.79 autosave opened in 0.80\n")
+                (OUT/"native-save-status.txt").write_text(f"PASS existing {PRIOR_NAME} autosave opened in {NEXT_NAME}\n")
                 try:
                     move_no_recording()
                 except (AssertionError,sp.SubprocessError) as e:
@@ -186,7 +190,7 @@ try:
             except (AssertionError,sp.SubprocessError) as e:
                 frame("save-load-failure")
                 print(f"Native save-load check did not resolve: {e}",flush=True)
-    print("PASS signed APKs on Android 14: install 0.62 then 0.79 then 0.80; skip the Russian introduction and reach the new menu via real touch.",flush=True)
+    print(f"PASS signed APKs on Android 14: install 0.62 then {PRIOR_NAME} then {NEXT_NAME}; skip the Russian introduction and reach the new menu via real touch.",flush=True)
 finally:
     try:
         (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1000",raw=True,timeout=18))

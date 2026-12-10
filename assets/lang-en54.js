@@ -47,6 +47,7 @@ const EN54=Object.freeze({
  "Кедр": "Kedr",
  "Бугай": "Bugay",
  "Багажник": "Trunk",
+ "Осмотреть кузов": "Inspect the bodywork",
  "Багажник · QZX00XZQ": "Trunk · QZX00XZQ",
  "Парковка · QZX00XZQ": "Parked · QZX00XZQ",
  "Здесь осталась машина. Подойди, чтобы сесть или открыть багажник.": "Your truck is here. Approach it to drive or open the trunk.",

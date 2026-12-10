@@ -133,8 +133,19 @@ function carQueue80(renderers){
  const [x,y]=iso(...Vehicles80.defs[id].body),i=carArt80[S.zone];
  if(!i?.complete||!i.naturalWidth)return;
  renderers.push({y:y+23,draw:()=>{
-  g.save();g.fillStyle='#1818116d';g.beginPath();g.ellipse(x,y+15,72,17,.19,0,Math.PI*2);g.fill();
-  g.drawImage(i,x-102,y-139);g.restore();
+  function shadow(sx,sy,rx,ry,opacity){
+   g.save();g.translate(sx,sy);g.rotate(.26);g.scale(rx,ry);
+   const tone=g.createRadialGradient(0,0,.14,0,0,1);
+   tone.addColorStop(0,'rgba(13,14,12,'+opacity+')');tone.addColorStop(1,'rgba(13,14,12,0)');
+   g.fillStyle=tone;g.fillRect(-1,-1,2,2);g.restore();
+  }
+  shadow(x,y+1,85,32,.51);
+  const base=Vehicles80.defs[id].body;
+  for(const u of [-.762,.744])for(const v of (id==='bugay'?[-.521,.521]:[-.433,.433])){
+   const [sx,sy]=iso(base[0]+u,base[1]+v);shadow(sx,sy,18,8,.64);
+  }
+  // 2× raster at the same projected world dimensions and ground anchor.
+  g.drawImage(i,x-116,y-146,232,192);
  }});
 }
 const houndPortrait74=new Image();houndPortrait74.onload=()=>draw();houndPortrait74.src='art/hound74.webp';actors.hound74=houndPortrait74;

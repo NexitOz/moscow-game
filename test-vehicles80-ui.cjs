@@ -33,6 +33,35 @@ const ROOT=process.env.ASSET_ROOT||'assets', PROOF=process.env.PROOF||'build/veh
   if(zone)await wait(z=>S.zone===z&&!motion&&!S.onMap,zone);
   else await wait(a=>inTalk===a.slice(4)&&!motion,action);
  }
+ async function inspect(id, expected){
+  assert.ok(await p.evaluate(()=>Object.values(carArt80).every(i=>i.naturalWidth===464&&i.naturalHeight===384)));
+  assert.ok(await p.evaluate(()=>!isTile(18,21)&&isTile(16,21)), 'parked footprint blocks its body but not the trunk entrance');
+  const summary=p.locator('.cargo80-inspect summary');
+  assert.equal(await summary.innerText(),expected);
+  await summary.tap();
+  const im=p.locator('.cargo80-inspect img');
+  await wait(src=>{const i=document.querySelector('.cargo80-inspect[open] img');return i?.currentSrc.endsWith(src)&&i.complete&&i.naturalWidth===900;},id+'-detail81.webp');
+  const head=await summary.boundingBox(),panel=await p.locator('#panel').boundingBox();
+  assert.ok(head.y>=panel.y-1&&head.y<panel.y+panel.height);
+  await im.scrollIntoViewIfNeeded();
+  await shot('inspect-'+id);
+  await summary.tap();
+  assert.equal(await p.locator('.cargo80-inspect[open]').count(),0);
+ }
+ async function viewCar(id){
+  await tap('act:dismiss');
+  await wait(()=>!inTalk&&!motion);
+  const originally=(await snap()).zoom;
+  for(let i=originally;i!==2;i=(i+1)%3)await p.locator('#zoom').tap();
+  await p.waitForTimeout(480);
+  // Pan the shipped camera, keeping both bumpers and all visible tyre contact
+  // points in-frame. The default max-zoom camera follows the player, not the car.
+  await p.mouse.move(552,227);await p.mouse.down();await p.mouse.move(458,124,{steps:10});await p.mouse.up();
+  await p.waitForTimeout(380);
+  await shot('scene-'+id);
+  for(let i=2;i!==originally;i=(i+1)%3)await p.locator('#zoom').tap();
+  await move('act:sok-car80-'+id);
+ }
  const cleanCity=()=>p.evaluate(()=>{const m=CityTravel30.data();m.riskLimit=10e6;for(const z of Entrances30.list)m.entrances[z.id]=true;CityUI29.refresh();});
  try{
   await p.addInitScript(instrumentation);await serve(p,()=>ROOT);await p.goto(host+'/index.html');await front('skip');
@@ -49,6 +78,7 @@ const ROOT=process.env.ASSET_ROOT||'assets', PROOF=process.env.PROOF||'build/veh
   await move('act:sok-car80-kedr');
   assert.ok(await p.locator('.cargo80').isVisible());
   await shot('01-kedr-repair');
+  if(process.env.VERIFY_CAR81){await inspect('kedr','Осмотреть кузов');await viewCar('kedr');}
   const pistol=await p.evaluate(()=>{const i=Gear49.list(S,'pistol')[1];i.loaded=2;return i.id;});
   await tap('car80:kedr~in~water~5');await tap('car80:kedr~in~'+pistol+'~1');
   assert.equal((await snap()).vehicles80.cars.kedr.stock.water,5);
@@ -82,6 +112,7 @@ const ROOT=process.env.ASSET_ROOT||'assets', PROOF=process.env.PROOF||'build/veh
   await move('act:sok-car80-bugay');assert.match(await p.locator('.cargo80 h3').innerText(),/Bugay.*Trunk/);
   assert.match(await p.locator('.cargo80-meta').innerText(),/55 kg/);
   await shot('05-bugay-trunk-en');
+  if(process.env.VERIFY_CAR81){await inspect('bugay','Inspect the bodywork');await viewCar('bugay');}
   await tap('car80:bugay~mount');await wait(()=>CityUI29.active()&&Vehicles80.current(S)==='bugay');
   assert.equal((await snap()).vehicles80.cars.kedr.stock.water,5);
   await city('park80').tap();
@@ -111,6 +142,6 @@ const ROOT=process.env.ASSET_ROOT||'assets', PROOF=process.env.PROOF||'build/veh
   assert.ok(empty.vehicles80.cars.kedr.point[0]>900);
   assert.ok(await p.locator('[data-city-record29="park:kedr"]').count());
   assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
-  console.log('PASS 0.80 mobile touch, two restorative quest branches, both cargos, map and fuel');
+  console.log(process.env.VERIFY_CAR81?'PASS 0.81 mobile touch: bodywork RU and EN, parked collision, quests, cargos, map and fuel':'PASS 0.80 mobile touch, two restorative quest branches, both cargos, map and fuel');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});
