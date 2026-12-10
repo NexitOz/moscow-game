@@ -31,8 +31,18 @@ const CityWalk30=(()=>{
  const node=(x,y)=>y*cols+x;
  // Traverse every fine landcover sample intersected, including strict handling
  // of a corner between two water cells. Roads cannot override open water.
- function trace(u,v,add){
-  if(!raw(u)||!raw(v))return null;
+ function authoredRough(x,y){
+  // Fictional washed-out service connection, not a bypass across open water.
+  const a=[742,269],b=[722,265],u=x-a[0],v=y-a[1],d=b[0]-a[0],e=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,(u*d+v*e)/(d*d+e*e)));
+  return Math.hypot(u-d*t,v-e*t)<=4;
+ }
+ function allowed(c,x,y,vehicle){
+  return c>0&&(!vehicle||c===4||c===5||vehicle.rough&&(c===1||c===3)&&authoredRough((x+.5)*r,(y+.5)*r));
+ }
+ function atTerrain(p,vehicle){return inbounds(p)&&allowed(raw(p),Math.floor(p[0]/r),Math.floor(p[1]/r),vehicle);}
+ function trace(u,v,add,vehicle){
+  if(!atTerrain(u,vehicle)||!atTerrain(v,vehicle))return null;
   const dx=v[0]-u[0],dy=v[1]-u[1],len=Math.hypot(dx,dy),sx=Math.sign(dx),sy=Math.sign(dy);
   if(len<eps)return [0,0];
   let x=Math.floor(u[0]/r),y=Math.floor(u[1]/r),at=0,cost=0,risk=0;
@@ -42,13 +52,13 @@ const CityWalk30=(()=>{
   while(at<1-eps){
    const end=Math.min(tx,ty,1);
    if(end-at>eps){
-    const c=code(x,y);if(!c)return null;
-    const d=(end-at)*len,q=pace[c]*d,s=hazard[c]*d;cost+=q;risk+=s;
+    const c=code(x,y);if(!allowed(c,x,y,vehicle))return null;
+    const d=(end-at)*len,q=pace[c]*d/(vehicle?(c===4||c===5?vehicle.pace:1.25):1),s=hazard[c]*d;cost+=q;risk+=s;
     if(add)add(u[0]+dx*end,u[1]+dy*end,q,s,d);
    }
    if(end>=1-eps)break;
    if(Math.abs(tx-ty)<eps){
-    if(end>eps&&(!code(x+sx,y)||!code(x,y+sy)))return null;
+    if(end>eps&&(!allowed(code(x+sx,y),x+sx,y,vehicle)||!allowed(code(x,y+sy),x,y+sy,vehicle)))return null;
     x+=sx;y+=sy;tx+=ix;ty+=iy;
    }else if(tx<ty){x+=sx;tx+=ix;}
    else{y+=sy;ty+=iy;}
@@ -57,8 +67,8 @@ const CityWalk30=(()=>{
   return [cost,risk];
  }
  const offsets=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
- let cache=null;
- function edge(n,i){
+ const caches=new Map();
+ function edge(n,i,vehicle,cache){
   const k=n*8+i;
   if(cache[k])return cache[k];
   const [dx,dy]=offsets[i], x=n%cols,y=Math.floor(n/cols),xx=x+dx,yy=y+dy;
@@ -66,23 +76,27 @@ const CityWalk30=(()=>{
   const m=node(xx,yy),u=point(n),v=point(m);
   if(i>=4){
    const ex=node(xx,y),ey=node(x,yy),h=dx>0?0:2,k=dy>0?1:3;
-   if(edge(n,h)<0||edge(n,k)<0||edge(ex,k)<0||edge(ey,h)<0)return cache[n*8+i]=-1;
+   if(edge(n,h,vehicle,cache)<0||edge(n,k,vehicle,cache)<0||edge(ex,k,vehicle,cache)<0||edge(ey,h,vehicle,cache)<0)return cache[n*8+i]=-1;
   }
-  return cache[k]=trace(u,v)?.[0]??-1;
+  return cache[k]=trace(u,v,null,vehicle)?.[0]??-1;
  }
- function startup(){load();cache??=new Float32Array(size*8);}
- function links(p,max=19){
-  if(!raw(p))return [];
+ function startup(vehicle){load();const key=vehicle?(vehicle.rough?'heavy':'light'):'foot';
+  if(!caches.has(key))caches.set(key,new Float32Array(size*8));
+  return caches.get(key);
+ }
+ function links(p,max=19,vehicle){
+  if(!atTerrain(p,vehicle))return [];
   const out=[], x=Math.floor(p[0]/step),y=Math.floor(p[1]/step),d=Math.ceil(max/step);
   for(let j=Math.max(0,y-d);j<=Math.min(rows-1,y+d);j++)for(let i=Math.max(0,x-d);i<=Math.min(cols-1,x+d);i++){
    const k=node(i,j),q=point(k),l=magnitude(p,q);
    if(l>max)continue;
-   const hit=trace(p,q);
+   const hit=trace(p,q,null,vehicle);
    if(hit)out.push([k,hit[0],l]);
   }
   return out.sort((x,y)=>x[2]-y[2]||x[0]-y[0]).slice(0,12);
  }
  function walkable(p){startup();return raw(p)>0&&links(p,13).length>0;}
+ function driveable(p,vehicle){startup(vehicle);return atTerrain(p,vehicle)&&links(p,14,vehicle).length>0;}
  function snap(p,radius=18){
   if(!well(p)||!Number.isFinite(radius)||radius<0)return null;
   startup();
@@ -114,17 +128,17 @@ const CityWalk30=(()=>{
    a[n]=q;return p;
   }
  }
- function route(from,to){
-  startup();
-  if(!raw(from)||!raw(to))return null;
+ function route(from,to,vehicle){
+  const cache=startup(vehicle);
+  if(!atTerrain(from,vehicle)||!atTerrain(to,vehicle))return null;
   from=from.slice(0,2);to=to.slice(0,2);
   if(magnitude(from,to)<eps)return {points:[from],cost:0,length:0,risk:0,times:[0],slices:[]};
-  const froms=links(from),tos=links(to),direct=trace(from,to);
+  const froms=links(from,19,vehicle),tos=links(to,19,vehicle),direct=trace(from,to,null,vehicle);
   if(!direct&&(!froms.length||!tos.length))return null;
   const end=new Map(tos.map(a=>[a[0],a[1]])), f=new Float64Array(size),closed=new Uint8Array(size);
   const pred=new Int32Array(size);
   pred.fill(-1);f.fill(Infinity);
-  const h=i=>magnitude(point(i),to)*min,p=new Heap();
+  const h=i=>magnitude(point(i),to)*min/(vehicle?.pace||1),p=new Heap();
   for(const [id,n] of froms){f[id]=n;p.push(id,n+h(id));}
   let best=direct?.[0]??Infinity,last=-1;
   while(p.size){
@@ -136,7 +150,7 @@ const CityWalk30=(()=>{
    if(end.has(i)&&c+end.get(i)<best){best=c+end.get(i);last=i;}
    const x=i%cols,y=Math.floor(i/cols);
    for(let j=0;j<offsets.length;j++){
-    const [u,v]=offsets[j],t=node(x+u,y+v),price=edge(i,j);
+    const [u,v]=offsets[j],t=node(x+u,y+v),price=edge(i,j,vehicle,cache);
     if(price<0||closed[t]||c+price+1e-7>=f[t])continue;
     const m=c+price;
     f[t]=m;pred[t]=i;p.push(t,m+h(t));
@@ -150,8 +164,8 @@ const CityWalk30=(()=>{
    for(let i=0;i<b.length-1;){
     let j=i+1,cost=0,best=j;
     for(;j<b.length&&j<=i+12;j++){
-     cost+=trace(b[j-1],b[j])[0];if(j===i+1)continue;
-     const test=trace(b[i],b[j]);
+     cost+=trace(b[j-1],b[j],null,vehicle)[0];if(j===i+1)continue;
+     const test=trace(b[i],b[j],null,vehicle);
      if(test&&test[0]<=cost+.07)best=j;
     }
     points.push(b[best]);i=best;
@@ -162,7 +176,7 @@ const CityWalk30=(()=>{
   for(let i=1;i<points.length;i++){
    trace(points[i-1],points[i],(x,y,p,q,l)=>{
     cost+=p;risk+=q;length+=l;slices.push([x,y,cost]);
-   });
+   },vehicle);
    times.push(cost);
   }
   return {points,cost,length,risk:length?risk/length:0,times,slices};
@@ -178,6 +192,6 @@ const CityWalk30=(()=>{
   const a=lo?ss[lo-1]:[...first,0],b=ss[lo],v=(x-a[2])/(b[2]-a[2]||1);
   return [a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v];
  }
- return Object.freeze({width:w,height:h,step,route,position,terrain,walkable,snap,costs,risks});
+ return Object.freeze({width:w,height:h,step,route,position,terrain,walkable,driveable,snap,costs,risks});
 })();
 if(typeof module==='object'&&module.exports)module.exports=CityWalk30;

@@ -29,7 +29,7 @@ const Soundscape=(()=>{
   'rok45-street':['gravel','surface'],'rok45-market':['tile','station','station'],'rok45-loop':['metal','sortyard','service'],'rok45-clinic':['tile','station','service'],'rok45-pass':['metal','surface','service'],
   'cherk44-street':['gravel','surface'],'cherk44-platform':['tile','station','station'],'cherk44-relay':['metal','service','service'],
   'east43-street':['gravel','surface'],'east43-market':['tile','station','station'],'east43-yard':['metal','sortyard','service'],
-  weigh79:['metal','sortyard','service'],cable79:['gravel','sortyard','service'],surfacesokol41:['tile','surface'],park41:['gravel','surface','surface'],yard41:['metal','sortyard','service'],sokol41:['tile','station','station'],
+  repair80:['metal','sortyard','service'],drydock80:['gravel','surface','service'],weigh79:['metal','sortyard','service'],cable79:['gravel','sortyard','service'],surfacesokol41:['tile','surface'],park41:['gravel','surface','surface'],yard41:['metal','sortyard','service'],sokol41:['tile','station','station'],
   surfaceredgate:['tile','surface'],surfaceredvillage:['tile','surface'],redgate:['tile','station','station'],redrelay:['metal','service','service'],redvillage:['tile','station','hubslow34'],
   surfaceprospekt:['gravel','surface'],surfacevdnh:['tile','surface'],surfacebotanic:['gravel','surface'],surfacesviblovo:['tile','surface'],surfacebabush:['tile','surface'],surfacemedved:['gravel','surface'],surfacerizh:['gravel','surface'],surfacesukha:['gravel','surface'],
   surfaceturg34:['gravel','surface'],turg34:['tile','station'],market34:['tile','sortyard','station'],
@@ -83,7 +83,7 @@ const Soundscape=(()=>{
   }
   return cache.get(id);
  }
- const common=['ui','crate','locker','paper','cloth','drink','bread','bandage','use_water','use_vodka','use_bread','use_med','valve','switch','radio','door','tunnel','arrival','alert','melee','slash','whiff','shot','creature','reload'];
+ const common=['ui','crate','locker','paper','cloth','drink','bread','bandage','use_water','use_vodka','use_bread','use_med','valve','switch','radio','door','tunnel','arrival','starter80','starter_heavy80','alert','melee','slash','whiff','shot','creature','reload'];
  function preload(){
   if(!prefs.effects||!ctx)return;
   for(const id of common)clip(id);

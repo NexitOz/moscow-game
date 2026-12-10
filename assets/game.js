@@ -66,7 +66,7 @@ const items={
 };
 const defaults=()=>({zone:'square',hp:26,hunger:2,thirst:3,inventory:{},hand:null,body:null,flags:{},caches:{},minute:372,seen:{square:true},onMap:false,run:false,journey:null,x:2,y:4,ap:6,enemy:null,ending:null,xp:0,log:['Ты приходишь в себя у площади трёх вокзалов. Коснись киоска или караулки, чтобы подойти и обыскать.']});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||defaults()}catch{S=defaults()}
-function migrate(){Hound74.repair(S);Economy43.migrate(S);Hub34.migrate(S);Red40.migrate(S);Sokol41.migrate(S);East43.migrate(S);Cherk44.migrate(S);Rok45.migrate(S);Film42.migrate(S);Dispatch32.migrate(S);Moscow29.migrate(S);Loot27.arm(S.enemy);Loot27.restoreOld(S);Cache.migrate(S);Arsenal22.migrate(S);Gear49.migrate(S);if(S.enemy)Loot27.seed(S,S.enemy);Campaign24.fromLegacy(S);if(S.enemy?.id==='watcher')S.enemy=Boss24.migrate(S.enemy);if(Apex33.spec(S.enemy?.id))S.enemy=Apex33.migrate(S.enemy);S.attributes=S.attributes?Attributes.clean(S.attributes):null;S.attrSpent??=0;S.skillEarned??=Progression.bank(S);S.origin??=null;S.perks??=[];S.parts??=0;S.salvaged??={};S.knifeUpgrade??=false;S.minute??=372;S.seen??={square:true,[S.zone]:true};S.onMap??=false;S.run??=false;S.journey??=null;S.mag=Math.max(0,Math.min(3,Number(S.mag)||0));S.stance=S.stance==='crouch'?'crouch':'stand';S.zoom=S.zoom===true?1:S.zoom===2?2:S.zoom===1?1:0;}
+function migrate(){Hound74.repair(S);Economy43.migrate(S);Hub34.migrate(S);Red40.migrate(S);Sokol41.migrate(S);East43.migrate(S);Cherk44.migrate(S);Rok45.migrate(S);Film42.migrate(S);Dispatch32.migrate(S);Moscow29.migrate(S);Loot27.arm(S.enemy);Loot27.restoreOld(S);Cache.migrate(S);Arsenal22.migrate(S);Gear49.migrate(S);Vehicles80.migrate(S);if(S.enemy)Loot27.seed(S,S.enemy);Campaign24.fromLegacy(S);if(S.enemy?.id==='watcher')S.enemy=Boss24.migrate(S.enemy);if(Apex33.spec(S.enemy?.id))S.enemy=Apex33.migrate(S.enemy);S.attributes=S.attributes?Attributes.clean(S.attributes):null;S.attrSpent??=0;S.skillEarned??=Progression.bank(S);S.origin??=null;S.perks??=[];S.parts??=0;S.salvaged??={};S.knifeUpgrade??=false;S.minute??=372;S.seen??={square:true,[S.zone]:true};S.onMap??=false;S.run??=false;S.journey??=null;S.mag=Math.max(0,Math.min(3,Number(S.mag)||0));S.stance=S.stance==='crouch'?'crouch':'stand';S.zoom=S.zoom===true?1:S.zoom===2?2:S.zoom===1?1:0;}
 const handItem=k=>items[k]?.slot==='hand';
 function readyState(){
  if(!('reserveHand' in S))S.reserveHand=['knife',...Object.keys(Arsenal22.guns)].find(k=>S.inventory[k]>0&&S.hand!==k)||null;
@@ -127,6 +127,16 @@ const actors={}, plates={}, propArt={};
 for(const k of ['square','station','service','relay','yard','prospekt','post','vdnh','depot','botanic','roadyard','railtunnel','sviblovo','babush','medved','rizh','sukha',...Hub34.ids,...Red40.ids,...SiteScene28.ids,...East43.ids,...Cherk44.ids,...Rok45.ids,...StartRoute46.ids,...District48.ids,...KurskWorld50.ids,...TagWorld51.ids,...new Set([...Surface30.ids,...Sokol41.ids])]){const i=plates[k]=new Image();i.onload=()=>draw();const staged=['square','station','service'].includes(k)?k+'detail':k;i.onerror=()=>{i.onerror=null;if(staged!==k)i.src='art/'+k+'.webp';};i.src='art/'+staged+'.webp';}
 for(const k of ['hero','walk','attack','hit','rat','ratattack','ira','vera','denis','cat','wanderer','wandererwalk','wandererstep','wandererstrike','coated','coatedwalk','coatedstep','coatedstrike','bodylean','bodymiddle','bodyheavy','bodycoat']){const i=actors[k]=new Image();i.onload=()=>draw();i.src='art/'+k+'.png'}
 for(const k of ['wandererreach','wanderertalk','wandererflinch','coatedreach','coatedtalk','coatedflinch','ratready','ratlunge','ratfallen','supplyclosed','supplyhalf','supplyopen','levidle','levtalk','levfire','levhit','wandererfire','coatedfire','wanderercrouch','coatedcrouch','nadya','timur','mutantblind','mutantshell','inga','gardenwatcher','zoya','roadraider','marta','stationmerc','rover31','sentinel31','burrow31','medguide31','medrival31','asya32','apexelite33','apexalpha33','sukhacast33','redtower','redrenat','redsima','sokdog','eastcopper43']){const i=actors[k]=new Image();i.onload=()=>draw();i.src='art/'+k+'.webp';}
+const carArt80=Object.fromEntries(Object.keys(Vehicles80.areas).map(z=>{const img=new Image();img.onload=()=>draw();img.src='art/'+z+'-parked.webp';return [z,img];}));
+function carQueue80(renderers){
+ const id=Vehicles80.visible(S,S.zone);if(!id)return;
+ const [x,y]=iso(...Vehicles80.defs[id].body),i=carArt80[S.zone];
+ if(!i?.complete||!i.naturalWidth)return;
+ renderers.push({y:y+23,draw:()=>{
+  g.save();g.fillStyle='#1818116d';g.beginPath();g.ellipse(x,y+15,72,17,.19,0,Math.PI*2);g.fill();
+  g.drawImage(i,x-102,y-139);g.restore();
+ }});
+}
 const houndPortrait74=new Image();houndPortrait74.onload=()=>draw();houndPortrait74.src='art/hound74.webp';actors.hound74=houndPortrait74;
 const propKeys=['suitcase','puddle','sign','crates','valve','radiobox','dispatch','medkit'];
 for(const k of propKeys){const i=propArt[k]=new Image();i.onload=()=>draw();i.src='art/prop'+k+'.webp';}
@@ -162,6 +172,7 @@ const terrain=()=>House74.active(S.zone)?House74.obstacles[S.zone]:TagWorld51.ac
 const layout=()=>Depot22.layout(S.zone);
 const rulesFloor52=(x,y)=>(House74.active(S.zone)?House74.floor(S.zone,x,y):TagWorld51.active(S.zone)?TagWorld51.floor(S.zone,x,y):KurskWorld50.active(S.zone)?KurskWorld50.floor(S.zone,x,y):District48.active(S.zone)?District48.floor(S.zone,x,y):StartRoute46.active(S.zone)?StartRoute46.floor(S.zone,x,y):Rok45.active(S.zone)?Rok45.floor(S.zone,x,y)&&!Rok45.blocked(S,x,y):Cherk44.active(S.zone)?Cherk44.floor(S.zone,x,y)&&!Cherk44.blocked(S,x,y):East43.active(S.zone)?East43.floor(S.zone,x,y)&&!East43.blocked(S,x,y):Sokol41.active(S.zone)?Sokol41.floor(S.zone,x,y)&&!Sokol41.blocked(S,x,y)&&!Sokol41.blockedFoe(S,x,y):Red40.active(S.zone)?Red40.floor(S.zone,x,y)&&!Red40.blocked(S,x,y):Hub34.active(S.zone)?Hub34.floor(x,y)&&!Hub34.blocked(S,x,y):S.zone==='sukha'?Sukha33.floor(x,y):S.zone==='rizh'?Rizh32.floor(x,y):S.zone==='medved'?Medved31.floor(x,y):Surface30.active(S.zone)?Surface30.floor(S.zone,x,y):Field27.active(S.zone)?Field27.floor(S.zone,x,y):RoadScene25.arena(S.zone)?RoadScene25.floor(S.zone,x,y):S.zone==='botanic'?Garden24.floor(x,y):((x>=0&&x<layout().cols&&y>=0&&y<layout().rows)||Walk23.allowed(S.zone,x,y)))&&!blocked[S.zone].some(p=>p[0]===x&&p[1]===y)
  &&!terrain().some(t=>t.x===x&&t.y===y)
+ &&!(Vehicles80.areas[S.zone]&&Vehicles80.visible(S,S.zone)&&y===21&&x>=17&&x<=19)
  &&(!House74.active(S.zone)||S.enemy||!Story74.points(S).some(p=>['house74-dog','house74-foe'].includes(p.a)&&point(x,y,p)))
  &&!(S.zone==='sukha'&&point(x,y,Sukha33.points.contact))
  &&!(S.zone==='redrelay'&&!S.enemy&&!Red40.m(S).defeated&&point(x,y,Red40.tower))
@@ -478,7 +489,7 @@ function tapAction(a){
   const line=p.portal52?'Вход закрыт. Спуститься пока нельзя.':'Проход закрыт.';
   say(line);showDistrictNotice(line);save();return;
  }
- if(a==='ks50-short-yard')return ksShortcut50();if(a.startsWith('go:'))travel(a.slice(3));else if(a==='roadexit'||a==='roadback33')exitRoad25();else if(a==='map')openWorld();else if(a==='citymap'){const k=Surface30.bySurface(S.zone);if(k&&!S.enemy&&S.hp&&sceneGates52[S.zone].some(p=>p.a==='citymap'&&inGate(p,S.x,S.y)))CityTravel30.setSurface(k.id);}else if(a==='engage'){const foe=queuedFoe;queuedFoe=null;beginBattle('player',foe);attack();}else if(a.startsWith('detail:')){tab='story';openDetail(a.slice(7));sceneCue(a,'inspect',{label:'Осмотр'});}else{tab='story';sceneAction(a)}}
+ if(a==='ks50-short-yard')return ksShortcut50();if(a.startsWith('go:'))travel(a.slice(3));else if(a==='roadexit'||a==='roadback33')exitRoad25();else if(a==='map')openWorld();else if(a==='citymap'){const k=Surface30.bySurface(S.zone);if(!S.enemy&&S.hp&&sceneGates52[S.zone].some(p=>p.a==='citymap'&&inGate(p,S.x,S.y))){if(Vehicles80.areas[S.zone]){if(!CityTravel30.setGarage(S.zone))say(Moscow29.status(S));}else if(k)CityTravel30.setSurface(k.id);}}else if(a==='engage'){const foe=queuedFoe;queuedFoe=null;beginBattle('player',foe);attack();}else if(a.startsWith('detail:')){tab='story';openDetail(a.slice(7));sceneCue(a,'inspect',{label:'Осмотр'});}else{tab='story';sceneAction(a)}}
 // Small accessible supply boxes stand at the searched tiles, not in the painted backdrop.
 const supplyBoxes={
  ...Object.fromEntries(SiteScene28.ids.map(id=>{const [x,y]=SiteScene28.point(...SiteScene28.stashAt(id));return [id,[{a:SiteScene28.cacheKey(id),x,y,size:38,skin:'wood'}]];})),
@@ -1683,6 +1694,7 @@ function panel(){
  if(Rok45.active(S.zone)&&Rok45.at(S,inTalk))return rokPanel45();
  if(Cherk44.active(S.zone)&&Cherk44.at(S,inTalk))return cherkPanel44();
  if(East43.active(S.zone)&&East43.at(S,inTalk))return eastPanel43();
+ if(inTalk?.startsWith?.('sok-car80-'))return VehicleUI80.localPanel(inTalk.slice(10));
  if(Sokol41.active(S.zone)&&Sokol41.at(S,inTalk))return sokPanel41();
  if(Red40.active(S.zone)&&Red40.at(S,inTalk))return redPanel40();
  if(Hub34.active(S.zone)&&Hub34.person(S,inTalk))return hubPanel34();
@@ -1962,6 +1974,7 @@ document.addEventListener('click',ev=>{
  if(b.dataset.tab)return selectTab(b.dataset.tab);
  let a=b.dataset.do;if(!a)return;let [type,k]=a.split(':');
  if(type!=='sound'&&type!=='audio')Soundscape.emit('ui',.55);
+ if(type==='car80')return VehicleUI80.action(k,false);
  if(type==='hound74'){commandHound74(k);return render();}
  if(type==='reset'){if(!window.confirm('Начать новую игру? Текущий прогресс будет удалён.'))return;return restart();}
  if(type==='cityopen'||type==='use'&&k==='moscowmap')return CityUI29.open();
@@ -2142,6 +2155,7 @@ function marker(p){
  }
  const [gx,gy]=iso(p.x,p.y);
  if(p.a==='house74-dog'||p.a==='hound74-waiting'||p.a==='house74-foe')return {x:gx,y:gy-16,w:32,h:23,floor:gy,shape:'actor'};
+ if(p.a.startsWith('sok-car80-')){const [cx,cy]=iso(...Vehicles80.defs[p.a.slice(10)].body);return {x:cx,y:cy-45,w:65,h:44,floor:cy+20,shape:'set'};}
  if(p.a.startsWith('depot49-'))return {x:gx,y:gy-p.h*.44,w:22,h:p.h*.48,floor:gy,shape:'set'};
  if(p.sokBody)return {x:gx,y:gy-16,w:49,h:20,floor:gy,shape:'body'};
  if(p.a.startsWith('body-')){
@@ -2668,7 +2682,7 @@ function draw(){
   if(!animated)drawHeroFigure(heroArt,x,y,heroH,attacking&&shot.knife,facing,usePose||pose);
   if(u)Consume23.draw(g,x,y,heroArt.startsWith('body')?heroH:heroH*Creator.scale(S.profile),u.k,useAt,facing<0,usePose);
  }}];
- queueHoundArt74(renderers,now,feed);
+ queueHoundArt74(renderers,now,feed);carQueue80(renderers);
  if(house)HouseVisual75.occlude(g,S.zone,renderers);
  for(const d of (Dressing[S.zone]||[]).filter(v=>!v.flat))renderers.push({y:d.y,draw:()=>drawProp(d,act)});
  for(const t of terrain()){

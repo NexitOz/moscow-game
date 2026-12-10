@@ -48,6 +48,13 @@ const CityTravel30=Object.freeze((()=>{
  };
  const findGate=point=>gateRecords().filter(p=>!data().entrances[p.stationID]&&length(p.point,point)<=radius())
   .sort((a,b)=>length(a.point,point)-length(b.point,point))[0];
+ function noticeGarage(point){
+  if(Vehicles80.dist(point,Vehicles80.docks.drydock80)>10||!Vehicles80.discover(S,'drydock80'))return false;
+  const m=data();m.trip=null;clock=null;preview=null;designation='Найден «Сухой док». На карте появилась метка автобокса.';
+  say(designation);save();queueMicrotask(()=>{focusVehicle('vehicle:drydock80');CityUI29.refresh();});
+  return true;
+ }
+ function focusVehicle(id){CityUI29.atEntrance(id);}
  function markFound(gate){
   const m=data();
   if(!gate||m.discovery||m.entrances[gate.stationID])return false;
@@ -72,9 +79,10 @@ const CityTravel30=Object.freeze((()=>{
    if(near(d.portal)){m.trip=null;if(enter(d.portal.id))return true;}
    else{
     m.trip=null;
+    if(Vehicles80.current(S)&&!CityWalk30.driveable(d.portal.point,Vehicles80.roadProfile(Vehicles80.current(S))))Vehicles80.dismount(S);
     if(plan(d.portal.point,d.portal.id)&&start())return true;
    }
-   m.discovery={id:d.id,stage:'inspect'};m.trip=old;save();CityUI29.refresh();
+   m.discovery={id:d.id,stage:'inspect'};m.trip=old?.car&&old.car!==Vehicles80.current(S)?null:old;save();CityUI29.refresh();
   }
   return false;
  }
@@ -100,7 +108,7 @@ const CityTravel30=Object.freeze((()=>{
  }
  function observe(point){
   if(markFog(point))updateFog();
-  return active()&&markFound(findGate(point));
+  return active()&&(markFound(findGate(point))||noticeGarage(point));
  }
  // Consume the polyline (including all sub-segments skipped by a slow frame).
  // Return exact fraction of its weighted time at the first event.
@@ -139,6 +147,10 @@ const CityTravel30=Object.freeze((()=>{
     const c=cross(seg,g.point,r);
     if(c<t){t=c;kind='discovery';gate=g;}
    }
+   if(!Vehicles80.state(S).known.drydock80){
+    const c=cross(seg,Vehicles80.docks.drydock80,9.98);
+    if(c<t){t=c;kind='garage';gate=null;}
+   }
    const l=length(seg.x,seg.y), mid=seg.x.map((v,i)=>(v+seg.y[i])/2),kindTerrain=CityWalk30.terrain(mid);
    const factor=kindTerrain==='urban'?1.5:kindTerrain==='road'?1.0:kindTerrain==='forest'?.61:.82;
    const eligible=j.met||seg.a>=.95?0:Math.min(1,(.95-seg.a)/(seg.b-seg.a));
@@ -168,6 +180,11 @@ const CityTravel30=Object.freeze((()=>{
   }
   if(data().trip)stop(false);
   if(!usable(to))return false;
+  const car=Vehicles80.current(S), profile=Vehicles80.roadProfile(car);
+  if(car&&!CityWalk30.driveable(to,profile)){
+   designation='Сюда машина не проедет. Выбери дорогу или припаркуйся и иди пешком.';
+   return false;
+  }
   const path=CityWalk30.walkable(to)?to:CityWalk30.snap(to,13);
   if(!path){designation='Здесь пешком не пройти. Ищи сушу, улицу или мост.';return false;}
   if(length(path,to)>4)designation='Метка перенесена к ближайшему проходу.';
@@ -175,9 +192,13 @@ const CityTravel30=Object.freeze((()=>{
    preview={point:path,target:id,arrived:true,route:null,minutes:0};
    return true;
   }
-  const route=CityWalk30.route(current(),path);
+  const rawRoute=CityWalk30.route(current(),path,profile);
+  const route=car&&rawRoute?Vehicles80.limitRoute(rawRoute,Vehicles80.remaining(S,car)):rawRoute;
+  if(car&&!route){designation=rawRoute?'Бак пуст. Можно выйти и продолжить пешком.':'Проезда нет. Припаркуйся или выбери другую дорогу.';return false;}
+  if(route?.fuelStop)designation='Топлива не хватит. Маршрут заканчивается на месте вынужденной парковки.';
   if(route?.points?.length<2||!route){designation='Дороги сюда нет. Поищи другой подход.';return false;}
-  preview={point:path,route,target:id,minutes:Math.max(1,Math.ceil(route.cost*.91)),terrain:nameTerrain(path)};
+  const p=route.points.at(-1);
+  preview={point:p,route,car, fuel:car?route.length*Vehicles80.defs[car].rate:0,target:route.fuelStop?null:id,minutes:Math.max(1,Math.ceil(route.cost*.91)),terrain:nameTerrain(p)};
   return true;
  }
  function setSurface(id){
@@ -193,6 +214,7 @@ const CityTravel30=Object.freeze((()=>{
  }
  function start(){
   const m=data(),q=preview;
+  if(q?.car!==undefined&&q.car!==Vehicles80.current(S))return false;
   if(!q?.route||m.discovery||!prepareWalk()||m.trip)return false;
   m.trip={...q,p:0,met:false,notice:null};
   preview=null;designation='';
@@ -246,6 +268,7 @@ const CityTravel30=Object.freeze((()=>{
    const route=r.journey?.route,delta=route?.cost>0?14/route.cost:0;
    const before=route?CityWalk30.position(route,Math.max(0,r.progress-delta)):m.pos;
    if(usable(before))m.pos=before;
+   if(r.journey?.car)Vehicles80.dismount(S);
    m.trip=null;m.risk=0;m.riskLimit=72+Math.random()*79;
    preview=null;designation='Ты отступил. Отметь другой путь.';
    say(designation);save();queueMicrotask(()=>{render();CityUI29.open(true);});
@@ -262,9 +285,9 @@ const CityTravel30=Object.freeze((()=>{
   const now=performance.now(),goal=Math.max(j.p,Math.min(1,(now-clock.at)/clock.duration));
   const result=firstStop(j,goal),p=result.p,next=CityWalk30.position(j.route,p);
   if(!usable(next)){stop();return;}
-  let fogged=false;
+  let fogged=false,moved=0;
   for(const seg of pieces(j.route,j.p,p)){
-   const l=length(seg.x,seg.y);
+   const l=length(seg.x,seg.y);moved+=l;
    // Reveal the actual traveled polyline, even when a tap advances seconds.
    const n=Math.max(1,Math.ceil(l/7));
    for(let q=1;q<=n;q++){
@@ -273,12 +296,14 @@ const CityTravel30=Object.freeze((()=>{
    }
   }
   const elapsed=Math.max(0,p-j.p)*j.route.cost*.91;
+  if(j.car)Vehicles80.setTripPosition(S,j.car,next,moved);
   m.pos=next;j.p=p;m.risk=result.risk;
   m.spent=(Number(m.spent)||0)+elapsed;
   const mints=Math.floor(m.spent);if(mints){S.minute+=mints;m.spent-=mints;syncLife47(CityWalk30.terrain(next)||'urban');}
   if(fogged)updateFog();
   CityUI29.progress();
   if(result.kind==='discovery'&&markFound(result.gate))return;
+  if(result.kind==='garage'&&noticeGarage(next))return;
   if(result.kind==='event'){
    m.risk=0;m.riskLimit=72+Math.random()*79;
    if(event(j))return;
@@ -287,7 +312,8 @@ const CityTravel30=Object.freeze((()=>{
    m.trip=null;clock=null;
    preview={point:next,target:j.target,route:null,arrived:true};
    const doorstep=nearest();if(doorstep)CityUI29.atEntrance(doorstep.id);
-   designation='Ты на месте.';
+   if(j.route.fuelStop){Vehicles80.dismount(S);designation='Топливо кончилось. Машина отмечена на карте; можно идти пешком.';}
+   else designation='Ты на месте.';
    Soundscape.emit('arrival',.38);save();CityUI29.refresh();return;
   }
   if(clock&&now-clock.lastSave>440){clock.lastSave=now;save();}
@@ -295,6 +321,7 @@ const CityTravel30=Object.freeze((()=>{
  }
  function getLocalGate(){
   const list=World.gates[S.zone]||[],p=Surface30.byZone(S.zone);
+  if(Vehicles80.areas[S.zone])return list.find(g=>g.a==='citymap');
   if(S.zone==='square'||S.zone==='yard')return list.find(g=>g.a==='map');
   if(S.zone==='station')return list.find(g=>g.a==='go:komvest');
   if(StartRoute46.active(S.zone))return list.find(g=>g.a==='go:square');
@@ -334,14 +361,52 @@ const CityTravel30=Object.freeze((()=>{
  function enter(id){
   const m=data(),p=list().find(x=>x.id===id);
   if(!canWalk()||!p||m.trip||m.discovery||!near(p))return false;
+  Vehicles80.dismount(S);
   m.open=false;clock=null;preview=null;designation='';
   CityUI29.hide();enterZone(p.surface,'citymap');save();render();
+  return true;
+ }
+ function setGarage(z){
+  const pt=Vehicles80.docks[z];if(!pt||!Moscow29.has(S)||S.enemy||!S.hp)return false;
+  Vehicles80.discover(S,z);
+  const m=data();m.open=true;m.pos=pt.slice();m.trip=null;m.discovery=null;
+  preview=null;designation='';clock=null;
+  S.onMap=true;observe(m.pos);save();render();CityUI29.open(true);return true;
+ }
+ function mountCar(id,local=false){
+  if(S.enemy||!S.hp||data().trip||data().discovery||!Moscow29.has(S))return false;
+  const d=Vehicles80.defs[id];if(!d)return false;
+  const p=local?Vehicles80.ownerAt(S,S.zone)===id&&Vehicles80.docks[S.zone]:canWalk()&&current();
+  if(!p)return false;
+  const dest=Vehicles80.mount(S,id,p);if(!dest)return false;
+  const m=data();m.open=true;m.pos=dest;m.trip=null;
+  S.onMap=true;
+  preview=null;designation='';clock=null;inTalk=false;drawerOpen=false;
+  Soundscape.emit(id==='kedr'?'starter80':'starter_heavy80',.55);
+  save();render();if(!CityUI29.active())CityUI29.open(true);else CityUI29.refresh();return true;
+ }
+ function parkCar(){
+  if(!canWalk()||data().trip||data().discovery||!Vehicles80.current(S))return false;
+  Vehicles80.dismount(S);preview=null;designation='Машина припаркована. Место отмечено на карте.';
+  save();CityUI29.refresh();return true;
+ }
+ function enterGarage(id){
+  const m=data(),p=Vehicles80.find(S,id);
+  if(!canWalk()||!p||p.kind!=='garage'||m.trip||m.discovery||!near(p))return false;
+  const mounted=Vehicles80.current(S),c=Vehicles80.state(S).cars[mounted];
+  if(c&&Vehicles80.defs[mounted].zone===p.zone&&Vehicles80.available(S,mounted,p.point)){
+   c.local=p.zone;c.point=p.point.slice();
+  }
+  Vehicles80.dismount(S);
+  m.open=false;clock=null;preview=null;designation='';
+  CityUI29.hide();enterZone(p.zone,'citymap');save();render();
   return true;
  }
  function localRegion(){
   if(!active())return false;
   if(!townNear()||data().trip||data().discovery)return false;
   data().open=false;clock=null;preview=null;designation='';
+  Vehicles80.dismount(S);
   const a=hub(),p=data().pos,candidate=[172+(p[0]-a[0])/.023,280+(p[1]-a[1])/.023];
   const landing=Overland28.walkable(candidate)?candidate:Overland28.snap(candidate,72);
   CityUI29.hide();S.onMap=true;S.mapAt='square';S.zone='square';[S.x,S.y]=World.spawn['square:world']||[6,0];selected='square';
@@ -350,5 +415,5 @@ const CityTravel30=Object.freeze((()=>{
   observe28(area28().pos);
   save();render();return true;
  }
- return {data,current,active,canWalk,townNear,list,near,nearest,nameTerrain,infoPreview,syncOpen,plan,setSurface,start,resume,stop,suspend,proceed,discovery,settleFound,speedTo,finishDetour,tick,observe,fog,toStreet,onRegionalExit,onAscent,enter,localRegion};
+ return {data,current,active,canWalk,townNear,list,near,nearest,nameTerrain,infoPreview,syncOpen,plan,setSurface,start,resume,stop,suspend,proceed,discovery,settleFound,speedTo,finishDetour,tick,observe,setGarage,mountCar,parkCar,enterGarage,fog,toStreet,onRegionalExit,onAscent,enter,localRegion};
 })());

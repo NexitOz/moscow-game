@@ -4,7 +4,7 @@ const CityUI29=(()=>{
  let active=false, focus='district:trivokzala',shrink=1,center=null,drag=null, dragged=false,opener=null,wasWalking=false,showThreat=true;
  const root=document.getElementById('moscow29');
  const surface=()=>Moscow29.start.id;
- const all=()=>[...Moscow29.known(S,window.METRO),...CityTravel30.list()];
+ const all=()=>[...Moscow29.known(S,window.METRO),...CityTravel30.list(),...Vehicles80.list(S),...Vehicles80.parking(S)];
  const cap=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
  const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function box(){
@@ -38,7 +38,7 @@ const CityUI29=(()=>{
  }
  function hide(){
   if(!active)return false;
-  active=false;root.hidden=true;pulseCity47=false;pulseChoice47=null;drag=null;dragged=false;
+  VehicleUI80.close();active=false;root.hidden=true;pulseCity47=false;pulseChoice47=null;drag=null;dragged=false;
   if(opener?.isConnected)opener.focus();
   return true;
  }
@@ -88,20 +88,24 @@ const CityUI29=(()=>{
  }
  function navPanel(points,chosen){
   const m=CityTravel30.data(),j=m.trip,p=CityTravel30.infoPreview(),travel=CityTravel30.canWalk();
+  const mounted=Vehicles80.current(S), garage=chosen.kind==='garage'&&CityTravel30.near(chosen)?chosen:null;
   const near=chosen.kind==='portal'&&CityTravel30.near(chosen)?chosen:CityTravel30.nearest();
   let ui='';
   if(travel){
+   const cargo=VehicleUI80.mapPanel();if(cargo)return cargo;
+   ui+=VehicleUI80.controls();
    if(j){
     const percent=Math.floor(j.p*100),target=all().find(n=>n.id===j.target);
-    ui='<div class="city-travel30"><strong>'+(target?safe(target.name):'Пеший маршрут')+'</strong><span id="city-progress30">'+percent+'%</span></div><div class="city-progress-bar30" aria-hidden="true"><i id="city-progress-fill30" style="width:'+percent+'%"></i></div>'+riskSummary(j.route);
+    ui+='<div class="city-travel30"><strong>'+(target?safe(target.name):j.car?Vehicles80.defs[j.car].name:'Пеший маршрут')+'</strong><span id="city-progress30">'+percent+'%</span></div><div class="city-progress-bar30" aria-hidden="true"><i id="city-progress-fill30" style="width:'+percent+'%"></i></div>'+riskSummary(j.route);
     if(j.notice)ui+='<p>'+ (j.notice.type==='apex33'?'Впереди следы особо опасной твари.':j.notice.type==='elite33'?'Впереди следы крупного мутанта.':'Движение впереди. Тихий обход или проверить?')+'</p><div class="city-options30">'+control('Обойти · +4 мин','avoid')+control('Проверить','confirm')+'</div>';
     else ui+=control('Остановиться здесь','stop')+'<p class="city-hint30">Для поворота коснись новой точки.</p>';
    }else if(p.preview?.route){
-    ui='<div class="city-travel30"><strong>'+safe(p.preview.terrain)+'</strong><span>'+p.preview.minutes+' мин</span></div>'+riskSummary(p.preview.route)+control('Идти сюда','walk');
+    ui+='<div class="city-travel30"><strong>'+safe(p.preview.terrain)+'</strong><span>'+p.preview.minutes+' мин'+(p.preview.car?' · '+p.preview.fuel.toFixed(1)+' л':'')+'</span></div>'+riskSummary(p.preview.route)+control(p.preview.car?(p.preview.route.fuelStop?'Ехать до конца топлива':'Ехать сюда'):'Идти сюда','walk');
    }else{
+    if(garage)ui+=control('Войти в автобокс','garage80:'+garage.id);
     if(near)ui+=control('Осмотреть вход: '+safe(near.label),'enter:'+near.id);
     if(!CityTravel30.active()||CityTravel30.townNear())ui+=control('Карта Трёх вокзалов','region');
-    ui+='<p class="city-hint30">Коснись любой проходимой точки или отметки. Входы ищутся с улицы.</p>';
+    ui+='<p class="city-hint30">'+(mounted?'Выбери дорогу и сравни время и расход.':'Коснись любой проходимой точки или отметки. Входы ищутся с улицы.')+'</p>';
    }
   }else{
    ui=control('Подойти к выходу','street',!S.enemy)+'<p class="city-hint30">Сейчас это обзор. Для путешествия доберись до выхода на поверхность.</p>';
@@ -117,20 +121,24 @@ const CityUI29=(()=>{
   const selectedWay=j||CityTravel30.infoPreview().preview;
   const d=selectedWay?.route?Cartography26.path(selectedWay.route.points):null;
   const goalPos=selectedWay?.point;
-  const cloudHoles=points.map(n=>'<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(n.kind==='surface'?63:n.kind==='portal'?32:39)+'" fill="url(#city-clear29)"/>').join('');
+  const cloudHoles=points.map(n=>'<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(n.kind==='park'?0:n.kind==='garage'?0:n.kind==='surface'?63:n.kind==='portal'?32:39)+'" fill="url(#city-clear29)"/>').join('');
   const marks=points.map(n=>{
    const selected=n.id===focus, px=n.x,py=n.y;
    const nearHub=n.id==='5.55',dx=nearHub?-16:0,dy=nearHub?18:n.kind==='station'&&points.some(p=>p.stationID===n.id)?15:0;
    if(n.kind==='station'&&shrink===1&&!selected)return '';
    const icon=n.kind==='surface'?'<path d="M-11 0-7-8h14l4 8-4 8H-7Z"/><path d="M-5 3V-2l5-3 5 3v5M-2 3V0h4v3"/>':
+    n.kind==='garage'?'<path d="M-9 7V-4l9-5 9 5V7ZM-5 7V0H5V7Z"/>':
+    n.kind==='park'?'<path d="M-9 4V0l3-4H5l4 4v4Z"/><circle cx="-5" cy="5" r="2"/><circle cx="5" cy="5" r="2"/>':
     n.kind==='portal'?'<path d="M0 -10 10 0 0 10 -10 0Z"/><path d="M-4 -1 0 3 4 -1M0-5v7"/>':'<circle r="8"/><path d="M-4 3l2-6 2 3 2-3 2 6"/>';
    return '<g class="city-pin29 '+n.kind+(selected?' selected':'')+'" role="button" aria-label="'+safe(n.name)+'" tabindex="0" data-city-pin29="'+safe(n.id)+'" transform="translate('+px+' '+py+') scale('+scale+') translate('+dx+' '+dy+')"><circle class="city-hit29" r="20"/>'+icon+(selected?'<text x="0" dy="'+(n.kind==='surface'?-17:22)+'" text-anchor="middle">'+safe(n.name)+'</text>':'')+'</g>';
   }).join('');
-  const track=(d?'<g class="city-track30"><path class="city-roadbase30" d="'+d+'"/><path class="city-roadhint30" d="'+d+'"/>'+
+  const track=(d?'<g class="city-track30"><path class="city-roadbase30" d="'+d+'"/><path class="city-roadhint30'+(selectedWay.car?' city-road80':'')+'" d="'+d+'"/>'+
      (showThreat?Threat33.analyze(selectedWay.route.points).runs.filter(r=>r.key!=='mixed').map(r=>'<path class="city-riskline33 '+r.key+'" d="'+Cartography26.path(r.points)+'"/>').join(''):'')+
      (j?'<path class="city-traveled30" id="city-trackdone30" d="'+traveled(j,pos)+'"/>':'')+'</g>':'')+
     (goalPos?'<g class="city-goal30" transform="translate('+goalPos.join(' ')+') scale('+scale+')"><path d="M0-9 9 0 0 9-9 0Z"/></g>':'');
-  const player=travel?'<g id="city-player30" class="city-player30" transform="translate('+pos.join(' ')+') scale('+scale+')"><circle r="11"/><circle r="4"/></g>':'';
+  const car=Vehicles80.current(S);
+  const player=travel?'<g id="city-player30" class="city-player30 '+(car?'vehicle80':'')+'" transform="translate('+pos.join(' ')+') scale('+scale+')">'+
+   (car?'<path d="M-13 5v-6l5-6H6l7 6v6Z"/><circle cx="-6" cy="4" r="3"/><circle cx="8" cy="4" r="3"/>':'<circle r="11"/><circle r="4"/>')+'</g>':'';
   const base='<image width="'+Moscow29.w+'" height="'+Moscow29.h+'" href="art/moscowworld.webp" preserveAspectRatio="none"';
   const map='<svg id="city-svg29" viewBox="'+currentBox()+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Географическая карта Москвы и разведанных мест" xmlns="http://www.w3.org/2000/svg"><defs>'+
    '<radialGradient id="city-clear29"><stop offset="0" stop-color="white"/><stop offset=".50" stop-color="white"/><stop offset=".75" stop-color="white" stop-opacity=".62"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>'+
@@ -145,7 +153,7 @@ const CityUI29=(()=>{
   const seenStations=points.filter(p=>p.kind==='station').length,seenPortals=points.filter(p=>p.kind==='portal').length;
   const home=CityTravel30.active()&&!CityTravel30.townNear(), exitName=home?'Меню':'Закрыть карту';
   const phase=Daylight47.phase(S);
-  root.innerHTML='<header class="city-heading29"><div><div class="city-kicker29">'+(travel?'ПЕШКОМ ПО МОСКВЕ':'ПОЛЕВОЙ АТЛАС')+' / '+(travel?clockLabel():'МОСКВА 2041')+'</div><h2 id="city-title29">Вся карта Москвы</h2></div><button type="button" class="city-close29" data-city29="close" aria-label="'+exitName+'">'+(home?'≡':'×')+'</button></header>'+
+  root.innerHTML='<header class="city-heading29"><div><div class="city-kicker29">'+(travel?(car?'ЗА РУЛЁМ':'ПЕШКОМ ПО МОСКВЕ'):'ПОЛЕВОЙ АТЛАС')+' / '+(travel?clockLabel():'МОСКВА 2041')+'</div><h2 id="city-title29">Вся карта Москвы</h2></div><button type="button" class="city-close29" data-city29="close" aria-label="'+exitName+'">'+(home?'≡':'×')+'</button></header>'+
    '<div class="city-body29"><main class="city-plate29" data-phase47="'+phase+'">'+map+(travel?'<div class="city-mapstatus31">'+speedButtons(m.speed)+'</div>':'')+riskButton(travel?Threat33.classify(pos):null)+'<div class="city-bearing29" aria-hidden="true">С <i></i></div><div class="city-tools29" aria-label="Масштаб карты">'+
    '<button type="button" data-city29="minus" aria-label="Отдалить" '+(shrink===1?'disabled':'')+'>−</button><button type="button" data-city29="plus" aria-label="Приблизить" '+(shrink===8?'disabled':'')+'>+</button><button type="button" data-city29="center" aria-label="На себя">На себя</button><button type="button" data-city29="reset" aria-label="Вся Москва">Обзор</button></div><div class="city-key29"><span>◇ Район</span><span>↓ Вход</span><span>М Посещённая</span><span class="city-routekey31">━ Путь / ··· впереди</span><strong>×'+shrink+'</strong></div></main>'+
    '<aside class="city-read29">'+(pulseCity47?pulsePanel47(true):control('Пульс · '+Survival47.status(S).thirst+'/9 жажда','pulse47')+(found?.portal?discoveryPanel(found):
@@ -186,11 +194,13 @@ const CityUI29=(()=>{
  }
  function choose(id){
   const n=all().find(p=>p.id===id);if(!active||!n||CityTravel30.discovery()||CityTravel30.data().trip?.notice)return;
-  focus=n.id;
+  VehicleUI80.close();focus=n.id;
   if(shrink<4)shrink=4;
   center=[n.x,n.y];
   if(CityTravel30.canWalk())CityTravel30.plan([n.x,n.y],n.id);
   draw();
+  const aside=root.querySelector('.city-read29');
+  if(aside)aside.scrollTop=0;
  }
  let mapTapAt=-999;
  function tapGround(ev){
@@ -204,7 +214,7 @@ const CityUI29=(()=>{
    const matrix=g.getScreenCTM();return {id:g.dataset.cityPin29,d:matrix?Math.hypot(matrix.e-ev.clientX,matrix.f-ev.clientY):Infinity};
   }).filter(v=>v.d<9).sort((a,b)=>a.d-b.d);
   if(markers.length)return choose(markers[0].id);
-  CityTravel30.plan([Math.round(p.x*10)/10,Math.round(p.y*10)/10]);draw();
+  VehicleUI80.close();CityTravel30.plan([Math.round(p.x*10)/10,Math.round(p.y*10)/10]);draw();
  }
  function zoom(mult){
   const b=box();center=[b[0]+b[2]/2,b[1]+b[3]/2];
@@ -240,6 +250,9 @@ const CityUI29=(()=>{
   if(a?.startsWith('found'))return CityTravel30.settleFound(a.slice(5));
   if(a==='region')return toRegion();
   if(a==='street')return CityTravel30.toStreet();
+  if(a?.startsWith('car80:'))return VehicleUI80.action(a.slice(6),true);
+  if(a==='park80'){VehicleUI80.close();return CityTravel30.parkCar();}
+  if(a?.startsWith('garage80:'))return CityTravel30.enterGarage(a.slice(9));
   if(a==='walk')return CityTravel30.start();
   if(a==='stop')return CityTravel30.stop();
   if(a==='avoid'||a==='confirm')return CityTravel30.proceed(a==='avoid');
