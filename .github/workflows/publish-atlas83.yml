@@ -1,0 +1,81 @@
+name: Publish the verified 0.83 atlas APK
+on:
+  push:
+    branches:
+      - publish/atlas-0.83-test1
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-atlas-083-test1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'NexitOz/moscow-game' && github.ref == 'refs/heads/publish/atlas-0.83-test1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: NexitOz/moscow-game
+      SOURCE_SHA: 5938d2f5c1cb540075754d10eae2af32e9b0b35e
+      ARTIFACT_ID: '16424183531'
+      ORIGINAL_RUN: '48589434318'
+      TAG: v0.83.0-test.1
+      APK: MoscowGame_0.83.0_Atlas_Test.apk
+      APK_SHA: 4e6bcea2e3a0a9495716d3dc835691610447e89c6e474030e1d3bd2b5f616b62
+    steps:
+      - name: Fetch and verify the exact tested binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" > meta.json
+          jq -e --arg sha "$SOURCE_SHA" --arg run "$ORIGINAL_RUN" '.expired == false and .workflow_run.head_sha == $sha and (.workflow_run.id | tostring) == $run' meta.json >/dev/null
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > atlas.zip
+          unzip -p atlas.zip "$APK" > "$APK"
+          printf '%s  %s\n' "$APK_SHA" "$APK" | sha256sum -c
+          test "$(stat -c '%s' "$APK")" = 38342104
+          unzip -tq "$APK"
+          gh api "repos/$GH_REPO/git/ref/tags/v0.62.0-test.1" --jq '.object.sha' > stable-tag.before
+          gh api "repos/$GH_REPO/releases/tags/v0.62.0-test.1" --jq '[.id,.tag_name,.draft,.prerelease,(.assets|map([.id,.name,.size,.digest]))]' > stable-release.before
+          if ! gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name' > latest.before 2>latest.err; then
+            grep -q 'HTTP 404' latest.err
+            printf '%s\n' none > latest.before
+          fi
+
+      - name: Publish only as a prerelease after verifying the uploaded APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          cat > notes.md <<'END'
+          Тестовая сборка «Москва: Нулевая линия» с обновлённой картой: «Рядом», «Маршрут» и «Вся Москва». Устанавливается поверх предыдущей версии; игру перед установкой не удаляйте. Основная публичная сборка 0.62 не заменена.
+          
+          Test build of Moscow: Zero Line with Nearby, Route and All Moscow map views. Install over the previous build without uninstalling. This prerelease does not replace 0.62.
+          END
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha' > existing-tag 2>tag.err; then
+            test "$(cat existing-tag)" = "$SOURCE_SHA"
+          else
+            grep -q 'HTTP 404' tag.err
+          fi
+          if ! gh release view "$TAG" --json isDraft,isPrerelease,targetCommitish > candidate.json 2>/dev/null; then
+            gh release create "$TAG" "$APK" --target "$SOURCE_SHA" --draft --prerelease --latest=false --title '0.83 «Карта Москвы» • тест' --notes-file notes.md
+          fi
+          gh release view "$TAG" --json isDraft,isPrerelease,targetCommitish,assets > candidate.json
+          jq -e --arg sha "$SOURCE_SHA" --arg apk "$APK" '.isPrerelease and .targetCommitish == $sha and (.assets | length) == 1 and .assets[0].name == $apk and .assets[0].size == 38342104' candidate.json >/dev/null
+          mkdir -p uploaded
+          gh release download "$TAG" --pattern "$APK" --dir uploaded
+          printf '%s  %s\n' "$APK_SHA" "uploaded/$APK" | sha256sum -c
+          if jq -e '.isDraft' candidate.json >/dev/null; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.draft == false and .prerelease == true' | grep -Fx true
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')" = "$SOURCE_SHA"
+          gh api "repos/$GH_REPO/git/ref/tags/v0.62.0-test.1" --jq '.object.sha' | diff -u stable-tag.before -
+          gh api "repos/$GH_REPO/releases/tags/v0.62.0-test.1" --jq '[.id,.tag_name,.draft,.prerelease,(.assets|map([.id,.name,.size,.digest]))]' | diff -u stable-release.before -
+          if ! gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name' > latest.after 2>latest.err; then
+            grep -q 'HTTP 404' latest.err
+            printf '%s\n' none > latest.after
+          fi
+          diff -u latest.before latest.after
