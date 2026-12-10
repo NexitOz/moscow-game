@@ -33,6 +33,7 @@ jobs:
           gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" > meta.json
           jq -e --arg sha "$SOURCE_SHA" --arg run "$ORIGINAL_RUN" '.expired == false and .workflow_run.head_sha == $sha and (.workflow_run.id | tostring) == $run' meta.json >/dev/null
           gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > atlas.zip
+          printf '%s  atlas.zip\n' '5afe0de2fcdeb7dc941552a1145e21f564dfde72f666f66ee32665707ba4f812' | sha256sum -c
           unzip -p atlas.zip "$APK" > "$APK"
           printf '%s  %s\n' "$APK_SHA" "$APK" | sha256sum -c
           test "$(stat -c '%s' "$APK")" = 38342104
